@@ -2,6 +2,8 @@
 [versions]
 # Lowest supported Paper API we compile against (see PROGRESS.md, decision D1).
 paper-api = "1.21.4-R0.1-SNAPSHOT"
+# Newest stable Paper API: the plugin is also compiled against it to catch removed or changed API.
+latest-paper-api = "26.2.build.128-stable"
 # Paper versions used by the local test servers.
 paper-min = "1.21.4"
 paper-latest = "26.2"
@@ -21,6 +23,7 @@ run-paper = "3.1.0"
 
 [libraries]
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper-api" }
+latest-paper-api = { module = "io.papermc.paper:paper-api", version.ref = "latest-paper-api" }
 
 hikari = { module = "com.zaxxer:HikariCP", version.ref = "hikari" }
 sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite-jdbc" }

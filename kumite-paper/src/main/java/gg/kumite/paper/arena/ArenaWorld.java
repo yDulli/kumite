@@ -2,13 +2,12 @@ package gg.kumite.paper.arena;
 
 import gg.kumite.paper.config.ArenaSettings;
 import gg.kumite.paper.util.Files2;
+import gg.kumite.paper.util.GameRules;
 import java.io.IOException;
 import java.util.List;
 import java.util.Random;
-import net.kyori.adventure.util.TriState;
 import org.bukkit.Bukkit;
 import org.bukkit.Difficulty;
-import org.bukkit.GameRule;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
@@ -39,7 +38,6 @@ final class ArenaWorld {
                 .generator(new VoidGenerator())
                 .biomeProvider(new VoidBiomes())
                 .generateStructures(false)
-                .keepSpawnLoaded(TriState.FALSE)
                 .createWorld();
         if (world == null) {
             throw new IOException("The server refused to create the world " + NAME);
@@ -50,16 +48,18 @@ final class ArenaWorld {
         world.setStorm(false);
         world.setThundering(false);
         world.setTime(6000);
-        world.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
-        world.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
-        world.setGameRule(GameRule.DO_MOB_SPAWNING, false);
-        world.setGameRule(GameRule.DO_PATROL_SPAWNING, false);
-        world.setGameRule(GameRule.DO_TRADER_SPAWNING, false);
-        world.setGameRule(GameRule.DO_INSOMNIA, false);
-        world.setGameRule(GameRule.RANDOM_TICK_SPEED, 0);
-        world.setGameRule(GameRule.DO_FIRE_TICK, settings.fireSpread());
-        world.setGameRule(GameRule.ANNOUNCE_ADVANCEMENTS, false);
-        world.setGameRule(GameRule.SPAWN_CHUNK_RADIUS, 0);
+        GameRules.set(world, false, "advance_time", "doDaylightCycle");
+        GameRules.set(world, false, "advance_weather", "doWeatherCycle");
+        GameRules.set(world, false, "spawn_mobs", "doMobSpawning");
+        GameRules.set(world, false, "spawn_patrols", "doPatrolSpawning");
+        GameRules.set(world, false, "spawn_wandering_traders", "doTraderSpawning");
+        GameRules.set(world, false, "spawn_phantoms", "doInsomnia");
+        GameRules.set(world, 0, "random_tick_speed", "randomTickSpeed");
+        GameRules.set(world, false, "show_advancement_messages", "announceAdvancements");
+        GameRules.set(world, 0, null, "spawnChunkRadius");
+        if (!GameRules.set(world, settings.fireSpread() ? 128 : 0, "fire_spread_radius_around_player", null)) {
+            GameRules.set(world, settings.fireSpread(), null, "doFireTick");
+        }
         return world;
     }
 

@@ -73,8 +73,39 @@ tasks.assemble {
     dependsOn(tasks.shadowJar)
 }
 
+// Compile the plugin a second time against the newest Paper API. Kumite is built against the oldest supported
+// API; this catches API that newer versions removed or changed before a server does.
+val latestPaperApiClasspath = configurations.resolvable("latestPaperApiClasspath") {
+    extendsFrom(configurations.implementation.get(), configurations.compileOnly.get())
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_API))
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+        attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25)
+    }
+    resolutionStrategy.eachDependency {
+        if (requested.group == "io.papermc.paper" && requested.name == "paper-api") {
+            useVersion(libs.versions.latest.paper.api.get())
+            because("compatibility check against the newest Paper API")
+        }
+    }
+}
+
+val compileAgainstLatestPaperApi = tasks.register<JavaCompile>("compileAgainstLatestPaperApi") {
+    description = "Compiles the plugin against the newest Paper API to catch removed or changed API."
+    group = "verification"
+    source = sourceSets.main.get().java
+    classpath = latestPaperApiClasspath.get()
+    destinationDirectory = layout.buildDirectory.dir("latest-paper-api/classes")
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) }
+    options.encoding = "UTF-8"
+    options.release = 25
+    options.compilerArgs.addAll(listOf("-Xlint:removal", "-Xlint:-options"))
+}
+
 tasks.check {
-    dependsOn(verifyPluginJar)
+    dependsOn(verifyPluginJar, compileAgainstLatestPaperApi)
 }
 
 // Local test servers only. The EULA flag accepts the Minecraft EULA (https://aka.ms/MinecraftEULA) for these servers.
