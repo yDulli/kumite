@@ -1,0 +1,71 @@
+# ──────────────────────────────────────────────────────────────────────────────
+#  KUMITE · Practice, perfected.
+#  Main configuration
+#
+#  New options are added to this file automatically on startup and /kumite reload.
+#  Your values and comments are never changed.
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Internal version of this file's layout, used to migrate renamed options. Do not change it.
+config-version: 1
+
+# Language of all player-facing texts. Files live in plugins/Kumite/messages/<language>.yml.
+# Bundled: en (English), de (Deutsch). To add a language, copy en.yml to e.g. fr.yml and set "fr".
+language: en
+
+# Colors behind the <primary>, <accent>, <text>, <muted>, <success> and <error> tags in messages.
+# Use hex colors like "#E5484D".
+theme:
+  # Brand color: headlines, the prefix, important values.
+  primary: "#E5484D"
+  # Highlights, numbers and champions.
+  accent: "#F5C542"
+  # Regular text.
+  text: "#F2F2F2"
+  # Secondary, less important text.
+  muted: "#8B8B8B"
+  # Positive feedback, e.g. "Reloaded".
+  success: "#22C55E"
+  # Errors and denied actions.
+  error: "#E5484D"
+
+# Where Kumite stores players, ratings and matches.
+storage:
+  # sqlite (default, no setup needed), mysql or mariadb.
+  # Changing this requires a restart. Existing data is NOT copied between storage types.
+  type: sqlite
+  # SQLite database file, relative to plugins/Kumite/.
+  sqlite-file: kumite.db
+  # Prefix for all table names, so Kumite can share a database with other plugins.
+  # Letters, digits and underscores only. Changing it later makes Kumite start with empty tables.
+  table-prefix: kumite_
+  # Server address for mysql/mariadb. Ignored for sqlite.
+  host: localhost
+  # Server port for mysql/mariadb.
+  port: 3306
+  # Database (schema) name for mysql/mariadb. It must already exist.
+  database: kumite
+  # Login for mysql/mariadb.
+  username: kumite
+  # Password for mysql/mariadb.
+  password: ""
+  # Extra JDBC connection properties for mysql/mariadb, e.g. { useSSL: false }.
+  # Overrides Kumite's built-in defaults for the same property.
+  properties: {}
+  # Connection pool for mysql/mariadb. SQLite always uses a single connection.
+  pool:
+    # Maximum number of open connections.
+    maximum-pool-size: 8
+    # Connections kept open while idle.
+    minimum-idle: 2
+    # How long to wait for a free connection before failing (e.g. 10s).
+    connection-timeout: 10s
+    # Connections are replaced after this time. Keep it below the database's wait_timeout.
+    max-lifetime: 30m
+
+# Extra console output for troubleshooting. Toggle at runtime with /kumite debug [category].
+debug:
+  # Enable debug output on startup.
+  enabled: false
+  # Categories to log while enabled: [all] or a list of general, config, storage, scheduler, commands.
+  categories: [all]

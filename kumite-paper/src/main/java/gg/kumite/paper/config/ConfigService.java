@@ -1,0 +1,82 @@
+package gg.kumite.paper.config;
+
+import gg.kumite.core.log.KumiteLogger;
+import gg.kumite.paper.message.MessageBundle;
+import gg.kumite.paper.util.BundledResources;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import org.bukkit.configuration.file.YamlConfiguration;
+
+/**
+ * Loads config.yml and the active message file, creating and updating them from the bundled defaults.
+ *
+ * <p>Performs file I/O: call it off the main thread (except once during startup).
+ */
+public final class ConfigService {
+
+    /** Languages shipped in the jar. Custom languages use English as their defaults. */
+    public static final List<String> BUNDLED_LANGUAGES = List.of("en", "de");
+    private static final String FALLBACK_LANGUAGE = "en";
+
+    private final Path dataFolder;
+    private final BundledResources resources;
+    private final KumiteLogger log;
+
+    public ConfigService(Path dataFolder, BundledResources resources, KumiteLogger log) {
+        this.dataFolder = dataFolder;
+        this.resources = resources;
+        this.log = log;
+    }
+
+    /**
+     * Loads all configuration files.
+     *
+     * @throws ConfigException if a file is unreadable, not valid YAML or contains unusable storage settings
+     */
+    public LoadedConfig load() throws ConfigException {
+        List<String> warnings = new ArrayList<>();
+        YamlConfiguration yaml = YamlFile.load(dataFolder.resolve("config.yml"), "config.yml",
+                bundled("config.yml"), KumiteConfig.OPAQUE_PATHS, log);
+        KumiteConfig config = KumiteConfig.parse(yaml, dataFolder, warnings);
+        MessageBundle messages = loadMessages(config, warnings);
+        return new LoadedConfig(config, messages, warnings);
+    }
+
+    private MessageBundle loadMessages(KumiteConfig config, List<String> warnings) throws ConfigException {
+        Path folder = dataFolder.resolve("messages");
+        for (String bundledLanguage : BUNDLED_LANGUAGES) {
+            try {
+                YamlFile.extractIfMissing(folder.resolve(bundledLanguage + ".yml"), bundled(messageFile(bundledLanguage)));
+            } catch (IOException e) {
+                throw new ConfigException("Could not create " + messageFile(bundledLanguage) + ": " + e.getMessage(), e);
+            }
+        }
+
+        String language = config.language();
+        if (!BUNDLED_LANGUAGES.contains(language) && Files.notExists(folder.resolve(language + ".yml"))) {
+            warnings.add("config.yml: language '" + language + "' has no file " + messageFile(language)
+                    + ", using '" + FALLBACK_LANGUAGE + "'");
+            language = FALLBACK_LANGUAGE;
+        }
+        String defaults = bundled(messageFile(BUNDLED_LANGUAGES.contains(language) ? language : FALLBACK_LANGUAGE));
+        YamlConfiguration yaml = YamlFile.load(folder.resolve(language + ".yml"), messageFile(language), defaults,
+                Set.of(), log);
+        return MessageBundle.load(yaml, language, config.theme(), warnings);
+    }
+
+    private static String messageFile(String language) {
+        return "messages/" + language + ".yml";
+    }
+
+    private String bundled(String path) throws ConfigException {
+        try {
+            return resources.read(path);
+        } catch (IOException e) {
+            throw new ConfigException("The plugin jar is damaged: " + e.getMessage(), e);
+        }
+    }
+}

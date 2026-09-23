@@ -1,0 +1,163 @@
+package gg.kumite.paper.config;
+
+import gg.kumite.core.log.DebugCategory;
+import gg.kumite.core.util.Durations;
+import gg.kumite.paper.storage.StorageSettings;
+import gg.kumite.paper.storage.StorageType;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+import net.kyori.adventure.text.format.TextColor;
+import org.bukkit.configuration.ConfigurationSection;
+
+/**
+ * Typed, immutable view of config.yml.
+ *
+ * <p>Invalid values fall back to their default and produce a warning, except where guessing would be dangerous
+ * (storage type and table prefix): those fail loudly.
+ *
+ * @param configVersion layout version of the file
+ * @param language      active language file name without extension
+ * @param theme         colors for the theme tags
+ * @param storage       database settings
+ * @param debug         debug output settings
+ */
+public record KumiteConfig(int configVersion, String language, Theme theme, StorageSettings storage,
+                           DebugSettings debug) {
+
+    /** User-owned sections of config.yml whose entries are never re-added. */
+    public static final Set<String> OPAQUE_PATHS = Set.of("storage.properties");
+
+    private static final Pattern LANGUAGE = Pattern.compile("[a-z0-9_-]{1,16}");
+
+    /**
+     * Reads config.yml.
+     *
+     * @param yaml       parsed config.yml
+     * @param dataFolder plugin folder, base for relative paths
+     * @param warnings   receives a message for every invalid value that was replaced by its default
+     * @throws ConfigException if the storage settings are invalid
+     */
+    public static KumiteConfig parse(ConfigurationSection yaml, Path dataFolder, List<String> warnings)
+            throws ConfigException {
+        Values values = new Values(yaml, warnings);
+
+        String language = yaml.getString("language", "en").strip().toLowerCase(Locale.ROOT);
+        if (!LANGUAGE.matcher(language).matches()) {
+            warnings.add("config.yml: language '" + language + "' is not a valid file name, using 'en'");
+            language = "en";
+        }
+
+        Theme theme = new Theme(
+                values.color("theme.primary", Theme.DEFAULT.primary()),
+                values.color("theme.accent", Theme.DEFAULT.accent()),
+                values.color("theme.text", Theme.DEFAULT.text()),
+                values.color("theme.muted", Theme.DEFAULT.muted()),
+                values.color("theme.success", Theme.DEFAULT.success()),
+                values.color("theme.error", Theme.DEFAULT.error()));
+
+        return new KumiteConfig(yaml.getInt("config-version", 1), language, theme,
+                parseStorage(yaml, values, dataFolder), parseDebug(yaml, warnings));
+    }
+
+    private static StorageSettings parseStorage(ConfigurationSection yaml, Values values, Path dataFolder)
+            throws ConfigException {
+        String typeId = yaml.getString("storage.type", "sqlite");
+        StorageType type = StorageType.byId(typeId).orElseThrow(() -> new ConfigException(
+                "config.yml: storage.type '" + typeId + "' is not valid. Use sqlite, mysql or mariadb."));
+
+        Map<String, String> properties = new LinkedHashMap<>();
+        ConfigurationSection propertySection = yaml.getConfigurationSection("storage.properties");
+        if (propertySection != null) {
+            for (String key : propertySection.getKeys(false)) {
+                properties.put(key, String.valueOf(propertySection.get(key)));
+            }
+        }
+
+        StorageSettings.Pool pool = new StorageSettings.Pool(
+                values.intInRange("storage.pool.maximum-pool-size", 8, 1, 100),
+                values.intInRange("storage.pool.minimum-idle", 2, 0, 100),
+                values.duration("storage.pool.connection-timeout", Duration.ofSeconds(10)),
+                values.duration("storage.pool.max-lifetime", Duration.ofMinutes(30)));
+        try {
+            return new StorageSettings(
+                    type,
+                    dataFolder.resolve(yaml.getString("storage.sqlite-file", "kumite.db")).normalize(),
+                    yaml.getString("storage.host", "localhost"),
+                    values.intInRange("storage.port", 3306, 1, 65535),
+                    yaml.getString("storage.database", "kumite"),
+                    yaml.getString("storage.username", "kumite"),
+                    yaml.getString("storage.password", ""),
+                    yaml.getString("storage.table-prefix", "kumite_"),
+                    properties,
+                    pool);
+        } catch (IllegalArgumentException e) {
+            throw new ConfigException("config.yml: storage – " + e.getMessage(), e);
+        }
+    }
+
+    private static DebugSettings parseDebug(ConfigurationSection yaml, List<String> warnings) {
+        Set<DebugCategory> categories = EnumSet.noneOf(DebugCategory.class);
+        for (String id : yaml.getStringList("debug.categories")) {
+            if (id.equalsIgnoreCase("all")) {
+                categories.addAll(EnumSet.allOf(DebugCategory.class));
+            } else {
+                DebugCategory.byId(id).ifPresentOrElse(categories::add,
+                        () -> warnings.add("config.yml: unknown debug category '" + id + "'"));
+            }
+        }
+        if (categories.isEmpty()) {
+            categories.addAll(EnumSet.allOf(DebugCategory.class));
+        }
+        return new DebugSettings(yaml.getBoolean("debug.enabled", false), categories);
+    }
+
+    /** Typed reads that fall back to a default and record a warning. */
+    private record Values(ConfigurationSection yaml, List<String> warnings) {
+
+        TextColor color(String path, TextColor fallback) {
+            String value = yaml.getString(path);
+            if (value == null) {
+                return fallback;
+            }
+            TextColor color = TextColor.fromHexString(value.strip());
+            if (color == null) {
+                warnings.add("config.yml: " + path + " '" + value + "' is not a hex color like #E5484D, using "
+                        + fallback.asHexString());
+                return fallback;
+            }
+            return color;
+        }
+
+        Duration duration(String path, Duration fallback) {
+            String value = yaml.getString(path);
+            if (value == null) {
+                return fallback;
+            }
+            try {
+                return Durations.parse(value);
+            } catch (IllegalArgumentException e) {
+                warnings.add("config.yml: " + path + " – " + e.getMessage() + ", using " + Durations.format(fallback));
+                return fallback;
+            }
+        }
+
+        int intInRange(String path, int fallback, int min, int max) {
+            if (!yaml.isSet(path)) {
+                return fallback;
+            }
+            if (!yaml.isInt(path) || yaml.getInt(path) < min || yaml.getInt(path) > max) {
+                warnings.add("config.yml: " + path + " '" + yaml.get(path) + "' must be a whole number from " + min
+                        + " to " + max + ", using " + fallback);
+                return fallback;
+            }
+            return yaml.getInt(path);
+        }
+    }
+}

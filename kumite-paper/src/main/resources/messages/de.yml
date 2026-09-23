@@ -1,0 +1,69 @@
+# ──────────────────────────────────────────────────────────────────────────────
+#  KUMITE · Practice, perfected.
+#  Deutsche Texte
+#
+#  Format: MiniMessage – https://docs.advntr.dev/minimessage/format.html
+#  Theme-Tags (Farben aus config.yml → theme):
+#    <primary> <accent> <text> <muted> <success> <error>
+#  <prefix> fügt das Präfix unten ein. Platzhalter wie <time> stehen über der jeweiligen Nachricht.
+#
+#  Eine Nachricht ist entweder ein Text (geht in den Chat) oder ein Abschnitt mit beliebigen Teilen:
+#    chat:      Text für den Chat; mehrere Zeilen bleiben EINE Nachricht (Liste oder |- Block)
+#    actionbar: Text über der Hotbar
+#    title:     großer Titel in der Bildschirmmitte
+#    subtitle:  kleinerer Text unter dem Titel
+#    sound:     "sound.key[:lautstärke[:tonhöhe]]", z. B. "block.note_block.pling:1:1.6"
+#  Ein Text "" schaltet ihn ab.
+#
+#  Fehlende Nachrichten werden beim Start und bei /kumite reload automatisch ergänzt.
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Wird dort eingesetzt, wo eine Nachricht <prefix> enthält.
+prefix: "<primary><bold>KUMITE</bold></primary> <muted>»</muted> "
+
+admin:
+  # /kumite ohne Argumente.
+  help: |-
+    <primary><bold>KUMITE</bold></primary> <muted>· Admin</muted>
+    <accent>/kumite version</accent> <muted>– Plugin-, Server- und Speicher-Infos</muted>
+    <accent>/kumite reload</accent> <muted>– Config und Texte neu laden</muted>
+    <accent>/kumite debug</accent> <muted>[Kategorie] – Debug-Ausgabe umschalten</muted>
+  # /kumite version. Platzhalter: <version> <commit> <server> <java> <storage> <language>
+  version: |-
+    <primary><bold>KUMITE</bold></primary> <text><version></text> <muted>(<commit>)</muted>
+    <muted>Server</muted> <text><server></text> <muted>· Java</muted> <text><java></text>
+    <muted>Speicher</muted> <text><storage></text> <muted>· Sprache</muted> <text><language></text>
+    <muted><italic>Practice, perfected.</italic></muted>
+  reload:
+    # Platzhalter: <time> (Millisekunden)
+    success:
+      chat: "<prefix><success>Neu geladen</success> <text>– Config und Texte in</text> <accent><time> ms</accent><text>.</text>"
+      sound: "block.note_block.pling:0.7:1.6"
+    # Platzhalter: <count>
+    warnings: "<prefix><accent><count></accent> <text>Warnung(en) beim Neuladen – Details stehen in der Konsole.</text>"
+    # Platzhalter: <reason>
+    failed:
+      chat: "<prefix><error>Neuladen fehlgeschlagen.</error> <text><reason></text>"
+      sound: "block.note_block.bass:0.7:0.8"
+    # Wenn ein Neuladen angefordert wird, während noch eines läuft.
+    in-progress: "<prefix><muted>Es wird bereits neu geladen.</muted>"
+    # Platzhalter: <setting>
+    restart-required: "<prefix><text>Änderungen an</text> <accent><setting></accent> <text>wirken erst nach einem Neustart.</text>"
+  debug:
+    # Platzhalter: <categories>
+    enabled:
+      chat: "<prefix><text>Debug-Ausgabe</text> <success>an</success> <muted>(<categories>)</muted>"
+      sound: "block.note_block.hat:0.6:1.4"
+    disabled:
+      chat: "<prefix><text>Debug-Ausgabe</text> <error>aus</error>"
+      sound: "block.note_block.hat:0.6:0.9"
+    # Platzhalter: <category>
+    category-enabled:
+      chat: "<prefix><text>Debug</text> <accent><category></accent> <success>an</success>"
+      sound: "block.note_block.hat:0.6:1.4"
+    # Platzhalter: <category>
+    category-disabled:
+      chat: "<prefix><text>Debug</text> <accent><category></accent> <error>aus</error>"
+      sound: "block.note_block.hat:0.6:0.9"
+    # Platzhalter: <category> <categories>
+    unknown-category: "<prefix><error>Unbekannte Kategorie</error> <accent><category></accent><muted>. Verfügbar: <categories></muted>"

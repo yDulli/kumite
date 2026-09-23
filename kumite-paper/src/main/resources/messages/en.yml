@@ -1,0 +1,69 @@
+# ──────────────────────────────────────────────────────────────────────────────
+#  KUMITE · Practice, perfected.
+#  English messages
+#
+#  Format: MiniMessage – https://docs.advntr.dev/minimessage/format.html
+#  Theme tags (colors from config.yml → theme):
+#    <primary> <accent> <text> <muted> <success> <error>
+#  <prefix> inserts the prefix below. Placeholders such as <time> are listed above each message.
+#
+#  A message is either one text (sent to chat) or a section with any of:
+#    chat:      text for the chat; several lines stay ONE message (use a list or a |- block)
+#    actionbar: text above the hotbar
+#    title:     big title in the middle of the screen
+#    subtitle:  smaller text below the title
+#    sound:     "sound.key[:volume[:pitch]]", e.g. "block.note_block.pling:1:1.6"
+#  Set a text to "" to switch it off.
+#
+#  Missing messages are added automatically on startup and /kumite reload.
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Shown where a message contains <prefix>.
+prefix: "<primary><bold>KUMITE</bold></primary> <muted>»</muted> "
+
+admin:
+  # /kumite without arguments.
+  help: |-
+    <primary><bold>KUMITE</bold></primary> <muted>· admin</muted>
+    <accent>/kumite version</accent> <muted>– plugin, server and storage info</muted>
+    <accent>/kumite reload</accent> <muted>– reload config and messages</muted>
+    <accent>/kumite debug</accent> <muted>[category] – toggle debug output</muted>
+  # /kumite version. Placeholders: <version> <commit> <server> <java> <storage> <language>
+  version: |-
+    <primary><bold>KUMITE</bold></primary> <text><version></text> <muted>(<commit>)</muted>
+    <muted>Server</muted> <text><server></text> <muted>· Java</muted> <text><java></text>
+    <muted>Storage</muted> <text><storage></text> <muted>· Language</muted> <text><language></text>
+    <muted><italic>Practice, perfected.</italic></muted>
+  reload:
+    # Placeholders: <time> (milliseconds)
+    success:
+      chat: "<prefix><success>Reloaded</success> <text>config and messages in</text> <accent><time> ms</accent><text>.</text>"
+      sound: "block.note_block.pling:0.7:1.6"
+    # Placeholders: <count>
+    warnings: "<prefix><accent><count></accent> <text>warning(s) while reloading – details are in the console.</text>"
+    # Placeholders: <reason>
+    failed:
+      chat: "<prefix><error>Reload failed.</error> <text><reason></text>"
+      sound: "block.note_block.bass:0.7:0.8"
+    # Sent when a reload is requested while another one is still running.
+    in-progress: "<prefix><muted>A reload is already running.</muted>"
+    # Placeholders: <setting>
+    restart-required: "<prefix><text>Changes to</text> <accent><setting></accent> <text>take effect after a restart.</text>"
+  debug:
+    # Placeholders: <categories>
+    enabled:
+      chat: "<prefix><text>Debug output</text> <success>on</success> <muted>(<categories>)</muted>"
+      sound: "block.note_block.hat:0.6:1.4"
+    disabled:
+      chat: "<prefix><text>Debug output</text> <error>off</error>"
+      sound: "block.note_block.hat:0.6:0.9"
+    # Placeholders: <category>
+    category-enabled:
+      chat: "<prefix><text>Debug</text> <accent><category></accent> <success>on</success>"
+      sound: "block.note_block.hat:0.6:1.4"
+    # Placeholders: <category>
+    category-disabled:
+      chat: "<prefix><text>Debug</text> <accent><category></accent> <error>off</error>"
+      sound: "block.note_block.hat:0.6:0.9"
+    # Placeholders: <category> <categories>
+    unknown-category: "<prefix><error>Unknown category</error> <accent><category></accent><muted>. Available: <categories></muted>"
