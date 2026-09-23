@@ -4,6 +4,7 @@ import static gg.kumite.paper.message.MessageService.placeholder;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
@@ -22,6 +23,7 @@ import io.papermc.paper.command.brigadier.Commands;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -37,13 +39,18 @@ public final class KumiteCommand {
     private static final String OFF = "off";
 
     private final KumiteRuntime runtime;
+    private final List<LiteralArgumentBuilder<CommandSourceStack>> subcommands;
 
-    public KumiteCommand(KumiteRuntime runtime) {
+    /**
+     * @param subcommands further sub-commands (kit, arena, …) added below {@code /kumite}
+     */
+    public KumiteCommand(KumiteRuntime runtime, List<LiteralArgumentBuilder<CommandSourceStack>> subcommands) {
         this.runtime = runtime;
+        this.subcommands = List.copyOf(subcommands);
     }
 
     public LiteralCommandNode<CommandSourceStack> build() {
-        return Commands.literal("kumite")
+        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("kumite")
                 .requires(source -> source.getSender().hasPermission(Permissions.ADMIN))
                 .executes(context -> reply(context, Message.ADMIN_HELP))
                 .then(Commands.literal("version").executes(this::version))
@@ -52,8 +59,9 @@ public final class KumiteCommand {
                         .executes(this::toggleDebug)
                         .then(Commands.argument("category", StringArgumentType.word())
                                 .suggests(this::suggestDebugCategories)
-                                .executes(this::toggleDebugCategory)))
-                .build();
+                                .executes(this::toggleDebugCategory)));
+        subcommands.forEach(root::then);
+        return root.build();
     }
 
     private int version(CommandContext<CommandSourceStack> context) {

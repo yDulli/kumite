@@ -45,6 +45,27 @@ class ConfigServiceTest {
         assertThat(config.debug().enabled()).isFalse();
         assertThat(config.debug().active()).isEmpty();
         assertThat(loaded.messages().language()).isEqualTo("en");
+        assertThat(dir.resolve("knockback.yml")).exists();
+        assertThat(loaded.knockback()).containsOnlyKeys("default", "sumo");
+        assertThat(loaded.knockback().get("sumo").vertical()).isEqualTo(0.85);
+        assertThat(config.arenas().tickBudget()).isEqualTo(Duration.ofMillis(3));
+        assertThat(config.arenas().maxArenaWidth()).isEqualTo(768);
+    }
+
+    @Test
+    void knockbackProfilesTheUserRemovedStayRemovedAndDefaultIsGuaranteed() throws Exception {
+        service().load();
+        write("knockback.yml", """
+                profiles:
+                  sumo: { horizontal: 0.5, vertical: 0.5, sprint-bonus: 1.0 }
+                  broken: { horizontal: 9 }
+                """);
+
+        LoadedConfig loaded = service().load();
+
+        assertThat(loaded.knockback()).containsOnlyKeys("default", "sumo");
+        assertThat(loaded.warnings()).hasSize(2);
+        assertThat(read("knockback.yml")).doesNotContain("default:");
     }
 
     /** Acceptance criterion M0: an option that is new after an update is added without changing existing values. */

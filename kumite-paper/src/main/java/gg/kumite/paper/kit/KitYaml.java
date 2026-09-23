@@ -1,0 +1,144 @@
+package gg.kumite.paper.kit;
+
+import gg.kumite.core.kit.Kit;
+import gg.kumite.core.kit.KitRule;
+import gg.kumite.core.kit.KitRules;
+import gg.kumite.core.kit.WinCondition;
+import gg.kumite.core.util.Durations;
+import java.time.Duration;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import org.bukkit.configuration.ConfigurationSection;
+
+/**
+ * Reads and writes {@code kits/<id>.yml}. Kumite writes the whole file (with comments) whenever a kit changes, so
+ * hand edits survive until the next change made in game.
+ */
+final class KitYaml {
+
+    private KitYaml() {
+    }
+
+    static String write(Kit kit) {
+        KitRules rules = kit.rules();
+        return """
+                # Kit "%1$s" – managed by Kumite. Change it in game (/kumite kit rule %1$s) or edit this file and
+                # run /kumite reload. The items live next to this file in %1$s.items (/kumite kit edit + save).
+                id: %1$s
+                # Name shown to players (MiniMessage).
+                display-name: %2$s
+                # Menu icon (material name).
+                icon: %3$s
+                # Has a ranked queue.
+                ranked: %4$s
+                # Arenas with at least one of these tags can host this kit.
+                arena-tags: [%5$s]
+                # death | fall (Sumo: falling out of the arena loses the round)
+                win-condition: %6$s
+                rules:
+                  # Players may place and break blocks.
+                  build: %7$s
+                  # Hunger drains.
+                  hunger: %8$s
+                  # Health regenerates from saturation.
+                  natural-regen: %9$s
+                  # Players take fall damage.
+                  fall-damage: %10$s
+                  # 1.8 combat feel: no attack cooldown, no sweep attacks.
+                  legacy-combat: %11$s
+                  # Time between two ender pearls (0s = vanilla).
+                  pearl-cooldown: %12$s
+                  # The match ends in a draw after this time.
+                  max-duration: %13$s
+                  # Knockback profile from knockback.yml.
+                  knockback: %14$s
+                """.formatted(
+                kit.id(),
+                quote(kit.displayName()),
+                kit.icon(),
+                kit.ranked(),
+                String.join(", ", kit.arenaTags().stream().sorted().toList()),
+                kit.winCondition().id(),
+                rules.build(),
+                rules.hunger(),
+                rules.naturalRegen(),
+                rules.fallDamage(),
+                rules.legacyCombat(),
+                Durations.format(rules.pearlCooldown()),
+                Durations.format(rules.maxDuration()),
+                rules.knockback());
+    }
+
+    /**
+     * Reads a kit file. Invalid values fall back to defaults with a warning.
+     *
+     * @param fileId file name without extension, used when the id is missing
+     */
+    static Kit read(ConfigurationSection yaml, String fileId, List<String> warnings) {
+        String id = yaml.getString("id", fileId).toLowerCase(Locale.ROOT);
+        if (!id.equals(fileId)) {
+            warnings.add("kits/" + fileId + ".yml: id '" + id + "' does not match the file name, using '" + fileId + "'");
+            id = fileId;
+        }
+        Kit defaults = Kit.create(id, "iron_sword");
+        KitRules d = KitRules.DEFAULT;
+        String file = "kits/" + id + ".yml";
+
+        Set<String> tags = new LinkedHashSet<>();
+        for (String tag : yaml.getStringList("arena-tags")) {
+            try {
+                tags.addAll(KitRule.tags(tag));
+            } catch (IllegalArgumentException e) {
+                warnings.add(file + ": arena tag '" + tag + "' – " + e.getMessage());
+            }
+        }
+        if (tags.isEmpty()) {
+            tags.addAll(defaults.arenaTags());
+        }
+        String winId = yaml.getString("win-condition", "death");
+        WinCondition win = WinCondition.byId(winId).orElseGet(() -> {
+            warnings.add(file + ": win-condition '" + winId + "' is not death or fall, using death");
+            return WinCondition.DEATH;
+        });
+        KitRules rules = new KitRules(
+                yaml.getBoolean("rules.build", d.build()),
+                yaml.getBoolean("rules.hunger", d.hunger()),
+                yaml.getBoolean("rules.natural-regen", d.naturalRegen()),
+                yaml.getBoolean("rules.fall-damage", d.fallDamage()),
+                yaml.getBoolean("rules.legacy-combat", d.legacyCombat()),
+                duration(yaml, "rules.pearl-cooldown", d.pearlCooldown(), false, file, warnings),
+                duration(yaml, "rules.max-duration", d.maxDuration(), true, file, warnings),
+                yaml.getString("rules.knockback", d.knockback()).toLowerCase(Locale.ROOT));
+        return new Kit(id,
+                yaml.getString("display-name", defaults.displayName()),
+                yaml.getString("icon", defaults.icon()).toLowerCase(Locale.ROOT),
+                yaml.getBoolean("ranked", false),
+                tags, win, rules);
+    }
+
+    private static Duration duration(ConfigurationSection yaml, String path, Duration fallback, boolean positive,
+                                     String file, List<String> warnings) {
+        String value = yaml.getString(path);
+        if (value == null) {
+            return fallback;
+        }
+        try {
+            Duration duration = Durations.parse(value);
+            if (positive && duration.isZero()) {
+                throw new IllegalArgumentException("must be longer than 0s");
+            }
+            return duration;
+        } catch (IllegalArgumentException e) {
+            warnings.add(file + ": " + path + " '" + value + "' – " + e.getMessage() + ", using "
+                    + Durations.format(fallback));
+            return fallback;
+        }
+    }
+
+    /** Double-quoted YAML scalar. */
+    static String quote(String value) {
+        return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\"";
+    }
+}

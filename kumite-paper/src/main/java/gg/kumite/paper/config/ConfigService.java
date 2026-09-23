@@ -1,5 +1,6 @@
 package gg.kumite.paper.config;
 
+import gg.kumite.core.kit.KnockbackProfile;
 import gg.kumite.core.log.KumiteLogger;
 import gg.kumite.paper.message.MessageBundle;
 import gg.kumite.paper.util.BundledResources;
@@ -7,8 +8,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 /**
@@ -43,7 +48,33 @@ public final class ConfigService {
                 bundled("config.yml"), KumiteConfig.OPAQUE_PATHS, log);
         KumiteConfig config = KumiteConfig.parse(yaml, dataFolder, warnings);
         MessageBundle messages = loadMessages(config, warnings);
-        return new LoadedConfig(config, messages, warnings);
+        Map<String, KnockbackProfile> knockback = loadKnockback(warnings);
+        return new LoadedConfig(config, messages, knockback, warnings);
+    }
+
+    private Map<String, KnockbackProfile> loadKnockback(List<String> warnings) throws ConfigException {
+        YamlConfiguration yaml = YamlFile.load(dataFolder.resolve("knockback.yml"), "knockback.yml",
+                bundled("knockback.yml"), Set.of("profiles"), log);
+        Map<String, KnockbackProfile> profiles = new LinkedHashMap<>();
+        ConfigurationSection section = yaml.getConfigurationSection("profiles");
+        if (section != null) {
+            for (String id : section.getKeys(false)) {
+                String key = id.toLowerCase(Locale.ROOT);
+                try {
+                    profiles.put(key, new KnockbackProfile(
+                            section.getDouble(id + ".horizontal", 1.0),
+                            section.getDouble(id + ".vertical", 1.0),
+                            section.getDouble(id + ".sprint-bonus", 1.0)));
+                } catch (IllegalArgumentException e) {
+                    warnings.add("knockback.yml: profile '" + id + "' – " + e.getMessage() + ", skipped");
+                }
+            }
+        }
+        if (!profiles.containsKey("default")) {
+            warnings.add("knockback.yml: profile 'default' is missing, using vanilla knockback for it");
+            profiles.put("default", KnockbackProfile.VANILLA);
+        }
+        return profiles;
     }
 
     private MessageBundle loadMessages(KumiteConfig config, List<String> warnings) throws ConfigException {

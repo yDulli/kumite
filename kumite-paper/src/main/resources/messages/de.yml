@@ -14,6 +14,7 @@
 #    subtitle:  kleinerer Text unter dem Titel
 #    sound:     "sound.key[:lautstärke[:tonhöhe]]", z. B. "block.note_block.pling:1:1.6"
 #  Ein Text "" schaltet ihn ab.
+#  Menü-Items nutzen den Chat-Text: die erste Zeile ist der Item-Name, weitere Zeilen die Beschreibung.
 #
 #  Fehlende Nachrichten werden beim Start und bei /kumite reload automatisch ergänzt.
 # ──────────────────────────────────────────────────────────────────────────────
@@ -21,13 +22,24 @@
 # Wird dort eingesetzt, wo eine Nachricht <prefix> enthält.
 prefix: "<primary><bold>KUMITE</bold></primary> <muted>»</muted> "
 
+general:
+  # Ein Befehl, der einen Spieler braucht, wurde von der Konsole ausgeführt.
+  player-only: "<prefix><error>Das können nur Spieler.</error>"
+  # Der Spieler ist im Kit-Editor oder einem Arena-Test und will etwas anderes starten.
+  busy:
+    actionbar: "<error>Schließ erst ab, was du gerade machst.</error>"
+    sound: "block.note_block.bass:0.6:0.8"
+
 admin:
   # /kumite ohne Argumente.
   help: |-
     <primary><bold>KUMITE</bold></primary> <muted>· Admin</muted>
     <accent>/kumite version</accent> <muted>– Plugin-, Server- und Speicher-Infos</muted>
-    <accent>/kumite reload</accent> <muted>– Config und Texte neu laden</muted>
+    <accent>/kumite reload</accent> <muted>– Config, Texte, Kits und Arenen neu laden</muted>
     <accent>/kumite debug</accent> <muted>[Kategorie] – Debug-Ausgabe umschalten</muted>
+    <accent>/kumite kit</accent> <muted>create · edit · save · rule · icon · preview · list · delete</muted>
+    <accent>/kumite arena</accent> <muted>create · pos1 · pos2 · spawn · bounds · buildlimit · tag · save</muted>
+    <accent>/kumite arena</accent> <muted>list · info · pool · try · verify · delete</muted>
   # /kumite version. Platzhalter: <version> <commit> <server> <java> <storage> <language>
   version: |-
     <primary><bold>KUMITE</bold></primary> <text><version></text> <muted>(<commit>)</muted>
@@ -37,7 +49,7 @@ admin:
   reload:
     # Platzhalter: <time> (Millisekunden)
     success:
-      chat: "<prefix><success>Neu geladen</success> <text>– Config und Texte in</text> <accent><time> ms</accent><text>.</text>"
+      chat: "<prefix><success>Neu geladen</success> <text>– Config, Texte, Kits und Arenen in</text> <accent><time> ms</accent><text>.</text>"
       sound: "block.note_block.pling:0.7:1.6"
     # Platzhalter: <count>
     warnings: "<prefix><accent><count></accent> <text>Warnung(en) beim Neuladen – Details stehen in der Konsole.</text>"
@@ -67,3 +79,255 @@ admin:
       sound: "block.note_block.hat:0.6:0.9"
     # Platzhalter: <category> <categories>
     unknown-category: "<prefix><error>Unbekannte Kategorie</error> <accent><category></accent><muted>. Verfügbar: <categories></muted>"
+
+  kit:
+    # Platzhalter: <kit>
+    created:
+      chat: |-
+        <prefix><success>Kit</success> <accent><kit></accent> <success>angelegt</success> <text>– aus deinem Inventar.</text>
+        <muted>Weiter: </muted><accent>/kumite kit rule <kit></accent> <muted>für die Regeln.</muted>
+      sound: "entity.player.levelup:0.5:1.4"
+    # Platzhalter: <kit>
+    exists: "<prefix><error>Es gibt schon ein Kit namens</error> <accent><kit></accent><error>.</error>"
+    # Platzhalter: <kit> <kits>
+    unknown: "<prefix><error>Es gibt kein Kit</error> <accent><kit></accent><muted>. Kits: <kits></muted>"
+    # Platzhalter: <id>
+    invalid-id: "<prefix><error>'<id>' ist kein gültiger Kit-Name.</error> <muted>Erlaubt: a-z, 0-9, - und _ (max. 32).</muted>"
+    # Das Inventar des Admins ist leer.
+    empty-inventory: "<prefix><error>Dein Inventar ist leer.</error> <muted>Leg zuerst die Items des Kits hinein.</muted>"
+    # Platzhalter: <kit>
+    edit-loaded: "<prefix><text>Die Items von</text> <accent><kit></accent> <text>sind in deinem Inventar. Ändere sie, dann</text> <accent>/kumite kit save <kit></accent><text>.</text>"
+    # Platzhalter: <kit>
+    saved:
+      chat: "<prefix><success>Items von</success> <accent><kit></accent> <success>gespeichert.</success> <muted>Die Layouts der Spieler dafür beginnen neu.</muted>"
+      sound: "block.note_block.pling:0.7:1.6"
+    # Platzhalter: <kit> <confirm> (den Button-Text in <confirm>…</confirm> einschließen)
+    delete-confirm: "<prefix><text>Kit</text> <accent><kit></accent> <text>löschen? Alle Spieler-Layouts dafür gehen verloren.</text> <confirm><error><bold>[Löschen]</bold></error></confirm>"
+    # Platzhalter: <kit>
+    deleted: "<prefix><text>Kit</text> <accent><kit></accent> <text>gelöscht.</text>"
+    # Platzhalter: <kit> <icon>
+    icon-set: "<prefix><text>Das Icon von</text> <accent><kit></accent> <text>ist jetzt</text> <accent><icon></accent><text>.</text>"
+    # Der Admin hält nichts in der Hand.
+    icon-no-item: "<prefix><error>Halte das Item in der Hand, das das Icon werden soll.</error>"
+    # Platzhalter: <kit> <rule> <value>
+    rule-set:
+      actionbar: "<accent><kit></accent> <muted>·</muted> <text><rule></text> <muted>→</muted> <success><value></success>"
+      sound: "block.note_block.hat:0.6:1.4"
+    # Platzhalter: <rule> <reason>
+    rule-invalid: "<prefix><error>Ungültiger Wert für</error> <accent><rule></accent><error>:</error> <text><reason></text>"
+    # Platzhalter: <rule> <rules>
+    unknown-rule: "<prefix><error>Unbekannte Regel</error> <accent><rule></accent><muted>. Regeln: <rules></muted>"
+    # Platzhalter: <profile> <profiles>
+    unknown-knockback: "<prefix><error>Kein Knockback-Profil</error> <accent><profile></accent><muted>. Profile (knockback.yml): <profiles></muted>"
+    # Platzhalter: <count>
+    list-header: "<prefix><text>Kits</text> <muted>(<count>)</muted>"
+    # Platzhalter: <kit> <name> <ranked> <tags> <items>
+    list-entry: " <muted>•</muted> <name> <muted>(<kit>) · <ranked> · Arenen: <tags> · <items> Items</muted>"
+    # Es gibt keine Kits.
+    list-empty: "<prefix><muted>Noch keine Kits. Leg eins an mit</muted> <accent>/kumite kit create [name]</accent><muted>.</muted>"
+    rules:
+      # Menü-Titel. Platzhalter: <kit>
+      title: "<primary>Regeln</primary> <muted>·</muted> <kit>"
+      # Menü-Item einer Regel (Name + Beschreibung). Platzhalter: <rule> <value>
+      entry: |-
+        <text><rule></text>
+        <muted>Wert:</muted> <accent><value></accent>
+      # Zusätzliche Zeilen bei Ein/Aus-Regeln.
+      hint-toggle: "<muted>Klicken zum Umschalten</muted>"
+      # Zusätzliche Zeilen bei Zeit-Regeln.
+      hint-duration: |-
+        <muted>Linksklick: länger · Rechtsklick: kürzer</muted>
+        <muted>Shift: größere Schritte</muted>
+      # Zusätzliche Zeilen bei Regeln mit fester Auswahl.
+      hint-cycle: "<muted>Klicken für die nächste Option</muted>"
+      # Regeln, die per Befehl gesetzt werden. Platzhalter: <kit> <rule>
+      hint-command: "<muted>Setzen mit</muted> <accent>/kumite kit rule <kit> <rule> …</accent>"
+
+  arena:
+    # /kumite arena create für eine neue Arena. Platzhalter: <arena>
+    draft-started: |-
+      <prefix><text>Arena</text> <accent><arena></accent> <text>wird eingerichtet.</text>
+      <muted>1.</muted> <text>Mit dem</text> <accent>Zauberstab</accent> <text>zwei Ecken links/rechts anklicken.</text>
+      <muted>2.</muted> <text>Auf jeden Spawn stellen und</text> <accent>/kumite arena spawn</accent><text>.</text>
+      <muted>3.</muted> <text>Optional:</text> <accent>buildlimit</accent><text>,</text> <accent>tag</accent><text>,</text> <accent>bounds</accent><text> – dann</text> <accent>/kumite arena save</accent><text>.</text>
+    # /kumite arena create für eine bestehende Arena. Platzhalter: <arena>
+    draft-editing: "<prefix><text>Arena</text> <accent><arena></accent> <text>wird bearbeitet: Bereich und Spawns sind wieder ausgewählt. Ändere, was nötig ist, und</text> <accent>/kumite arena save</accent><text>.</text>"
+    # Ein Einrichtungs-Befehl ohne vorheriges /kumite arena create.
+    no-draft: "<prefix><error>Beginne mit</error> <accent>/kumite arena create [name]</accent><error>.</error>"
+    # Der Auswahl-Zauberstab (Item-Name + Beschreibung).
+    wand: |-
+      <primary><bold>Arena-Zauberstab</bold></primary>
+      <muted>Linksklick:</muted> <text>Ecke 1</text>
+      <muted>Rechtsklick:</muted> <text>Ecke 2</text>
+    # Platzhalter: <corner> <x> <y> <z> <size>
+    pos-set:
+      actionbar: "<text>Ecke <accent><corner></accent> <muted>bei <x>, <y>, <z></muted> <muted>·</muted> <text>Größe</text> <accent><size></accent>"
+      sound: "block.note_block.hat:0.6:1.5"
+    # Platzhalter: <index> <count>
+    spawn-set:
+      actionbar: "<text>Spawn <accent><index></accent> gesetzt</text> <muted>(<count> insgesamt)</muted>"
+      sound: "block.note_block.hat:0.6:1.5"
+    # Platzhalter: <size>
+    bounds-set:
+      actionbar: "<text>Grenzen</text> <accent><size></accent>"
+      sound: "block.note_block.hat:0.6:1.5"
+    # Platzhalter: <height>
+    buildlimit-set:
+      actionbar: "<text>Bauhöhe</text> <muted>y =</muted> <accent><height></accent>"
+      sound: "block.note_block.hat:0.6:1.5"
+    # Platzhalter: <tags>
+    tags-set:
+      actionbar: "<text>Tags:</text> <accent><tags></accent>"
+      sound: "block.note_block.hat:0.6:1.5"
+    # Speichern ohne beide Ecken.
+    need-corners: "<prefix><error>Markiere zuerst beide Ecken</error> <muted>(Zauberstab oder /kumite arena pos1 / pos2).</muted>"
+    # Platzhalter: <size> <max>
+    too-large: "<prefix><error>Die Arena ist zu groß:</error> <accent><size></accent> <muted>(max. <max> – arenas.slot-spacing erhöhen).</muted>"
+    # Platzhalter: <count>
+    need-spawns: "<prefix><error>Eine Arena braucht mindestens 2 Spawns</error> <muted>(gesetzt: <count>).</muted>"
+    # Platzhalter: <index>
+    spawn-outside: "<prefix><error>Spawn</error> <accent><index></accent> <error>liegt außerhalb der Arena.</error> <muted>Setz ihn neu mit /kumite arena spawn <index>.</muted>"
+    # Platzhalter: <arena>
+    draft-cancelled: "<prefix><muted>Einrichtung von</muted> <accent><arena></accent> <muted>abgebrochen.</muted>"
+    # Platzhalter: <id>
+    invalid-id: "<prefix><error>'<id>' ist kein gültiger Name.</error> <muted>Erlaubt: a-z, 0-9, - und _ (max. 32).</muted>"
+    # Platzhalter: <arena>
+    saving:
+      actionbar: "<muted>Speichere</muted> <accent><arena></accent><muted>…</muted>"
+    # Platzhalter: <arena> <size> <blocks> <kb> <time>
+    saved:
+      chat: |-
+        <prefix><success>Arena</success> <accent><arena></accent> <success>gespeichert.</success>
+        <muted><size> · <blocks> Blöcke · <kb> KB · <time> ms – Kopien werden vorbereitet.</muted>
+      sound: "entity.player.levelup:0.5:1.4"
+    # Platzhalter: <reason>
+    save-failed: "<prefix><error>Speichern fehlgeschlagen:</error> <text><reason></text>"
+    # Platzhalter: <arena> <arenas>
+    unknown: "<prefix><error>Es gibt keine Arena</error> <accent><arena></accent><muted>. Arenen: <arenas></muted>"
+    # Platzhalter: <arena> <confirm> (den Button-Text in <confirm>…</confirm> einschließen)
+    delete-confirm: "<prefix><text>Arena</text> <accent><arena></accent> <text>löschen?</text> <confirm><error><bold>[Löschen]</bold></error></confirm>"
+    # Platzhalter: <arena>
+    deleted: "<prefix><text>Arena</text> <accent><arena></accent> <text>gelöscht.</text>"
+    # Platzhalter: <count>
+    list-header: "<prefix><text>Arenen</text> <muted>(<count>)</muted>"
+    # Platzhalter: <arena> <name> <size> <tags> <ready> <used>
+    list-entry: " <muted>•</muted> <name> <muted>(<arena>) · <size> · Tags: <tags> · bereit <ready> · belegt <used></muted>"
+    # Es gibt keine Arenen.
+    list-empty: "<prefix><muted>Noch keine Arenen. Leg eine an mit</muted> <accent>/kumite arena create [name]</accent><muted>.</muted>"
+    # Platzhalter: <arena> <name> <size> <blocks> <tags> <spawns> <buildlimit> <source> <hash> <ready> <used>
+    info: |-
+      <prefix><name> <muted>(<arena>)</muted>
+      <muted>Größe</muted> <text><size></text> <muted>· Blöcke</muted> <text><blocks></text> <muted>· Spawns</muted> <text><spawns></text>
+      <muted>Tags</muted> <text><tags></text> <muted>· Bauhöhe</muted> <text>y+<buildlimit></text>
+      <muted>Kopien bereit</muted> <text><ready></text> <muted>· belegt</muted> <text><used></text>
+      <muted>Quelle</muted> <text><source></text> <muted>· Hash</muted> <text><hash></text>
+    # Platzhalter: <used> <max> <ready> <busy> <building> <budget> <maxtick>
+    pool-header: |-
+      <prefix><text>Instanzen</text> <accent><used></accent><muted>/<max></muted> <muted>·</muted> <success><ready> bereit</success> <muted>·</muted> <accent><busy> belegt</accent> <muted>·</muted> <text><building> im Aufbau</text>
+      <muted>Tick-Budget <budget> ms · höchste Arena-Arbeit in einem Tick bisher <maxtick> ms</muted>
+    # Platzhalter: <slot> <state> <arena> <uses>
+    pool-entry: " <muted>#<slot></muted> <text><state></text> <muted>·</muted> <accent><arena></accent> <muted>· <uses> Nutzung(en)</muted>"
+    # Es gibt noch keine Instanz.
+    pool-empty: "<prefix><muted>Noch keine Instanzen – sie entstehen, wenn Arenen gespeichert oder geladen werden.</muted>"
+    # Platzhalter: <arena> <count>
+    pool-building: "<prefix><text>Baue</text> <accent><count></accent> <text>Instanz(en) von</text> <accent><arena></accent><text>…</text>"
+    # Platzhalter: <arena> <count> <time> <maxtick> <budget>
+    pool-built:
+      chat: "<prefix><success><count> Instanz(en) gebaut</success> <text>von</text> <accent><arena></accent> <text>in</text> <accent><time> ms</accent> <muted>(max. <maxtick> ms pro Tick, Budget <budget> ms)</muted>"
+      sound: "block.note_block.pling:0.7:1.6"
+    # Alle Instanz-Plätze sind belegt.
+    pool-full: "<prefix><error>Kein freier Instanz-Platz.</error> <muted>arenas.max-instances erhöhen.</muted>"
+    # Platzhalter: <arena>
+    try-preparing:
+      actionbar: "<muted>Bereite</muted> <accent><arena></accent> <muted>vor…</muted>"
+    # Platzhalter: <arena> <slot>
+    try-started:
+      chat: "<prefix><text>Test von</text> <accent><arena></accent> <muted>(Instanz #<slot>)</muted><text>. Bauen, abbauen, anzünden – dann</text> <accent>/kumite arena try</accent><text>, um zu verlassen und zurückzusetzen.</text>"
+      title: "<primary><bold>Hajime!</bold></primary>"
+      sound: "entity.ender_dragon.flap:0.5:1.2"
+    # Platzhalter: <changes>
+    try-ended:
+      chat: "<prefix><text>Test beendet –</text> <accent><changes></accent> <text>geänderte(r) Block/Blöcke werden zurückgesetzt.</text>"
+      title: "<primary><bold>Yame!</bold></primary>"
+      sound: "block.note_block.pling:0.7:1.2"
+    # Platzhalter: <reason>
+    try-unavailable: "<prefix><error>Keine Instanz verfügbar:</error> <text><reason></text>"
+    # Platzhalter: <slot>
+    verify-running:
+      actionbar: "<muted>Prüfe Instanz</muted> <accent>#<slot></accent><muted>…</muted>"
+    # Platzhalter: <slot> <blocks> <differences> <time>
+    verify-result: "<prefix><text>Instanz</text> <accent>#<slot></accent><text>:</text> <accent><blocks></accent> <text>Blöcke geprüft,</text> <accent><differences></accent> <text>Abweichung(en)</text> <muted>(<time> ms)</muted>"
+    # Platzhalter: <slot>
+    unknown-slot: "<prefix><error>Instanz</error> <accent>#<slot></accent> <error>ist nicht bereit.</error>"
+
+kit:
+  select:
+    # Menü-Titel von /kiteditor.
+    title: "<primary>Kit-Editor</primary> <muted>· Kit wählen</muted>"
+    # Beschreibung eines Kits ohne eigenes Layout.
+    lore-default: |-
+      <muted>Layout: Standard</muted>
+
+      <accent>Klick</accent> <muted>zum Anordnen deiner Items</muted>
+      <accent>Rechtsklick</accent> <muted>für die Vorschau</muted>
+    # Beschreibung eines Kits mit eigenem Layout.
+    lore-custom: |-
+      <success>Layout: dein eigenes</success>
+
+      <accent>Klick</accent> <muted>zum Anordnen deiner Items</muted>
+      <accent>Rechtsklick</accent> <muted>für die Vorschau</muted>
+    # Es gibt keine Kits.
+    empty: "<prefix><muted>Es gibt noch keine Kits.</muted>"
+  editor:
+    # Menü-Titel. Platzhalter: <kit>
+    title: "<primary>Layout bearbeiten</primary> <muted>·</muted> <kit>"
+    # Platzhalter: <kit>
+    opened:
+      actionbar: "<text>Ordne deine Items an und klick dann auf</text> <success>Speichern</success>"
+      sound: "item.armor.equip_generic:0.7:1.2"
+    # Menü-Button (Name + Beschreibung).
+    save-icon: |-
+      <success><bold>Speichern</bold></success>
+      <muted>Dieses Layout in jedem Match nutzen</muted>
+    # Menü-Button (Name + Beschreibung).
+    reset-icon: |-
+      <accent><bold>Standard</bold></accent>
+      <muted>Alles dorthin, wo das Kit es vorsieht</muted>
+    # Menü-Button (Name + Beschreibung).
+    cancel-icon: |-
+      <error><bold>Abbrechen</bold></error>
+      <muted>Ohne Speichern verlassen</muted>
+    # Info-Item (Name + Beschreibung). Platzhalter: <kit>
+    info-icon: |-
+      <kit>
+      <muted>Verschiebe Items in deinem Inventar.</muted>
+      <muted>Rüstung und Zweithand bleiben wie gezeigt.</muted>
+    # Platzhalter: <kit>
+    saved:
+      actionbar: "<success>Layout gespeichert</success> <muted>·</muted> <kit>"
+      sound: "block.note_block.pling:0.7:1.6"
+    # Platzhalter: <kit>
+    reset:
+      actionbar: "<accent>Standard-Layout</accent> <muted>– Speichern klicken, um es zu behalten</muted>"
+      sound: "block.note_block.hat:0.6:1.2"
+    # Editor ohne Speichern geschlossen.
+    cancelled:
+      actionbar: "<muted>Kit-Editor ohne Speichern geschlossen</muted>"
+    # Das Inventar passte nicht zum Kit (sollte nicht vorkommen).
+    invalid:
+      chat: "<prefix><error>Deine Items passen nicht zum Kit</error> <muted>– das Layout wurde wiederhergestellt, bitte noch einmal.</muted>"
+      sound: "block.note_block.bass:0.7:0.8"
+    # Platzhalter: <kit>
+    outdated: "<prefix><text>Die Items von</text> <kit> <text>haben sich geändert – dein altes Layout passt nicht mehr, du startest mit dem Standard.</text>"
+  preview:
+    # Menü-Titel. Platzhalter: <kit>
+    title: "<primary>Vorschau</primary> <muted>·</muted> <kit>"
+    # Zurück-Button (Name + Beschreibung).
+    back-icon: |-
+      <text>Zurück</text>
+      <muted>zur Kit-Liste</muted>
+
+arena:
+  # Ein Spieler will außerhalb der Arena oder über der Bauhöhe bauen.
+  build-denied:
+    actionbar: "<error>Hier kannst du nicht bauen.</error>"

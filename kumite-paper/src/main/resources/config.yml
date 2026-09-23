@@ -63,9 +63,32 @@ storage:
     # Connections are replaced after this time. Keep it below the database's wait_timeout.
     max-lifetime: 30m
 
+# Arena instances. Every match gets its own copy of an arena template in the world "kumite_arenas".
+# That world is managed by Kumite and recreated empty on every start – never build in it.
+arenas:
+  # Distance between two instances in blocks, keeps them out of each other's view distance.
+  # Arenas can be at most slot-spacing minus 256 blocks wide. Changing it requires a restart.
+  slot-spacing: 1024
+  # Maximum number of instances at the same time (one per running match). Requires a restart.
+  max-instances: 256
+  # Y level of the lowest layer of every instance. Requires a restart.
+  base-y: 64
+  # Main-thread time per tick for copying and resetting arenas (e.g. 3ms).
+  # Lower keeps ticks smoother, higher builds copies faster.
+  tick-budget: 3ms
+  # Copies built per arena on startup and after saving, so the first matches start instantly.
+  warm-instances: 2
+  reset:
+    # More changed blocks than this in one match rebuild the instance instead of restoring block by block.
+    max-journal-entries: 20000
+    # After a reset, compare every block with the template and repair differences (catches exotic physics).
+    verify: true
+  # Fire spreads and burns blocks inside arenas.
+  fire-spread: false
+
 # Extra console output for troubleshooting. Toggle at runtime with /kumite debug [category].
 debug:
   # Enable debug output on startup.
   enabled: false
-  # Categories to log while enabled: [all] or a list of general, config, storage, scheduler, commands.
+  # Categories to log while enabled: [all] or a list of general, config, storage, scheduler, commands, kits, arenas.
   categories: [all]

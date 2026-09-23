@@ -14,6 +14,7 @@
 #    subtitle:  smaller text below the title
 #    sound:     "sound.key[:volume[:pitch]]", e.g. "block.note_block.pling:1:1.6"
 #  Set a text to "" to switch it off.
+#  Menu items use the chat text: the first line is the item name, further lines are the lore.
 #
 #  Missing messages are added automatically on startup and /kumite reload.
 # ──────────────────────────────────────────────────────────────────────────────
@@ -21,13 +22,24 @@
 # Shown where a message contains <prefix>.
 prefix: "<primary><bold>KUMITE</bold></primary> <muted>»</muted> "
 
+general:
+  # A command that needs a player was run from the console.
+  player-only: "<prefix><error>Only players can do that.</error>"
+  # The player is in the kit editor or an arena test and tries to start something else.
+  busy:
+    actionbar: "<error>Finish what you are doing first.</error>"
+    sound: "block.note_block.bass:0.6:0.8"
+
 admin:
   # /kumite without arguments.
   help: |-
     <primary><bold>KUMITE</bold></primary> <muted>· admin</muted>
     <accent>/kumite version</accent> <muted>– plugin, server and storage info</muted>
-    <accent>/kumite reload</accent> <muted>– reload config and messages</muted>
+    <accent>/kumite reload</accent> <muted>– reload config, messages, kits and arenas</muted>
     <accent>/kumite debug</accent> <muted>[category] – toggle debug output</muted>
+    <accent>/kumite kit</accent> <muted>create · edit · save · rule · icon · preview · list · delete</muted>
+    <accent>/kumite arena</accent> <muted>create · pos1 · pos2 · spawn · bounds · buildlimit · tag · save</muted>
+    <accent>/kumite arena</accent> <muted>list · info · pool · try · verify · delete</muted>
   # /kumite version. Placeholders: <version> <commit> <server> <java> <storage> <language>
   version: |-
     <primary><bold>KUMITE</bold></primary> <text><version></text> <muted>(<commit>)</muted>
@@ -37,7 +49,7 @@ admin:
   reload:
     # Placeholders: <time> (milliseconds)
     success:
-      chat: "<prefix><success>Reloaded</success> <text>config and messages in</text> <accent><time> ms</accent><text>.</text>"
+      chat: "<prefix><success>Reloaded</success> <text>config, messages, kits and arenas in</text> <accent><time> ms</accent><text>.</text>"
       sound: "block.note_block.pling:0.7:1.6"
     # Placeholders: <count>
     warnings: "<prefix><accent><count></accent> <text>warning(s) while reloading – details are in the console.</text>"
@@ -67,3 +79,255 @@ admin:
       sound: "block.note_block.hat:0.6:0.9"
     # Placeholders: <category> <categories>
     unknown-category: "<prefix><error>Unknown category</error> <accent><category></accent><muted>. Available: <categories></muted>"
+
+  kit:
+    # Placeholders: <kit>
+    created:
+      chat: |-
+        <prefix><success>Kit</success> <accent><kit></accent> <success>created</success> <text>from your inventory.</text>
+        <muted>Next: </muted><accent>/kumite kit rule <kit></accent> <muted>to set its rules.</muted>
+      sound: "entity.player.levelup:0.5:1.4"
+    # Placeholders: <kit>
+    exists: "<prefix><error>A kit called</error> <accent><kit></accent> <error>already exists.</error>"
+    # Placeholders: <kit> <kits>
+    unknown: "<prefix><error>There is no kit</error> <accent><kit></accent><muted>. Kits: <kits></muted>"
+    # Placeholders: <id>
+    invalid-id: "<prefix><error>'<id>' is not a valid kit name.</error> <muted>Use a-z, 0-9, - and _ (max 32).</muted>"
+    # The admin's inventory is empty.
+    empty-inventory: "<prefix><error>Your inventory is empty.</error> <muted>Put the kit's items into it first.</muted>"
+    # Placeholders: <kit>
+    edit-loaded: "<prefix><text>The items of</text> <accent><kit></accent> <text>are in your inventory. Change them, then</text> <accent>/kumite kit save <kit></accent><text>.</text>"
+    # Placeholders: <kit>
+    saved:
+      chat: "<prefix><success>Saved the items of</success> <accent><kit></accent><success>.</success> <muted>Players' layouts for it start fresh.</muted>"
+      sound: "block.note_block.pling:0.7:1.6"
+    # Placeholders: <kit> <confirm> (wrap the button text in <confirm>…</confirm>)
+    delete-confirm: "<prefix><text>Delete kit</text> <accent><kit></accent><text>? All player layouts for it are lost.</text> <confirm><error><bold>[Delete]</bold></error></confirm>"
+    # Placeholders: <kit>
+    deleted: "<prefix><text>Kit</text> <accent><kit></accent> <text>deleted.</text>"
+    # Placeholders: <kit> <icon>
+    icon-set: "<prefix><text>Icon of</text> <accent><kit></accent> <text>is now</text> <accent><icon></accent><text>.</text>"
+    # The admin holds nothing.
+    icon-no-item: "<prefix><error>Hold the item that should be the icon.</error>"
+    # Placeholders: <kit> <rule> <value>
+    rule-set:
+      actionbar: "<accent><kit></accent> <muted>·</muted> <text><rule></text> <muted>→</muted> <success><value></success>"
+      sound: "block.note_block.hat:0.6:1.4"
+    # Placeholders: <rule> <reason>
+    rule-invalid: "<prefix><error>Invalid value for</error> <accent><rule></accent><error>:</error> <text><reason></text>"
+    # Placeholders: <rule> <rules>
+    unknown-rule: "<prefix><error>Unknown rule</error> <accent><rule></accent><muted>. Rules: <rules></muted>"
+    # Placeholders: <profile> <profiles>
+    unknown-knockback: "<prefix><error>No knockback profile</error> <accent><profile></accent><muted>. Profiles (knockback.yml): <profiles></muted>"
+    # Placeholders: <count>
+    list-header: "<prefix><text>Kits</text> <muted>(<count>)</muted>"
+    # Placeholders: <kit> <name> <ranked> <tags> <items>
+    list-entry: " <muted>•</muted> <name> <muted>(<kit>) · <ranked> · arenas: <tags> · <items> items</muted>"
+    # No kits exist.
+    list-empty: "<prefix><muted>No kits yet. Create one with</muted> <accent>/kumite kit create [name]</accent><muted>.</muted>"
+    rules:
+      # Menu title. Placeholders: <kit>
+      title: "<primary>Rules</primary> <muted>·</muted> <kit>"
+      # Menu item of a rule (name + lore). Placeholders: <rule> <value>
+      entry: |-
+        <text><rule></text>
+        <muted>Value:</muted> <accent><value></accent>
+      # Extra lore lines of toggle rules.
+      hint-toggle: "<muted>Click to switch</muted>"
+      # Extra lore lines of duration rules.
+      hint-duration: |-
+        <muted>Left-click: longer · Right-click: shorter</muted>
+        <muted>Shift: bigger steps</muted>
+      # Extra lore lines of rules with a fixed choice.
+      hint-cycle: "<muted>Click for the next option</muted>"
+      # Rules set by command. Placeholders: <kit> <rule>
+      hint-command: "<muted>Set with</muted> <accent>/kumite kit rule <kit> <rule> …</accent>"
+
+  arena:
+    # /kumite arena create for a new arena. Placeholders: <arena>
+    draft-started: |-
+      <prefix><text>Setting up arena</text> <accent><arena></accent><text>.</text>
+      <muted>1.</muted> <text>Left-/right-click two corners with the</text> <accent>wand</accent><text>.</text>
+      <muted>2.</muted> <text>Stand on each spawn and use</text> <accent>/kumite arena spawn</accent><text>.</text>
+      <muted>3.</muted> <text>Optional:</text> <accent>buildlimit</accent><text>,</text> <accent>tag</accent><text>,</text> <accent>bounds</accent><text> – then</text> <accent>/kumite arena save</accent><text>.</text>
+    # /kumite arena create for an existing arena. Placeholders: <arena>
+    draft-editing: "<prefix><text>Editing arena</text> <accent><arena></accent><text>: its region and spawns are selected again. Change what you need and</text> <accent>/kumite arena save</accent><text>.</text>"
+    # A draft command without /kumite arena create first.
+    no-draft: "<prefix><error>Start with</error> <accent>/kumite arena create [name]</accent><error>.</error>"
+    # The selection wand (item name + lore).
+    wand: |-
+      <primary><bold>Arena wand</bold></primary>
+      <muted>Left-click:</muted> <text>corner 1</text>
+      <muted>Right-click:</muted> <text>corner 2</text>
+    # Placeholders: <corner> <x> <y> <z> <size>
+    pos-set:
+      actionbar: "<text>Corner <accent><corner></accent> <muted>at <x>, <y>, <z></muted> <muted>·</muted> <text>size</text> <accent><size></accent>"
+      sound: "block.note_block.hat:0.6:1.5"
+    # Placeholders: <index> <count>
+    spawn-set:
+      actionbar: "<text>Spawn <accent><index></accent> set</text> <muted>(<count> total)</muted>"
+      sound: "block.note_block.hat:0.6:1.5"
+    # Placeholders: <size>
+    bounds-set:
+      actionbar: "<text>Bounds</text> <accent><size></accent>"
+      sound: "block.note_block.hat:0.6:1.5"
+    # Placeholders: <height>
+    buildlimit-set:
+      actionbar: "<text>Build limit</text> <muted>y =</muted> <accent><height></accent>"
+      sound: "block.note_block.hat:0.6:1.5"
+    # Placeholders: <tags>
+    tags-set:
+      actionbar: "<text>Tags:</text> <accent><tags></accent>"
+      sound: "block.note_block.hat:0.6:1.5"
+    # Save without both corners.
+    need-corners: "<prefix><error>Mark both corners first</error> <muted>(wand or /kumite arena pos1 / pos2).</muted>"
+    # Placeholders: <size> <max>
+    too-large: "<prefix><error>The arena is too large:</error> <accent><size></accent> <muted>(max <max> – raise arenas.slot-spacing).</muted>"
+    # Placeholders: <count>
+    need-spawns: "<prefix><error>An arena needs at least 2 spawns</error> <muted>(set: <count>).</muted>"
+    # Placeholders: <index>
+    spawn-outside: "<prefix><error>Spawn</error> <accent><index></accent> <error>is outside the arena.</error> <muted>Set it again with /kumite arena spawn <index>.</muted>"
+    # Placeholders: <arena>
+    draft-cancelled: "<prefix><muted>Setup of</muted> <accent><arena></accent> <muted>cancelled.</muted>"
+    # Placeholders: <id>
+    invalid-id: "<prefix><error>'<id>' is not a valid name.</error> <muted>Use a-z, 0-9, - and _ (max 32).</muted>"
+    # Placeholders: <arena>
+    saving:
+      actionbar: "<muted>Saving</muted> <accent><arena></accent><muted>…</muted>"
+    # Placeholders: <arena> <size> <blocks> <kb> <time>
+    saved:
+      chat: |-
+        <prefix><success>Arena</success> <accent><arena></accent> <success>saved.</success>
+        <muted><size> · <blocks> blocks · <kb> KB · <time> ms – copies are being prepared.</muted>
+      sound: "entity.player.levelup:0.5:1.4"
+    # Placeholders: <reason>
+    save-failed: "<prefix><error>Saving failed:</error> <text><reason></text>"
+    # Placeholders: <arena> <arenas>
+    unknown: "<prefix><error>There is no arena</error> <accent><arena></accent><muted>. Arenas: <arenas></muted>"
+    # Placeholders: <arena> <confirm> (wrap the button text in <confirm>…</confirm>)
+    delete-confirm: "<prefix><text>Delete arena</text> <accent><arena></accent><text>?</text> <confirm><error><bold>[Delete]</bold></error></confirm>"
+    # Placeholders: <arena>
+    deleted: "<prefix><text>Arena</text> <accent><arena></accent> <text>deleted.</text>"
+    # Placeholders: <count>
+    list-header: "<prefix><text>Arenas</text> <muted>(<count>)</muted>"
+    # Placeholders: <arena> <name> <size> <tags> <ready> <used>
+    list-entry: " <muted>•</muted> <name> <muted>(<arena>) · <size> · tags: <tags> · ready <ready> · in use <used></muted>"
+    # No arenas exist.
+    list-empty: "<prefix><muted>No arenas yet. Create one with</muted> <accent>/kumite arena create [name]</accent><muted>.</muted>"
+    # Placeholders: <arena> <name> <size> <blocks> <tags> <spawns> <buildlimit> <source> <hash> <ready> <used>
+    info: |-
+      <prefix><name> <muted>(<arena>)</muted>
+      <muted>Size</muted> <text><size></text> <muted>· Blocks</muted> <text><blocks></text> <muted>· Spawns</muted> <text><spawns></text>
+      <muted>Tags</muted> <text><tags></text> <muted>· Build limit</muted> <text>y+<buildlimit></text>
+      <muted>Copies ready</muted> <text><ready></text> <muted>· in use</muted> <text><used></text>
+      <muted>Source</muted> <text><source></text> <muted>· Hash</muted> <text><hash></text>
+    # Placeholders: <used> <max> <ready> <busy> <building> <budget> <maxtick>
+    pool-header: |-
+      <prefix><text>Instances</text> <accent><used></accent><muted>/<max></muted> <muted>·</muted> <success><ready> ready</success> <muted>·</muted> <accent><busy> busy</accent> <muted>·</muted> <text><building> building</text>
+      <muted>Tick budget <budget> ms · highest arena work in one tick so far <maxtick> ms</muted>
+    # Placeholders: <slot> <state> <arena> <uses>
+    pool-entry: " <muted>#<slot></muted> <text><state></text> <muted>·</muted> <accent><arena></accent> <muted>· <uses> use(s)</muted>"
+    # No instance exists yet.
+    pool-empty: "<prefix><muted>No instances yet – they are built when arenas are saved or loaded.</muted>"
+    # Placeholders: <arena> <count>
+    pool-building: "<prefix><text>Building</text> <accent><count></accent> <text>instance(s) of</text> <accent><arena></accent><text>…</text>"
+    # Placeholders: <arena> <count> <time> <maxtick> <budget>
+    pool-built:
+      chat: "<prefix><success>Built <count> instance(s)</success> <text>of</text> <accent><arena></accent> <text>in</text> <accent><time> ms</accent> <muted>(max <maxtick> ms per tick, budget <budget> ms)</muted>"
+      sound: "block.note_block.pling:0.7:1.6"
+    # All instance slots are taken.
+    pool-full: "<prefix><error>No free instance slot.</error> <muted>Raise arenas.max-instances.</muted>"
+    # Placeholders: <arena>
+    try-preparing:
+      actionbar: "<muted>Preparing</muted> <accent><arena></accent><muted>…</muted>"
+    # Placeholders: <arena> <slot>
+    try-started:
+      chat: "<prefix><text>Testing</text> <accent><arena></accent> <muted>(instance #<slot>)</muted><text>. Build, break, burn – then</text> <accent>/kumite arena try</accent> <text>to leave and reset.</text>"
+      title: "<primary><bold>Hajime!</bold></primary>"
+      sound: "entity.ender_dragon.flap:0.5:1.2"
+    # Placeholders: <changes>
+    try-ended:
+      chat: "<prefix><text>Test ended –</text> <accent><changes></accent> <text>changed block(s) are being restored.</text>"
+      title: "<primary><bold>Yame!</bold></primary>"
+      sound: "block.note_block.pling:0.7:1.2"
+    # Placeholders: <reason>
+    try-unavailable: "<prefix><error>No instance available:</error> <text><reason></text>"
+    # Placeholders: <slot>
+    verify-running:
+      actionbar: "<muted>Checking instance</muted> <accent>#<slot></accent><muted>…</muted>"
+    # Placeholders: <slot> <blocks> <differences> <time>
+    verify-result: "<prefix><text>Instance</text> <accent>#<slot></accent><text>:</text> <accent><blocks></accent> <text>blocks checked,</text> <accent><differences></accent> <text>difference(s)</text> <muted>(<time> ms)</muted>"
+    # Placeholders: <slot>
+    unknown-slot: "<prefix><error>Instance</error> <accent>#<slot></accent> <error>is not ready.</error>"
+
+kit:
+  select:
+    # Menu title of /kiteditor.
+    title: "<primary>Kit editor</primary> <muted>· choose a kit</muted>"
+    # Lore of a kit without a saved layout.
+    lore-default: |-
+      <muted>Layout: default</muted>
+
+      <accent>Click</accent> <muted>to arrange your items</muted>
+      <accent>Right-click</accent> <muted>to preview</muted>
+    # Lore of a kit with a saved layout.
+    lore-custom: |-
+      <success>Layout: your own</success>
+
+      <accent>Click</accent> <muted>to arrange your items</muted>
+      <accent>Right-click</accent> <muted>to preview</muted>
+    # No kits exist.
+    empty: "<prefix><muted>There are no kits yet.</muted>"
+  editor:
+    # Menu title. Placeholders: <kit>
+    title: "<primary>Edit layout</primary> <muted>·</muted> <kit>"
+    # Placeholders: <kit>
+    opened:
+      actionbar: "<text>Arrange your items, then click</text> <success>Save</success>"
+      sound: "item.armor.equip_generic:0.7:1.2"
+    # Menu button (name + lore).
+    save-icon: |-
+      <success><bold>Save</bold></success>
+      <muted>Use this layout for every match</muted>
+    # Menu button (name + lore).
+    reset-icon: |-
+      <accent><bold>Default</bold></accent>
+      <muted>Put everything back where the kit has it</muted>
+    # Menu button (name + lore).
+    cancel-icon: |-
+      <error><bold>Cancel</bold></error>
+      <muted>Leave without saving</muted>
+    # Info item (name + lore). Placeholders: <kit>
+    info-icon: |-
+      <kit>
+      <muted>Move items within your inventory.</muted>
+      <muted>Armor and off-hand stay as shown.</muted>
+    # Placeholders: <kit>
+    saved:
+      actionbar: "<success>Layout saved</success> <muted>·</muted> <kit>"
+      sound: "block.note_block.pling:0.7:1.6"
+    # Placeholders: <kit>
+    reset:
+      actionbar: "<accent>Default layout</accent> <muted>– click Save to keep it</muted>"
+      sound: "block.note_block.hat:0.6:1.2"
+    # Editor closed without saving.
+    cancelled:
+      actionbar: "<muted>Kit editor closed without saving</muted>"
+    # The inventory did not match the kit (should not happen).
+    invalid:
+      chat: "<prefix><error>Your items don't match the kit</error> <muted>– the layout was restored, please try again.</muted>"
+      sound: "block.note_block.bass:0.7:0.8"
+    # Placeholders: <kit>
+    outdated: "<prefix><text>The items of</text> <kit> <text>changed – your old layout no longer fits, so you start from the default.</text>"
+  preview:
+    # Menu title. Placeholders: <kit>
+    title: "<primary>Preview</primary> <muted>·</muted> <kit>"
+    # Back button (name + lore).
+    back-icon: |-
+      <text>Back</text>
+      <muted>to the kit list</muted>
+
+arena:
+  # A player tries to build outside the arena or above its build limit.
+  build-denied:
+    actionbar: "<error>You can't build here.</error>"

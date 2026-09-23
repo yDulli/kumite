@@ -26,10 +26,11 @@ import org.bukkit.configuration.ConfigurationSection;
  * @param language      active language file name without extension
  * @param theme         colors for the theme tags
  * @param storage       database settings
+ * @param arenas        arena instance settings
  * @param debug         debug output settings
  */
 public record KumiteConfig(int configVersion, String language, Theme theme, StorageSettings storage,
-                           DebugSettings debug) {
+                           ArenaSettings arenas, DebugSettings debug) {
 
     /** User-owned sections of config.yml whose entries are never re-added. */
     public static final Set<String> OPAQUE_PATHS = Set.of("storage.properties");
@@ -63,7 +64,7 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
                 values.color("theme.error", Theme.DEFAULT.error()));
 
         return new KumiteConfig(yaml.getInt("config-version", 1), language, theme,
-                parseStorage(yaml, values, dataFolder), parseDebug(yaml, warnings));
+                parseStorage(yaml, values, dataFolder), parseArenas(values), parseDebug(yaml, warnings));
     }
 
     private static StorageSettings parseStorage(ConfigurationSection yaml, Values values, Path dataFolder)
@@ -100,6 +101,23 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
         } catch (IllegalArgumentException e) {
             throw new ConfigException("config.yml: storage – " + e.getMessage(), e);
         }
+    }
+
+    private static ArenaSettings parseArenas(Values values) {
+        Duration tickBudget = values.duration("arenas.tick-budget", Duration.ofMillis(3));
+        if (tickBudget.compareTo(Duration.ofMillis(1)) < 0 || tickBudget.compareTo(Duration.ofMillis(25)) > 0) {
+            values.warnings().add("config.yml: arenas.tick-budget must be between 1ms and 25ms, using 3ms");
+            tickBudget = Duration.ofMillis(3);
+        }
+        return new ArenaSettings(
+                values.intInRange("arenas.slot-spacing", 1024, 512, 16_384),
+                values.intInRange("arenas.max-instances", 256, 1, 4096),
+                values.intInRange("arenas.base-y", 64, -32, 256),
+                tickBudget,
+                values.intInRange("arenas.warm-instances", 2, 0, 64),
+                values.intInRange("arenas.reset.max-journal-entries", 20_000, 100, 10_000_000),
+                values.bool("arenas.reset.verify", true),
+                values.bool("arenas.fire-spread", false));
     }
 
     private static DebugSettings parseDebug(ConfigurationSection yaml, List<String> warnings) {
@@ -146,6 +164,17 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
                 warnings.add("config.yml: " + path + " – " + e.getMessage() + ", using " + Durations.format(fallback));
                 return fallback;
             }
+        }
+
+        boolean bool(String path, boolean fallback) {
+            if (!yaml.isSet(path)) {
+                return fallback;
+            }
+            if (!yaml.isBoolean(path)) {
+                warnings.add("config.yml: " + path + " '" + yaml.get(path) + "' must be true or false, using " + fallback);
+                return fallback;
+            }
+            return yaml.getBoolean(path);
         }
 
         int intInRange(String path, int fallback, int min, int max) {

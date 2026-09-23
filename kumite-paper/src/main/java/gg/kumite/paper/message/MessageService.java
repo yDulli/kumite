@@ -1,9 +1,14 @@
 package gg.kumite.paper.message;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.minimessage.tag.Tag;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.title.Title;
@@ -78,8 +83,43 @@ public final class MessageService {
         return current.render(current.template(message).chat(), TagResolver.resolver(placeholders));
     }
 
+    /**
+     * Renders every line of a message's chat part separately, e.g. for menu icons (first line = item name, the
+     * rest = lore).
+     */
+    public List<Component> lines(Message message, TagResolver... placeholders) {
+        MessageBundle current = bundle;
+        TagResolver resolver = TagResolver.resolver(placeholders);
+        List<Component> lines = new ArrayList<>();
+        for (String line : current.template(message).chat().split("\n", -1)) {
+            lines.add(current.render(line, resolver));
+        }
+        return lines;
+    }
+
+    /** Renders admin-written MiniMessage (e.g. a kit's display name) with the theme tags. */
+    public Component format(String miniMessage) {
+        return bundle.render(miniMessage, TagResolver.empty());
+    }
+
     /** Placeholder whose value is inserted as plain text (never parsed as MiniMessage). */
     public static TagResolver placeholder(String name, Object value) {
         return Placeholder.unparsed(name, String.valueOf(value));
+    }
+
+    /** Placeholder for trusted MiniMessage written by admins (e.g. kit display names). */
+    public static TagResolver formatted(String name, String miniMessage) {
+        return Placeholder.parsed(name, miniMessage);
+    }
+
+    /** Placeholder for a rendered component. */
+    public static TagResolver component(String name, Component value) {
+        return Placeholder.component(name, value);
+    }
+
+    /** Wrapping tag that runs a command when clicked: {@code <name>[Click]</name>}. */
+    public static TagResolver runCommand(String name, String command) {
+        return TagResolver.resolver(name, Tag.styling(ClickEvent.runCommand(command),
+                HoverEvent.showText(Component.text(command))));
     }
 }

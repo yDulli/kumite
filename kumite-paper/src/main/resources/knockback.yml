@@ -1,0 +1,15 @@
+# ──────────────────────────────────────────────────────────────────────────────
+#  KUMITE · Practice, perfected.
+#  Knockback profiles
+#
+#  Multipliers on vanilla knockback, used by kits (rules.knockback). 1.0 = vanilla.
+#    horizontal:   knockback away from the attacker
+#    vertical:     upward knockback
+#    sprint-bonus: the extra knockback of sprint hits
+#  Allowed values: 0 to 5. The profile "default" must exist.
+#  Profiles you remove here are not added back automatically.
+# ──────────────────────────────────────────────────────────────────────────────
+
+profiles:
+  default: { horizontal: 1.0, vertical: 1.0, sprint-bonus: 1.0 }
+  sumo:    { horizontal: 0.9, vertical: 0.85, sprint-bonus: 1.1 }

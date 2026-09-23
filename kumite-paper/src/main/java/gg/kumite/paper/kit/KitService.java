@@ -1,0 +1,177 @@
+package gg.kumite.paper.kit;
+
+import gg.kumite.core.kit.Kit;
+import gg.kumite.core.kit.KnockbackProfile;
+import gg.kumite.core.log.DebugCategory;
+import gg.kumite.core.log.KumiteLogger;
+import gg.kumite.paper.scheduler.PaperScheduler;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.Executor;
+import org.bukkit.inventory.ItemStack;
+
+/**
+ * All kits. The registry lives on the main thread; files are written on the I/O executor in call order.
+ */
+public final class KitService {
+
+    private final KitStore store;
+    private final Executor io;
+    private final PaperScheduler scheduler;
+    private final KumiteLogger log;
+    private final Map<String, LoadedKit> kits = new TreeMap<>();
+    private Map<String, KnockbackProfile> knockback = Map.of("default", KnockbackProfile.VANILLA);
+
+    public KitService(Path dataFolder, Executor io, PaperScheduler scheduler, KumiteLogger log) {
+        this.store = new KitStore(dataFolder.resolve("kits"));
+        this.io = io;
+        this.scheduler = scheduler;
+        this.log = log;
+    }
+
+    /**
+     * Reads all kit files. Files are read off the main thread; the registry is replaced on the main thread.
+     *
+     * @return warnings about invalid kit files
+     */
+    public CompletableFuture<List<String>> load() {
+        return CompletableFuture.supplyAsync(this::read, io).thenApplyAsync(this::apply, scheduler.syncExecutor());
+    }
+
+    /** Reads all kit files on the calling thread. Only for startup, before the server ticks. */
+    public List<String> loadBlocking() {
+        return apply(read());
+    }
+
+    private LoadResult read() {
+        List<String> warnings = new ArrayList<>();
+        try {
+            return new LoadResult(store.loadAll(warnings), warnings);
+        } catch (IOException e) {
+            throw new CompletionException(e);
+        }
+    }
+
+    private List<String> apply(LoadResult result) {
+        Map<String, LoadedKit> loaded = new TreeMap<>();
+        List<String> warnings = new ArrayList<>(result.warnings());
+        for (KitStore.RawKit raw : result.kits()) {
+            try {
+                loaded.put(raw.kit().id(), raw.items() == null
+                        ? LoadedKit.of(raw.kit(), new ItemStack[LoadedKit.SIZE])
+                        : LoadedKit.fromBytes(raw.kit(), raw.items()));
+            } catch (RuntimeException e) {
+                warnings.add("kits/" + raw.kit().id() + ".items could not be read (" + e.getMessage() + "), skipped");
+            }
+        }
+        kits.clear();
+        kits.putAll(loaded);
+        warnings.addAll(checkKnockbackReferences());
+        log.debug(DebugCategory.KITS, () -> "Loaded " + kits.size() + " kit(s): " + String.join(", ", kits.keySet()));
+        return warnings;
+    }
+
+    private record LoadResult(List<KitStore.RawKit> kits, List<String> warnings) {
+    }
+
+    /** Replaces the knockback profiles (after a config reload). */
+    public void setKnockbackProfiles(Map<String, KnockbackProfile> profiles) {
+        this.knockback = Map.copyOf(profiles);
+    }
+
+    public Set<String> knockbackProfiles() {
+        return knockback.keySet();
+    }
+
+    public Optional<LoadedKit> kit(String id) {
+        return Optional.ofNullable(kits.get(id));
+    }
+
+    /** All kits, sorted by id. */
+    public Collection<LoadedKit> kits() {
+        return List.copyOf(kits.values());
+    }
+
+    public Set<String> ids() {
+        return Set.copyOf(kits.keySet());
+    }
+
+    /**
+     * Creates a kit from an inventory.
+     *
+     * @throws IllegalArgumentException if the id is taken or invalid
+     */
+    public CompletableFuture<LoadedKit> create(String id, ItemStack[] contents, String icon) {
+        if (kits.containsKey(id)) {
+            throw new IllegalArgumentException("Kit " + id + " exists");
+        }
+        LoadedKit kit = LoadedKit.of(Kit.create(id, icon), contents);
+        kits.put(id, kit);
+        return write(() -> store.save(kit), "create kit " + id).thenApply(ignored -> kit);
+    }
+
+    /** Replaces a kit's items. Existing player layouts become invalid through the new revision. */
+    public CompletableFuture<LoadedKit> updateContents(String id, ItemStack[] contents) {
+        LoadedKit current = require(id);
+        LoadedKit updated = LoadedKit.of(current.kit(), contents);
+        kits.put(id, updated);
+        return write(() -> store.save(updated), "save kit " + id).thenApply(ignored -> updated);
+    }
+
+    /** Replaces a kit's settings (rules, icon, name). */
+    public CompletableFuture<LoadedKit> updateSettings(Kit kit) {
+        LoadedKit updated = require(kit.id()).withKit(kit);
+        kits.put(kit.id(), updated);
+        return write(() -> store.saveSettings(kit), "save kit " + kit.id()).thenApply(ignored -> updated);
+    }
+
+    public CompletableFuture<Void> delete(String id) {
+        require(id);
+        kits.remove(id);
+        return write(() -> store.delete(id), "delete kit " + id);
+    }
+
+    private LoadedKit require(String id) {
+        LoadedKit kit = kits.get(id);
+        if (kit == null) {
+            throw new IllegalArgumentException("Unknown kit " + id);
+        }
+        return kit;
+    }
+
+    private List<String> checkKnockbackReferences() {
+        List<String> warnings = new ArrayList<>();
+        for (LoadedKit kit : kits.values()) {
+            if (!knockback.containsKey(kit.kit().rules().knockback())) {
+                warnings.add("kits/" + kit.id() + ".yml: knockback profile '" + kit.kit().rules().knockback()
+                        + "' does not exist in knockback.yml, 'default' is used");
+            }
+        }
+        return warnings;
+    }
+
+    @FunctionalInterface
+    private interface IoAction {
+        void run() throws IOException;
+    }
+
+    private CompletableFuture<Void> write(IoAction action, String description) {
+        return CompletableFuture.runAsync(() -> {
+            try {
+                action.run();
+            } catch (IOException e) {
+                log.error("Could not " + description + ": " + e.getMessage());
+                throw new CompletionException(e);
+            }
+        }, io);
+    }
+}

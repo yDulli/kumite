@@ -11,7 +11,9 @@ public enum DebugCategory {
     CONFIG,
     STORAGE,
     SCHEDULER,
-    COMMANDS;
+    COMMANDS,
+    KITS,
+    ARENAS;
 
     /** Lower-case identifier used in config files and commands. */
     public String id() {
