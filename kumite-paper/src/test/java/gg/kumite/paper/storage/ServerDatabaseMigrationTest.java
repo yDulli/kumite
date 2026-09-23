@@ -67,6 +67,7 @@ class ServerDatabaseMigrationTest {
                 }
             });
             assertThat(playersTable).isTrue();
+            KitLayoutRepositoryTest.exerciseRepository(database);
         }
         assertThat(logs).noneMatch(line -> line.startsWith("WARNING"));
     }

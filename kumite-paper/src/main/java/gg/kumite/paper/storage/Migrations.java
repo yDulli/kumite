@@ -9,7 +9,8 @@ import java.util.List;
 public final class Migrations {
 
     public static final List<Migration> ALL = List.of(
-            new Migration(1, "create_players"));
+            new Migration(1, "create_players"),
+            new Migration(2, "create_kit_layouts"));
 
     private Migrations() {
     }
