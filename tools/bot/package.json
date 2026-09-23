@@ -1,0 +1,17 @@
+{
+  "name": "kumite-bot-tests",
+  "private": true,
+  "description": "In-game acceptance scenarios for Kumite, driven by Mineflayer bots against a LOCAL offline-mode test server.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "m1": "node m1-acceptance.mjs",
+    "m1:after-restart": "node m1-acceptance.mjs --after-restart"
+  },
+  "dependencies": {
+    "mineflayer": "4.39.0",
+    "vec3": "0.2.0"
+  }
+}
