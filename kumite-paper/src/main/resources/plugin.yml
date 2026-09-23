@@ -1,0 +1,36 @@
+name: Kumite
+version: '${version}'
+main: gg.kumite.paper.KumitePlugin
+api-version: '1.21.4'
+description: 'Practice, perfected.'
+authors: [Kumite]
+load: POSTWORLD
+
+# Downloaded by the server on first start (cached in /libraries). Not shaded on purpose.
+libraries:
+  - '${libHikari}'
+  - '${libSqlite}'
+  - '${libMysql}'
+  - '${libMariadb}'
+
+permissions:
+  kumite.*:
+    description: All Kumite permissions.
+    default: op
+    children:
+      kumite.use: true
+      kumite.admin: true
+      kumite.queue.ranked: true
+      kumite.bypass.pinglimit: true
+  kumite.use:
+    description: Play on Kumite (queues, duels, spectating, kit editor, stats).
+    default: true
+  kumite.admin:
+    description: Use /kumite to manage the plugin, kits, arenas and seasons.
+    default: op
+  kumite.queue.ranked:
+    description: Join ranked queues.
+    default: true
+  kumite.bypass.pinglimit:
+    description: Ignore the ping limit of queues and duels.
+    default: op
