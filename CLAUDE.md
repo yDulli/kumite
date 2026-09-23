@@ -18,10 +18,25 @@ Bericht (Vorlage in `SPEC.md` §10) → auf OK warten.
 | Abhängigkeits-Updates prüfen | Versionen stehen zentral in `gradle/libs.versions.toml` |
 
 - Das **einzige Plugin-JAR** liegt nach dem Build unter `kumite-paper/build/libs/Kumite-<version>.jar`.
-- Testserver-Verzeichnisse: `run/` (1.21.4) und `run-latest/` (26.2), beide in `.gitignore`.
+  `verifyPluginJar` (Teil von `check`) bricht ab, wenn darin Klassen außerhalb von `gg.kumite` liegen.
+- Testserver-Verzeichnisse: `run/` (1.21.4) und `run-latest/` (26.2), beide in `.gitignore`. Die Tasks setzen
+  `-Dcom.mojang.eula.agree=true` (nur lokal) – daher die EULA-Warnungen im Testserver-Log.
+- Fehlt eine passende JDK (21 bzw. 25), lädt Gradle sie über den foojay-Resolver selbst herunter.
 - Die MySQL/MariaDB-Migrationstests laufen über Testcontainers und brauchen Docker. Ohne Docker werden sie
   übersprungen (lokal), in der CI laufen sie immer.
 - Windows: `gradlew.bat` statt `./gradlew`, wenn nicht in Git Bash.
+
+## Abnahme auf echten Servern (Vorgehen aus M0)
+
+1. `./gradlew build`, dann `./gradlew runServer` und `./gradlew runServerLatest`.
+2. In der Server-Konsole: `kumite version`, `kumite reload`, `kumite debug storage`.
+3. Log prüfen: keine `WARN`/`ERROR` mit `[Kumite]`; Zeile `Storage: … · schema vN · …`.
+4. Zweiter Start: `… · up to date`.
+5. MySQL: `docker run -d --name kumite-mysql -p 3307:3306 -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=kumite
+   -e MYSQL_USER=kumite -e MYSQL_PASSWORD=kumite-secret mysql:8.4`, in `run/plugins/Kumite/config.yml`
+   `type: mysql`, `port: 3307`, `password: "kumite-secret"` setzen, Server starten.
+6. Automatisiert: Konsolen-Befehle lassen sich per stdin an `java -jar paper.jar --nogui` schicken
+   (nach „Done (“ warten, am Ende `stop`).
 
 ## Projektstruktur
 
@@ -72,8 +87,11 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
 - **Paper-Versionen:** Seit 2026 versioniert Minecraft als `26.x`. Paper 26.x braucht **Java 25** zur Laufzeit,
   1.21.x läuft mit Java 21. Das Plugin wird mit Java 21 als Ziel kompiliert und läuft auf beiden.
 - `api-version` in der `plugin.yml` ist `1.21.4` → Server unter 1.21.4 lehnen das Plugin bewusst ab.
-- Paper bringt eigene sqlite-jdbc/mysql-Treiber mit; der `libraries:`-Classloader fragt zuerst den Server
-  (parent-first). Welche Treiberversion geladen wird, zeigt `/kumite debug storage` beim Start.
+- Paper bringt eigene sqlite-jdbc/mysql-Treiber mit (1.21.4: sqlite-jdbc 3.47.0.0, mysql-connector-j 9.1.0);
+  der `libraries:`-Classloader fragt zuerst den Server (parent-first), also gewinnen diese. Welcher Treiber
+  geladen wurde, zeigt die Debug-Kategorie `storage` beim Start (`debug.enabled: true` in der Config).
+- Das JAR trägt `paperweight-mappings-namespace: mojang` im Manifest, sonst remappt Paper 1.21.x es beim Start.
+- Die Windows-Konsole zeigt `·`/`–` in Logs evtl. als `?` – `logs/latest.log` ist korrekt UTF-8.
 - `processResources` expandiert nur `plugin.yml` und `kumite-build.properties`. In anderen Ressourcen `${…}` ist
   also sicher (MiniMessage nutzt ohnehin `<…>`).
 - Brigadier-`requires(...)` wird beim Senden des Befehlsbaums ausgewertet. Nach Rechte-Änderungen
@@ -82,3 +100,7 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
 - MySQL führt DDL nicht transaktional aus: Eine fehlgeschlagene Migration kann halb angewendet sein.
   Migrationen deshalb klein halten (eine Änderung pro Datei, wo möglich).
 - Unter Windows `core.autocrlf=true`: `.gitattributes` erzwingt LF im Repo, `gradlew.bat` bleibt CRLF.
+  `gradlew` ist im Index als ausführbar markiert (`git update-index --chmod=+x`), sonst scheitert die CI.
+- Git Bash wandelt Argumente wie `/c` in Pfade um (`cmd /c …` wird zu `cmd C:/ …`). Für Windows-Programme mit
+  Schrägstrich-Optionen PowerShell nutzen oder `MSYS_NO_PATHCONV=1` setzen.
+- Paper-Repo im Version-Catalog-Filter: neben `io.papermc` auch `com.mojang` (Brigadier) und `net.md-5` zulassen.
