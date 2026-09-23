@@ -53,6 +53,10 @@ tasks.jar {
 tasks.shadowJar {
     archiveBaseName = "Kumite"
     archiveClassifier = ""
+    // Kumite uses no server internals: tells Paper 1.21.x not to remap the jar on first load.
+    manifest {
+        attributes("paperweight-mappings-namespace" to "mojang")
+    }
     // Nothing third-party is shaded yet. Every shaded dependency MUST be relocated below gg.kumite.libs, e.g.
     // relocate("com.example.lib", "gg.kumite.libs.lib") – verifyPluginJar fails the build otherwise.
 }
