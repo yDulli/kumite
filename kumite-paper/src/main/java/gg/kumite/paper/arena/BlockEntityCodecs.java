@@ -20,6 +20,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.DyeColor;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.block.Banner;
@@ -46,6 +47,26 @@ final class BlockEntityCodecs {
     private static final GsonComponentSerializer JSON = GsonComponentSerializer.gson();
 
     private BlockEntityCodecs() {
+    }
+
+    /**
+     * Runs capture and apply once on a scratch block. The first use of these code paths (text conversion, block
+     * entity classes) costs about 50 ms, which would otherwise land in a single tick of the first arena copy.
+     */
+    static void warmUp(Block scratch) {
+        scratch.setBlockData(Material.OAK_SIGN.createBlockData(), false);
+        if (scratch.getState(false) instanceof Sign sign) {
+            sign.getSide(Side.FRONT).line(0, Component.text("Hajime!"));
+            sign.update(true, false);
+        }
+        capture(scratch.getState(false)).ifPresent(captured -> apply(scratch, captured.type(), captured.data()));
+        scratch.setBlockData(Material.WHITE_BANNER.createBlockData(), false);
+        if (scratch.getState(false) instanceof Banner banner) {
+            banner.setPatterns(List.of(new Pattern(DyeColor.RED, patterns().getOrThrow(NamespacedKey.minecraft("stripe_top")))));
+            banner.update(true, false);
+        }
+        capture(scratch.getState(false)).ifPresent(captured -> apply(scratch, captured.type(), captured.data()));
+        scratch.setBlockData(Material.AIR.createBlockData(), false);
     }
 
     /** Captured data of a block entity: its type id and payload. */

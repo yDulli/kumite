@@ -115,7 +115,7 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
                 values.intInRange("arenas.base-y", 64, -32, 256),
                 tickBudget,
                 values.intInRange("arenas.warm-instances", 2, 0, 64),
-                values.intInRange("arenas.reset.max-journal-entries", 20_000, 100, 10_000_000),
+                values.intInRange("arenas.reset.max-journal-entries", 20_000, 1, 10_000_000),
                 values.bool("arenas.reset.verify", true),
                 values.bool("arenas.fire-spread", false));
     }

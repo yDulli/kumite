@@ -101,7 +101,8 @@ val compileAgainstLatestPaperApi = tasks.register<JavaCompile>("compileAgainstLa
     javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) }
     options.encoding = "UTF-8"
     options.release = 25
-    options.compilerArgs.addAll(listOf("-Xlint:removal", "-Xlint:-options"))
+    // Only API marked for removal is listed; plain deprecations of the newer API are summarized.
+    options.compilerArgs = mutableListOf("-Xlint:removal", "-Xlint:-options")
 }
 
 tasks.check {

@@ -11,6 +11,8 @@ import gg.kumite.core.scheduler.TickBudget;
 import gg.kumite.paper.config.ArenaSettings;
 import gg.kumite.paper.scheduler.PaperScheduler;
 import java.io.IOException;
+import java.lang.management.GarbageCollectorMXBean;
+import java.lang.management.ManagementFactory;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -100,8 +102,24 @@ public final class ArenaService {
      */
     public List<String> start() throws IOException {
         world = ArenaWorld.create(settings);
+        // Outside the slot grid (negative coordinates belong to no slot).
+        BlockEntityCodecs.warmUp(world.getBlockAt(-64, settings.baseY(), -64));
         long budgetNanos = settings.tickBudget().toNanos();
-        tickTask = scheduler.runSyncTimer(() -> budget.tick(budgetNanos), 1, 1);
+        tickTask = scheduler.runSyncTimer(() -> {
+            if (!log.isDebug(DebugCategory.ARENAS)) {
+                budget.tick(budgetNanos);
+                return;
+            }
+            // Debug only: report slow ticks, separating garbage collection pauses from Kumite's own work.
+            long gcBefore = gcMillis();
+            budget.tick(budgetNanos);
+            if (budget.lastTickNanos() > 2 * budgetNanos) {
+                long gc = gcMillis() - gcBefore;
+                log.debug(DebugCategory.ARENAS, () -> String.format(Locale.ROOT,
+                        "Arena work took %.2f ms in one tick (%s), of which %d ms garbage collection",
+                        budget.lastTickNanos() / 1e6, budget.lastTickSlowestJob(), gc));
+            }
+        }, 1, 1);
         List<String> warnings = new ArrayList<>();
         for (ArenaStore.RawArena raw : store.loadAll(warnings)) {
             register(raw.definition(), raw.template(), warnings);
@@ -477,6 +495,14 @@ public final class ArenaService {
                 entity.remove();
             }
         }
+    }
+
+    private static long gcMillis() {
+        long total = 0;
+        for (GarbageCollectorMXBean collector : ManagementFactory.getGarbageCollectorMXBeans()) {
+            total += Math.max(0, collector.getCollectionTime());
+        }
+        return total;
     }
 
     private static int[] origin(ArenaInstance instance) {

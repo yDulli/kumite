@@ -21,8 +21,10 @@ import org.bukkit.block.data.BlockData;
  */
 final class ArenaJobs {
 
-    /** How many blocks are processed between two deadline checks. */
-    private static final int CHECK_INTERVAL = 32;
+    /** Blocks written between two deadline checks. Writing a block costs microseconds, checking the clock nanoseconds. */
+    private static final int WRITE_CHECK_INTERVAL = 1;
+    /** Blocks compared between two deadline checks (comparing is much cheaper than writing). */
+    private static final int READ_CHECK_INTERVAL = 8;
 
     private ArenaJobs() {
     }
@@ -112,7 +114,7 @@ final class ArenaJobs {
                         changed++;
                     }
                 }
-                if (++steps % CHECK_INTERVAL == 0 && deadline.passed()) {
+                if (++steps % WRITE_CHECK_INTERVAL == 0 && deadline.passed()) {
                     return false;
                 }
             }
@@ -151,7 +153,7 @@ final class ArenaJobs {
                 if (!block.getType().isAir()) {
                     block.setBlockData(LoadedArena.air(), false);
                 }
-                if (++steps % CHECK_INTERVAL == 0 && deadline.passed()) {
+                if (++steps % WRITE_CHECK_INTERVAL == 0 && deadline.passed()) {
                     return false;
                 }
             }
@@ -210,7 +212,7 @@ final class ArenaJobs {
                 if (entity != null) {
                     BlockEntityCodecs.apply(block, entity.type(), entity.data());
                 }
-                if (++steps % CHECK_INTERVAL == 0 && deadline.passed()) {
+                if (++steps % WRITE_CHECK_INTERVAL == 0 && deadline.passed()) {
                     return false;
                 }
             }
@@ -253,7 +255,7 @@ final class ArenaJobs {
                         block.setBlockData(target, false);
                     }
                 }
-                if (++steps % CHECK_INTERVAL == 0 && deadline.passed()) {
+                if (++steps % READ_CHECK_INTERVAL == 0 && deadline.passed()) {
                     return false;
                 }
             }

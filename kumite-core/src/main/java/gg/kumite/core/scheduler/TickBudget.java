@@ -72,6 +72,7 @@ public final class TickBudget {
     private final Deque<Entry> queue = new ArrayDeque<>();
     private long lastTickNanos;
     private long maxTickNanos;
+    private String lastTickSlowestJob = "";
 
     public TickBudget(LongSupplier nanoClock) {
         this.clock = nanoClock;
@@ -88,8 +89,10 @@ public final class TickBudget {
     public void tick(long budgetNanos) {
         if (queue.isEmpty()) {
             lastTickNanos = 0;
+            lastTickSlowestJob = "";
             return;
         }
+        long slowestNanos = -1;
         long tickStart = clock.getAsLong();
         Deadline deadline = new Deadline(clock, tickStart + budgetNanos);
         // Every job runs at most once per tick. A job that stops before the deadline is waiting for something
@@ -106,6 +109,10 @@ public final class TickBudget {
                 continue;
             }
             long used = clock.getAsLong() - started;
+            if (used > slowestNanos) {
+                slowestNanos = used;
+                lastTickSlowestJob = entry.name;
+            }
             entry.ticks++;
             entry.workNanos += used;
             entry.maxTickNanos = Math.max(entry.maxTickNanos, used);
@@ -130,6 +137,11 @@ public final class TickBudget {
     /** Time the last tick spent on jobs. */
     public long lastTickNanos() {
         return lastTickNanos;
+    }
+
+    /** Name of the job that used the most time in the last tick (for diagnostics). */
+    public String lastTickSlowestJob() {
+        return lastTickSlowestJob;
     }
 
     /** Longest time any tick spent on jobs since start. */
