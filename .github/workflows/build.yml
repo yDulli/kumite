@@ -1,0 +1,50 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Validates the wrapper checksum and caches Gradle dependencies.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      # Includes the MySQL/MariaDB migration tests (Testcontainers, Docker is available on GitHub runners).
+      - name: Build
+        run: ./gradlew build --console=plain
+
+      - name: Upload plugin jar
+        uses: actions/upload-artifact@v7
+        with:
+          name: Kumite
+          path: kumite-paper/build/libs/Kumite-*.jar
+          if-no-files-found: error
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: '**/build/reports/tests/'
