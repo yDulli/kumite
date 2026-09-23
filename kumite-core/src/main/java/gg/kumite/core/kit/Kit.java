@@ -13,6 +13,7 @@ import java.util.regex.Pattern;
  * @param ranked       has a ranked queue
  * @param arenaTags    arenas with at least one of these tags can host the kit
  * @param winCondition how a round is won
+ * @param rounds       best of how many rounds (odd, 1–9)
  * @param rules        gameplay rules
  */
 public record Kit(
@@ -22,14 +23,19 @@ public record Kit(
         boolean ranked,
         Set<String> arenaTags,
         WinCondition winCondition,
+        int rounds,
         KitRules rules
 ) {
 
+    public static final int MAX_ROUNDS = 9;
     private static final Pattern ID = Pattern.compile("[a-z0-9_-]{1,32}");
 
     public Kit {
         if (!isValidId(id)) {
             throw new IllegalArgumentException("Kit ids use 1-32 lower-case letters, digits, '-' or '_': " + id);
+        }
+        if (rounds < 1 || rounds > MAX_ROUNDS || rounds % 2 == 0) {
+            throw new IllegalArgumentException("rounds must be odd, from 1 to " + MAX_ROUNDS);
         }
         arenaTags = Set.copyOf(arenaTags);
     }
@@ -37,7 +43,7 @@ public record Kit(
     /** A new kit with default settings. */
     public static Kit create(String id, String icon) {
         String name = id.substring(0, 1).toUpperCase(Locale.ROOT) + id.substring(1);
-        return new Kit(id, "<primary>" + name, icon, false, Set.of("classic"), WinCondition.DEATH, KitRules.DEFAULT);
+        return new Kit(id, "<primary>" + name, icon, false, Set.of("classic"), WinCondition.DEATH, 1, KitRules.DEFAULT);
     }
 
     public static boolean isValidId(String id) {
@@ -45,26 +51,30 @@ public record Kit(
     }
 
     public Kit withRules(KitRules rules) {
-        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rules);
+        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules);
     }
 
     public Kit withIcon(String icon) {
-        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rules);
+        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules);
     }
 
     public Kit withRanked(boolean ranked) {
-        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rules);
+        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules);
     }
 
     public Kit withArenaTags(Set<String> arenaTags) {
-        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rules);
+        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules);
     }
 
     public Kit withWinCondition(WinCondition winCondition) {
-        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rules);
+        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules);
+    }
+
+    public Kit withRounds(int rounds) {
+        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules);
     }
 
     public Kit withDisplayName(String displayName) {
-        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rules);
+        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules);
     }
 }

@@ -25,11 +25,12 @@ public enum KitRule {
     KNOCKBACK("knockback", Type.KNOCKBACK),
     RANKED("ranked", Type.BOOLEAN),
     WIN_CONDITION("win-condition", Type.WIN_CONDITION),
+    ROUNDS("rounds", Type.ROUNDS),
     ARENA_TAGS("arena-tags", Type.TAGS);
 
     /** Value type of a rule, decides parsing, suggestions and the menu control. */
     public enum Type {
-        BOOLEAN, DURATION, KNOCKBACK, WIN_CONDITION, TAGS
+        BOOLEAN, DURATION, KNOCKBACK, WIN_CONDITION, ROUNDS, TAGS
     }
 
     private static final Pattern TAG = Pattern.compile("[a-z0-9_-]{1,32}");
@@ -73,6 +74,7 @@ public enum KitRule {
             case KNOCKBACK -> rules.knockback();
             case RANKED -> String.valueOf(kit.ranked());
             case WIN_CONDITION -> kit.winCondition().id();
+            case ROUNDS -> String.valueOf(kit.rounds());
             case ARENA_TAGS -> String.join(",", kit.arenaTags().stream().sorted().toList());
         };
     }
@@ -105,6 +107,7 @@ public enum KitRule {
             case WIN_CONDITION -> kit.withWinCondition(WinCondition.byId(value).orElseThrow(() ->
                     new IllegalArgumentException("Use " + Arrays.stream(WinCondition.values())
                             .map(WinCondition::id).collect(Collectors.joining(" or ")))));
+            case ROUNDS -> kit.withRounds(rounds(value));
             case ARENA_TAGS -> kit.withArenaTags(tags(value));
         };
     }
@@ -116,6 +119,7 @@ public enum KitRule {
             case DURATION -> List.of("0s", "10s", "15s", "5m", "10m", "15m");
             case KNOCKBACK -> knockbackProfiles.stream().sorted().toList();
             case WIN_CONDITION -> Arrays.stream(WinCondition.values()).map(WinCondition::id).toList();
+            case ROUNDS -> List.of("1", "3", "5");
             case TAGS -> List.of("classic", "sumo", "build");
         };
     }
@@ -126,6 +130,19 @@ public enum KitRule {
             case "false", "off", "no", "aus", "nein" -> false;
             default -> throw new IllegalArgumentException("Use true or false");
         };
+    }
+
+    private static int rounds(String value) {
+        int rounds;
+        try {
+            rounds = Integer.parseInt(value.strip());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Use an odd number like 1, 3 or 5");
+        }
+        if (rounds < 1 || rounds > Kit.MAX_ROUNDS || rounds % 2 == 0) {
+            throw new IllegalArgumentException("Use an odd number from 1 to " + Kit.MAX_ROUNDS);
+        }
+        return rounds;
     }
 
     private static Duration positive(Duration duration) {
