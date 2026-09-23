@@ -4,8 +4,8 @@ Stand pro Milestone, offene Punkte, Entscheidungen mit Begründung und Ideen fü
 
 | Milestone | Status |
 |---|---|
-| M0 – Fundament | ✅ fertig (2026-09-23), wartet auf OK |
-| M1 – Kits und Arenen | ⏳ offen |
+| M0 – Fundament | ✅ fertig (2026-09-23), abgenommen |
+| M1 – Kits und Arenen | ✅ fertig (2026-09-23), wartet auf OK |
 | M2 – Matches und Warteschlangen | ⏳ offen |
 | M3 – Ranked, Stats und Saisons | ⏳ offen |
 | M4 – Lobby, Menüs, Scoreboard, Kosmetik | ⏳ offen |
@@ -37,7 +37,7 @@ Stand pro Milestone, offene Punkte, Entscheidungen mit Begründung und Ideen fü
 | Start ohne Warnungen, `/kumite version` + `reload` | ✅ | 1.21.4 und 26.2: keine Warnung von Kumite. Übrige Log-Warnungen stammen vom EULA-Flag der Testserver, von Paper selbst (joml `Unsafe` auf 26.2) und vom Terminal |
 | Migrationen: 1. Start läuft, 2. Start nichts doppelt; MySQL umschaltbar | ✅ | SQLite: „1 migration(s) applied“ → „up to date“. MySQL 8.4 live per `storage.type: mysql` (Neustart: „up to date“, eine Zeile in `kumite_schema_migrations`). MySQL 8.4 + MariaDB 11.4 zusätzlich per Testcontainers |
 | Fehlende Config-Option wird ergänzt, Werte bleiben | ✅ | Unit-Test + echter Neustart auf 26.2: `debug` und `storage.pool.max-lifetime` samt Kommentaren ergänzt, geänderte Werte/Kommentare unverändert (Diff enthält nur Zusätze). Gilt auch für Nachrichten-Dateien |
-| CI baut bei jedem Push | ⚠️ teilweise | Workflow steht und ist mit `actionlint` fehlerfrei; identischer Befehl lokal grün (inkl. Docker-Tests). **Ein echter Run braucht ein GitHub-Repo** – noch kein Remote |
+| CI baut bei jedem Push | ✅ | Repo https://github.com/yDulli/kumite (privat). Run #1 auf GitHub Actions grün (inkl. MySQL/MariaDB-Tests über Testcontainers) |
 
 ### Messwerte
 
@@ -82,11 +82,89 @@ Stand pro Milestone, offene Punkte, Entscheidungen mit Begründung und Ideen fü
 
 ### Offene Punkte
 
-- **CI-Run auf GitHub**: braucht ein Repository (Remote + Push). Danach prüfen, dass der Run grün ist.
 - Paper **26.3** testen, sobald es stabil ist.
 - HikariCP schreibt INFO-Zeilen („Starting…“, „Shutdown completed“) in die Konsole – keine Warnungen, aber Rauschen.
 - Erster Start lädt ≈ 17 MB Libraries (u. a. protobuf für MySQL Connector/J); danach gecacht.
 - MySQL/MariaDB führen DDL nicht transaktional aus → Migrationen klein halten.
+
+---
+
+## M1 – Kits und Arenen
+
+### Aufgaben
+
+- [x] core: `Kit`, `KitRules`, `KitRule` (typisierte Regeln inkl. Parsing), `KitLayout` (Permutation + Solver), `KnockbackProfile`
+- [x] core: `ArenaTemplate` + `ArenaTemplateCodec` (Format „KMTA“ v1), `BlockJournal` + `LongHashSet`, `SlotGrid`, `ArenaPool`, `TickBudget`
+- [x] Storage: Migration V2 `kit_layouts` (FK auf `players`), `PlayerRepository` (Upsert beim Join), `KitLayoutRepository`
+- [x] Menü-Framework (`Menu`, `MenuListener`, `Items`), `PlayerSnapshot` + `PlayerStateService`
+- [x] Kits: `/kumite kit create|edit|save|delete|list|rule|icon|preview`, Regel-Menü, `knockback.yml`, Dateien `kits/<id>.yml` + `.items`
+- [x] Kit-Editor: `/kiteditor [kit]`, Auswahl-Menü, Editor (Speichern/Standard/Abbrechen), Vorschau, Layouts in der DB
+- [x] Arenen: Entwurf mit Zauberstab, Spawns, Grenzen, Bauhöhe, Tags, Partikelvorschau, Aufnahme per Chunk-Snapshots, `arenas/<id>.yml` + `.blocks`
+- [x] Instanzen: Void-Welt `kumite_arenas`, Slot-Raster, Pool (Wiederverwendung, Warm-up, Ersatz), Kopieren im Tick-Budget ohne Physik
+- [x] Reset: Journal über alle Blockänderungs-Events, Entity-Aufräumen, Vollneubau bei Überlauf, Verifikation gegen die Vorlage
+- [x] `/kumite arena create|pos1|pos2|spawn|bounds|buildlimit|tag|save|list|delete|info|pool` (+ `wand`, `cancel`, `try`, `verify`, `pool build`)
+- [x] Build-Check gegen die neueste Paper-API (`compileAgainstLatestPaperApi`, Teil von `check`)
+- [x] Bot-Szenarien (`tools/bot`, Mineflayer) für die Abnahme im Spiel
+
+### Abnahme
+
+| Kriterium | Ergebnis | Nachweis |
+|---|---|---|
+| Admin legt im Spiel in < 2 min ein Kit und eine Arena an | ✅ | Ablauf Arena: `create` → 2 Klicks mit dem Zauberstab → 2× `spawn` → `save` (6 Schritte); Kit: Inventar füllen → `kit create` → Regeln per Menü. Bot braucht 5,8 s (Arena) bzw. 0,3 s (Kit). Ein Mensch ist mit Laufen und Tippen deutlich unter 2 min – **bitte einmal selbst gegenprüfen** |
+| `/kumite arena pool` zeigt Slots und Zustand | ✅ | Kopfzeile (belegt/max, bereit, belegt, im Aufbau, Budget, höchster Tick) + eine Zeile pro Slot (Zustand, Arena, Nutzungen) |
+| 10 Instanzen ohne spürbaren Lag, Budget eingehalten und im Log messbar | ✅ | Pro Instanz eine Logzeile „Built slot #n … max x ms/tick (budget 3.00 ms)“ (Debug `arenas`) und eine Zusammenfassung. 1.21.4: 10 Instanzen in 4,6 s, max 2,08–2,36 ms/Tick. 26.2: 3,1 s, max 3,02 ms/Tick; Server-MSPT während des Baus Ø 1,2–2,0 ms |
+| Slot nach Bauen, Abbauen, Lava und TNT exakt wie vorher | ✅ | Bot-Test: Turm gebaut, Boden + Fackel-Stütze abgebaut, Lava, 2× TNT. Reset stellte 76–80 journalisierte Blöcke her, **0 durch die Verifikation repariert**; `/kumite arena verify` danach: 8.463 Blöcke, 0 Abweichungen. Vollneubau-Pfad (Journal-Überlauf) ebenso: 0 Abweichungen |
+| Kit-Layouts überleben einen Neustart | ✅ | Bot speichert Layout (Schwert Hotbar 0 → 8), Server-Neustart, Editor zeigt es wieder; „Standard“ setzt es zurück |
+| Unit-Tests für Vorlagen-Format (Round-Trip) und Journal | ✅ | `ArenaTemplateCodecTest` (Round-Trip, 25 Zufallsvorlagen, Größe, Beschädigung/Version/Abschneiden), `BlockJournalTest` (Deduplikation, Spalten, Überlauf, Positionspacking weltweit, `LongHashSet` gegen `HashSet`) |
+
+Zusätzlich: Arena und Kit vom 1.21.4-Server laufen unverändert auf 26.2 (Items per DataFixer hochgestuft, Instanzen 0 Abweichungen). 120 Tests grün (inkl. MySQL 8.4/MariaDB 11.4), 35/35 Bot-Checks.
+
+### Messwerte
+
+| Messung | Wert |
+|---|---|
+| 10 Instanzen einer 31×5×21-Arena (936 Blöcke), 1.21.4 | 4,6 s, max 2,1–2,4 ms Kumite-Arbeit pro Tick (Budget 3 ms) |
+| dasselbe auf 26.2 | 3,1 s, max 3,02 ms/Tick; Server-MSPT Ø 1,2–2,0 ms (5-s-Fenster) |
+| Reset nach Bau/Abbau/Lava/TNT (Journal) | 155–198 ms, 76–80 Blöcke, 0 Reparaturen |
+| Reset per Vollneubau (Journal-Überlauf) | 238 ms |
+| Verifikation einer Instanz (8.463 Blöcke) | 110–150 ms, verteilt im Tick-Budget |
+| Arena speichern (Aufnahme + Schreiben) | 65–163 ms, Datei ≈ 1 KB |
+| Plugin-Start inkl. Void-Welt | 1,0–2,0 s |
+| Plugin-JAR | 335 KB |
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| D19 | **Kit-Layouts sind Permutationen** der Kit-Slots, gespeichert pro Kit-Revision (Hash der Items) | Ein Layout kann nie Items hinzufügen oder duplizieren. Ändert ein Admin die Items, verfallen alte Layouts automatisch; der Spieler bekommt einen Hinweis |
+| D20 | Kit-Items als `ItemStack.serializeItemsAsBytes` in `kits/<id>.items`, Einstellungen als kommentiertes YAML | Papers Format ist versioniert und wird auf neueren Versionen per DataFixer hochgestuft (getestet 1.21.4 → 26.2). Das YAML bleibt lesbar und von Hand editierbar |
+| D21 | **`kumite_arenas` wird bei jedem Start gelöscht und leer neu erzeugt**, nie gespeichert | Kein veralteter oder halb zurückgesetzter Zustand nach Abstürzen. Kopien entstehen beim Start neu (`warm-instances`, Standard 2 pro Arena) |
+| D22 | Eigenes Vorlagen-Format „KMTA“ v1: Palette + RLE-Varints + GZIP + Hash | Kompakt (936 Blöcke ≈ 1 KB), schnell, prüfbar (Hash erkennt Beschädigung). Blöcke mit Zusatzdaten: Schilder, Banner, Köpfe. Kisteninhalte und Entities (Rahmen, Rüstungsständer) werden nicht übernommen |
+| D23 | Reset = Journal + **Verifikation gegen die Vorlage** (Standard an) + Vollneubau ab 20.000 Änderungen | Das Journal deckt alle Events ab; die Verifikation fängt exotische Physik ab und meldet im Log, wenn sie etwas reparieren musste (bisher nie) |
+| D24 | Ein gemeinsames Tick-Budget (FIFO) für alle Arena-Jobs, Deadline-Prüfung vor jedem geschriebenen Block | Die Gesamtlast pro Tick bleibt begrenzt, egal wie viele Kopien parallel entstehen |
+| D25 | Arena-Welt geschützt: Blöcke ändern sich nur in aufzeichnenden Instanzen, Spieler bauen nur innerhalb der Grenzen und unter der Bauhöhe; Flüssigkeiten und Explosionen bleiben in der Instanz | Nichts kann aus einer Instanz herauswachsen oder unbemerkt verändert werden |
+| D26 | Zusätzliche Admin-Befehle: `/kumite arena wand|cancel|try|verify`, `pool build`, `bounds 1|2|reset`; `/kumite kit rule <kit>` ohne Regel öffnet das Menü | `try` und `verify` machen den Reset von Hand prüfbar, `pool build` misst das Budget; `bounds` per Ecke ist mit dem Zauberstab eindeutiger als eine zweite Auswahl |
+| D27 | **Kompatibilitäts-Build gegen die neueste Paper-API** in `check` | Fand sofort einen echten Absturz auf 26.2 (`GameRule.SPAWN_CHUNK_RADIUS` entfernt, Gamerules umbenannt). Gamerules werden jetzt per Name gesetzt (neuer Name, sonst alter) |
+| D28 | Beim Start werden Schild-/Banner-Codecs einmal an einem Hilfsblock durchlaufen | Die erste Nutzung kostet ~50 ms und landete sonst in einem einzigen Tick der ersten Kopie |
+| D29 | Menü-Texte kommen aus den Nachrichten-Dateien (Zeile 1 = Name, Rest = Lore) | Übersetzbar und anpassbar ab sofort; frei konfigurierbare Menü-Layouts folgen mit M4 |
+| D30 | Bot-Abnahmetests mit Mineflayer in `tools/bot` (nur lokal, offline-mode) | Echte Spieleraktionen (Klicks, Bauen, Lava, TNT, GUI) statt Mocks; reproduzierbar für jeden Milestone |
+| D31 | `players`-Zeile wird beim Join geschrieben (asynchron) | Nötig für den Fremdschlüssel von `kit_layouts`; das Layout-Speichern legt sie zur Sicherheit ebenfalls an |
+
+### Abweichungen Spec ↔ echte API
+
+- Minecraft 1.21.11 hat alle Gamerules umbenannt (`doDaylightCycle` → `advance_time` …), `spawnChunkRadius` gibt es auf 26.x nicht mehr. Die alten `GameRule`-Konstanten und `GameRule.getByName` sind auf 26.2 zum Entfernen markiert; 1.21.4 kennt die neue Registry noch nicht. Lösung: `GameRules`-Helfer mit Namenssuche (siehe D27).
+- Auf 26.2 veraltet (noch funktionsfähig): `Skull#get/setPlayerProfile`, `ItemFlag.HIDE_ADDITIONAL_TOOLTIP`. `ItemFlag.HIDE_ITEM_SPECIFICS` fehlt auf 26.2 (wird nicht benutzt).
+- Mineflayer unterstützt Minecraft bis 26.1: Bot-Tests laufen auf 1.21.4, 26.2 wird per Konsole geprüft.
+- Die Spec nennt „Grenzen“ ohne Details: umgesetzt als eigener Quader (Standard = Arena + 8 Blöcke nach oben), in dem Spieler sich bewegen und bauen dürfen.
+
+### Offene Punkte
+
+- **Knockback-Profil und Legacy-Kampf** sind pro Kit setzbar und gespeichert; angewendet werden sie mit den Matches (M2).
+- Die allererste Kopie nach Start oder Speichern kann einmalig ~6 ms in einem Tick brauchen (kalte JVM); alle folgenden Ticks bleiben im Budget.
+- Kisteninhalte, Item-Rahmen, Rüstungsständer und Gemälde werden nicht in Vorlagen übernommen.
+- Regel-Fehlermeldungen aus dem Core (z. B. „Use true or false“) sind englisch (nur für Admins sichtbar).
+- Der Kit-Editor ordnet Hotbar und Inventar um; Rüstung und Zweithand bleiben wie im Kit.
+- Das Performance-Ziel „100 parallele Matches“ wird mit spark gemessen, sobald es Matches gibt (M2/M3).
 
 ---
 
@@ -99,3 +177,7 @@ Stand pro Milestone, offene Punkte, Entscheidungen mit Begründung und Ideen fü
 - `kumite-api` per `maven-publish` veröffentlichen.
 - Debug-Ausgabe optional an Admins im Spiel spiegeln.
 - Folia-Implementierung von `PaperScheduler` (`ServerBuildInfo#isBrandCompatible` zur Erkennung).
+- Kisteninhalte und Entities (Rüstungsständer, Rahmen) in Arena-Vorlagen.
+- Gamerules über `Registry.GAME_RULE`/`GameRules`, sobald die Untergrenze ≥ 1.21.11 ist.
+- Arena-Vorschau als Menü mit Karten-Icon; Arena-Rotation/Gewichtung pro Kit.
+- Bot-Szenarien in der CI (Paper-Server im Container, Mineflayer) statt nur lokal.

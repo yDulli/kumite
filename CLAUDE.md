@@ -15,6 +15,8 @@ Bericht (Vorlage in `SPEC.md` §10) → auf OK warten.
 | Einzelner Test | `./gradlew :kumite-core:test --tests "gg.kumite.core.config.YamlMergerTest"` |
 | Testserver (niedrigste Version, 1.21.4, Java 21) | `./gradlew runServer` |
 | Testserver (neueste stabile Version, 26.2, Java 25) | `./gradlew runServerLatest` |
+| Nur der Kompatibilitäts-Check gegen die neueste Paper-API | `./gradlew :kumite-paper:compileAgainstLatestPaperApi` |
+| Bot-Abnahme im Spiel (lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && npm install && npm run m1` |
 | Abhängigkeits-Updates prüfen | Versionen stehen zentral in `gradle/libs.versions.toml` |
 
 - Das **einzige Plugin-JAR** liegt nach dem Build unter `kumite-paper/build/libs/Kumite-<version>.jar`.
@@ -25,6 +27,8 @@ Bericht (Vorlage in `SPEC.md` §10) → auf OK warten.
 - Die MySQL/MariaDB-Migrationstests laufen über Testcontainers und brauchen Docker. Ohne Docker werden sie
   übersprungen (lokal), in der CI laufen sie immer.
 - Windows: `gradlew.bat` statt `./gradlew`, wenn nicht in Git Bash.
+- `check` kompiliert den Plugin-Code zusätzlich gegen die neueste Paper-API (`latest-paper-api` im Version-Catalog).
+  Schlägt das fehl, benutzt der Code API, die neuere Server nicht mehr haben. Warnungen „zum Entfernen markiert“ ernst nehmen.
 
 ## Abnahme auf echten Servern (Vorgehen aus M0)
 
@@ -37,6 +41,12 @@ Bericht (Vorlage in `SPEC.md` §10) → auf OK warten.
    `type: mysql`, `port: 3307`, `password: "kumite-secret"` setzen, Server starten.
 6. Automatisiert: Konsolen-Befehle lassen sich per stdin an `java -jar paper.jar --nogui` schicken
    (nach „Done (“ warten, am Ende `stop`).
+7. Ab M1: Bot-Szenarien in `tools/bot` (Mineflayer, nur 1.21.4 – Mineflayer kann bis 26.1) gegen einen lokalen
+   Server mit `online-mode=false`, Flachwelt und `KumiteBot` als OP. Danach Server neu starten und
+   `npm run m1:after-restart`. Für Zeitmessungen `debug.enabled: true` mit Kategorie `arenas`: jede Kopie loggt
+   „max x ms/tick“, langsame Ticks werden mit Job und GC-Anteil gemeldet.
+8. Neueste Version per Konsole: Arena/Kit-Dateien vom 1.21.4-Server übernehmen, `kumite arena pool build <arena> 10`,
+   `mspt`, `kumite arena verify <slot>`.
 
 ## Projektstruktur
 
@@ -45,14 +55,25 @@ build-logic/        Convention-Plugin kumite.java-conventions (Toolchain, Encodi
 gradle/             Wrapper und libs.versions.toml (einzige Quelle für Versionen)
 kumite-api/         Öffentliche API für andere Plugins (nur Interfaces/Events)
 kumite-core/        Reines Java, keine Bukkit-Imports, voll unit-getestet
-kumite-paper/       Paper-Plugin: Lifecycle, Befehle, Listener, Storage (JDBC), Config, Messages
+kumite-paper/       Paper-Plugin
+  src/main/java/gg/kumite/paper/
+    arena/     Vorlagen, Aufnahme, Instanz-Pool, Jobs, Journal-Listener, Entwurf, Test-Sitzungen, Befehle
+    kit/       Kits, Layouts, Editor, Menüs, Befehle
+    menu/      Menü-Framework (Menu, MenuListener, Items)
+    player/    Spielerzustand (Snapshots), Join/Quit
+    storage/   JDBC ohne Bukkit-Imports: Database, Migrationen, Repositories
+    config/ message/ command/ scheduler/ util/
   src/main/resources/
     plugin.yml              Versionen/Libraries werden beim Build eingesetzt
-    config.yml              Jede Option mit Kommentar
+    config.yml, knockback.yml   Jede Option mit Kommentar
     messages/en.yml, de.yml Alle Texte (MiniMessage)
     db/migration/<dialect>/V<n>__<name>.sql   dialect = sqlite | mysql
+tools/bot/          Mineflayer-Abnahmeszenarien (Node, nur lokal)
 .github/workflows/  CI (Build bei jedem Push)
 ```
+
+Daten im Plugin-Ordner: `config.yml`, `knockback.yml`, `messages/`, `kits/<id>.yml` + `.items`,
+`arenas/<id>.yml` + `.blocks`, `kumite.db`. Die Welt `kumite_arenas` gehört Kumite und wird bei jedem Start neu erzeugt.
 
 Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich>`.
 
@@ -69,8 +90,9 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
   Datei-I/O nach dem Start async. Zurück auf den Main-Thread nur über den `Scheduler` (nie direkt `Bukkit.getScheduler()`).
 - **Scheduling nur über `gg.kumite.core.scheduler.Scheduler`** bzw. `PaperScheduler` (Folia-Vorbereitung).
   Entity-/ortsgebundene Arbeit über `runForEntity`/`runAtLocation`, auch wenn Bukkit das heute ignoriert.
-- **Texte nur über `MessageService`** und `MessageKey`-Konstanten. Keine hartkodierten Strings an Spieler.
-  Neuer Text = Key in `MessageKey` + Eintrag in `messages/en.yml` **und** `messages/de.yml` (Test prüft das).
+- **Texte nur über `MessageService`** und das `Message`-Enum. Keine hartkodierten Strings an Spieler.
+  Neuer Text = Eintrag im Enum (mit Platzhalter-Namen) + in `messages/en.yml` **und** `messages/de.yml` (Test prüft das).
+  Menü-Icons nutzen `MessageService#lines` (Zeile 1 = Name, Rest = Lore). Befehlshinweise im Text als `[name]`, nie `<name>`.
 - **Theme-Tags** in Nachrichten statt Hex-Farben: `<primary>`, `<accent>`, `<text>`, `<muted>`, `<success>`, `<error>`.
 - **Configs:** Jede Option in der YAML kommentieren. Neue Keys einfach in die Default-Datei im JAR schreiben –
   `YamlMerger` ergänzt sie beim Nutzer. Umbenennungen brauchen eine Config-Migration (`config-version`).
@@ -81,6 +103,12 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
   Alles, was doch geshadet wird, **muss relocated** werden (`gg.kumite.libs.*`) – `verifyPluginJar` bricht sonst den Build.
 - **Nur Paper-API**, kein NMS, keine Reflection-Hacks. Kompiliert wird gegen die niedrigste unterstützte API (1.21.4).
   Neuere API nur mit Laufzeit-Prüfung und Fallback.
+- **Schwere Main-Thread-Arbeit** (Blöcke setzen/prüfen) nur als `TickBudget.Job` über den `ArenaService`: Jobs prüfen die
+  Deadline oft und setzen Blöcke mit `applyPhysics = false`.
+- **Arena-Welt:** jede Blockänderung dort muss entweder durch `ArenaListener` ins Journal einer aufzeichnenden Instanz
+  laufen oder abgebrochen werden. Neue Blockänderungs-Events dort ergänzen.
+- **Menüs:** von `Menu` ableiten; Klicks sind standardmäßig abgebrochen. Eigenes Inventar nur mit `allowsOwnInventory()`.
+- **Spielerzustand:** wer Inventar/Position übernimmt, nutzt `PlayerStateService.begin/end` (Wiederherstellung bei Quit/Stopp).
 
 ## Stolperfallen
 
@@ -104,3 +132,11 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
 - Git Bash wandelt Argumente wie `/c` in Pfade um (`cmd /c …` wird zu `cmd C:/ …`). Für Windows-Programme mit
   Schrägstrich-Optionen PowerShell nutzen oder `MSYS_NO_PATHCONV=1` setzen.
 - Paper-Repo im Version-Catalog-Filter: neben `io.papermc` auch `com.mojang` (Brigadier) und `net.md-5` zulassen.
+- **Gamerules** nie über `GameRule.XYZ`-Konstanten setzen: 1.21.11 hat sie umbenannt, auf 26.x fehlen manche
+  (`SPAWN_CHUNK_RADIUS`). Immer `util.GameRules.set(world, wert, "neuer_name", "alterName")`.
+- Die erste Nutzung mancher Paper-Pfade (Text-Umwandlung für Schilder) kostet ~50 ms – solche Pfade beim Start
+  vorwärmen (`BlockEntityCodecs.warmUp`), sonst landet das in einem Tick.
+- SnakeYAML liest unquotierte ISO-Zeitstempel als `Date`. In generierten YAML-Dateien Zeitstempel quoten.
+- `TickBudget`-Futures werden im Tick abgeschlossen: Folgearbeit in `thenApply`/`whenComplete` zählt zum Tick. Teures
+  mit `…Async(io)` auslagern.
+- Mineflayer macht aus Papers Actionbar-Paket kein Event; die Bot-Skripte lesen das Paket `action_bar` selbst.
