@@ -25,7 +25,8 @@ class MatchRepositoryTest {
 
     /** Stores a won and a drawn match and reads a participant back. Shared with the MySQL/MariaDB test. */
     static void exerciseRepository(Database database) throws SQLException {
-        MatchRepository matches = new MatchRepository(database, new PlayerRepository(database));
+        MatchRepository matches = new MatchRepository(database, new PlayerRepository(database), new RatingRepository(database),
+                new StatsRepository(database));
         UUID winner = UUID.randomUUID();
         UUID loser = UUID.randomUUID();
         CombatStats stats = new CombatStats();
@@ -85,7 +86,8 @@ class MatchRepositoryTest {
     void aFailedSaveLeavesNothingBehind() throws SQLException {
         try (Database database = open()) {
             migrate(database);
-            MatchRepository matches = new MatchRepository(database, new PlayerRepository(database));
+            MatchRepository matches = new MatchRepository(database, new PlayerRepository(database), new RatingRepository(database),
+                new StatsRepository(database));
             UUID player = UUID.randomUUID();
             MatchRecord.Participant participant = new MatchRecord.Participant(player, "Twice", 0, null, null,
                     new CombatStats().summary(), 20, null);

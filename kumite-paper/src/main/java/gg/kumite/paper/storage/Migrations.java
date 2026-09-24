@@ -11,7 +11,10 @@ public final class Migrations {
     public static final List<Migration> ALL = List.of(
             new Migration(1, "create_players"),
             new Migration(2, "create_kit_layouts"),
-            new Migration(3, "create_matches"));
+            new Migration(3, "create_matches"),
+            new Migration(4, "create_seasons"),
+            new Migration(5, "create_ratings"),
+            new Migration(6, "create_player_kit_stats"));
 
     private Migrations() {
     }

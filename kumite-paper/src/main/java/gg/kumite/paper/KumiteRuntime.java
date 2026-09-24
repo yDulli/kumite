@@ -36,6 +36,8 @@ import gg.kumite.paper.storage.MatchRepository;
 import gg.kumite.paper.storage.MigrationRunner;
 import gg.kumite.paper.storage.Migrations;
 import gg.kumite.paper.storage.PlayerRepository;
+import gg.kumite.paper.storage.RatingRepository;
+import gg.kumite.paper.storage.StatsRepository;
 import gg.kumite.paper.storage.StorageSettings;
 import gg.kumite.paper.util.BundledResources;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
@@ -147,7 +149,9 @@ public final class KumiteRuntime {
 
         LobbyService lobby = new LobbyService(dataFolder, io, () -> config.get().lobby(), log);
         lobby.loadBlocking();
-        MatchRepository matchRepository = new MatchRepository(database, players);
+        RatingRepository ratingRepository = new RatingRepository(database);
+        StatsRepository statsRepository = new StatsRepository(database);
+        MatchRepository matchRepository = new MatchRepository(database, players, ratingRepository, statsRepository);
         MatchService matches = new MatchService(plugin, arenas, kits, layouts, states, lobby, messages, matchRepository,
                 scheduler, () -> config.get().matches(), log);
         matches.start();

@@ -69,6 +69,11 @@ class ServerDatabaseMigrationTest {
             assertThat(playersTable).isTrue();
             KitLayoutRepositoryTest.exerciseRepository(database);
             MatchRepositoryTest.exerciseRepository(database);
+            RankedRepositoryTest.exerciseSeasonsAndResults(database);
+            long millis = RankedRepositoryTest.measureLeaderboard(database);
+            System.out.println(type + " leaderboard with " + RankedRepositoryTest.LEADERBOARD_PLAYERS
+                    + " players: slowest query " + millis + " ms");
+            assertThat(millis).isLessThan(250);
         }
         assertThat(logs).noneMatch(line -> line.startsWith("WARNING"));
     }

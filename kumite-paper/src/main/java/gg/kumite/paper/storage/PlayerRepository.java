@@ -2,8 +2,10 @@ package gg.kumite.paper.storage;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -26,6 +28,25 @@ public final class PlayerRepository {
         return database.supplyAsync(connection -> {
             upsert(connection, uuid, name, now);
             return null;
+        });
+    }
+
+    /** A player known to Kumite. */
+    public record KnownPlayer(UUID uuid, String name) {
+    }
+
+    /** Finds a player by name, ignoring case; the most recently seen one if a name was reused. */
+    public CompletableFuture<Optional<KnownPlayer>> find(String name) {
+        return database.supplyAsync(connection -> {
+            try (PreparedStatement statement = connection.prepareStatement("SELECT uuid, name FROM "
+                    + database.table("players") + " WHERE name = ? ORDER BY last_seen DESC LIMIT 1")) {
+                statement.setString(1, name);
+                try (ResultSet rows = statement.executeQuery()) {
+                    return rows.next()
+                            ? Optional.of(new KnownPlayer(UUID.fromString(rows.getString(1)), rows.getString(2)))
+                            : Optional.empty();
+                }
+            }
         });
     }
 

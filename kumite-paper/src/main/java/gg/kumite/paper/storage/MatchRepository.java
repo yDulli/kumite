@@ -9,12 +9,18 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * The {@code matches} and {@code match_players} tables. A match is written in one transaction.
+ * The {@code matches} and {@code match_players} tables. Everything a match changes (record, ratings, kit stats) is
+ * written in one transaction, and match results are written strictly one after another, so a player's ratings and
+ * stats can never be overwritten by an older result - also with a multi-connection MySQL pool.
  */
 public final class MatchRepository {
 
@@ -24,32 +30,53 @@ public final class MatchRepository {
 
     private final Database database;
     private final PlayerRepository players;
+    private final RatingRepository ratings;
+    private final StatsRepository stats;
     private final String matches;
     private final String matchPlayers;
+    private CompletableFuture<Void> lastWrite = CompletableFuture.completedFuture(null);
 
-    public MatchRepository(Database database, PlayerRepository players) {
+    public MatchRepository(Database database, PlayerRepository players, RatingRepository ratings,
+                           StatsRepository stats) {
         this.database = database;
         this.players = players;
+        this.ratings = ratings;
+        this.stats = stats;
         this.matches = database.table("matches");
         this.matchPlayers = database.table("match_players");
     }
 
-    /** Stores a finished match. */
+    /** Stores a finished match without rating or stats changes. */
     public CompletableFuture<Void> save(MatchRecord record) {
-        return database.supplyAsync(connection -> {
-            boolean autoCommit = connection.getAutoCommit();
-            connection.setAutoCommit(false);
-            try {
-                insert(connection, record);
-                connection.commit();
-            } catch (SQLException e) {
-                connection.rollback();
-                throw e;
-            } finally {
-                connection.setAutoCommit(autoCommit);
-            }
-            return null;
-        });
+        return save(new MatchResult(record, List.of(), List.of()));
+    }
+
+    /** Stores a finished match with its rating and stats changes in one transaction, after all earlier results. */
+    public synchronized CompletableFuture<Void> save(MatchResult result) {
+        CompletableFuture<Void> write = lastWrite.handle((ignored, error) -> null)
+                .thenCompose(ignored -> database.supplyAsync(connection -> {
+                    boolean autoCommit = connection.getAutoCommit();
+                    connection.setAutoCommit(false);
+                    try {
+                        insert(connection, result.record());
+                        for (MatchResult.RatingWrite rating : result.ratings()) {
+                            ratings.write(connection, rating.player(), rating.kit(), rating.season(), rating.rating());
+                        }
+                        for (MatchResult.StatsWrite change : result.stats()) {
+                            stats.apply(connection, change.player(), change.kit(), change.result(), change.kills(),
+                                    change.deaths());
+                        }
+                        connection.commit();
+                    } catch (SQLException e) {
+                        connection.rollback();
+                        throw e;
+                    } finally {
+                        connection.setAutoCommit(autoCommit);
+                    }
+                    return null;
+                }));
+        lastWrite = write;
+        return write;
     }
 
     private void insert(Connection connection, MatchRecord record) throws SQLException {
@@ -121,6 +148,87 @@ public final class MatchRepository {
                             GSON.fromJson(stats, CombatStats.Summary.class), health, rows.getBytes(3), rows.getString(4)));
                 }
             }
+        });
+    }
+
+    /**
+     * A player's recent match as shown in their history.
+     *
+     * @param result       win, loss, draw or aborted
+     * @param opponents    names of the other team(s)
+     * @param ratingBefore rating before (ranked), or {@code null}
+     * @param ratingAfter  rating after (ranked), or {@code null}
+     */
+    public record HistoryEntry(String matchId, String kit, boolean ranked, long endedAt, long durationMillis,
+                               String result, String reason, List<String> opponents, Integer ratingBefore,
+                               Integer ratingAfter) {
+    }
+
+    /** A player's latest matches, newest first. */
+    public CompletableFuture<List<HistoryEntry>> history(UUID player, int limit) {
+        return database.supplyAsync(connection -> {
+            Map<String, HistoryEntry> entries = new LinkedHashMap<>();
+            try (PreparedStatement statement = connection.prepareStatement("SELECT m.id, m.kit, m.ranked, m.ended_at,"
+                    + " m.duration_ms, m.winner_team, m.end_reason, me.team, me.rating_before, me.rating_after, p.name"
+                    + " FROM " + matchPlayers + " me JOIN " + matches + " m ON m.id = me.match_id"
+                    + " JOIN " + matchPlayers + " other ON other.match_id = me.match_id AND other.team <> me.team"
+                    + " JOIN " + database.table("players") + " p ON p.uuid = other.player"
+                    + " WHERE me.player = ? ORDER BY m.id DESC LIMIT ?")) {
+                statement.setString(1, player.toString());
+                statement.setInt(2, limit * 4);
+                try (ResultSet rows = statement.executeQuery()) {
+                    while (rows.next()) {
+                        String id = rows.getString(1);
+                        HistoryEntry known = entries.get(id);
+                        if (known != null) {
+                            known.opponents().add(rows.getString(11));
+                            continue;
+                        }
+                        if (entries.size() >= limit) {
+                            break;
+                        }
+                        int winner = rows.getInt(6);
+                        boolean draw = rows.wasNull();
+                        String reason = rows.getString(7);
+                        String result = "aborted".equals(reason) ? "aborted" : draw ? "draw"
+                                : winner == rows.getInt(8) ? "win" : "loss";
+                        int before = rows.getInt(9);
+                        Integer ratingBefore = rows.wasNull() ? null : before;
+                        int after = rows.getInt(10);
+                        Integer ratingAfter = rows.wasNull() ? null : after;
+                        List<String> opponents = new ArrayList<>();
+                        opponents.add(rows.getString(11));
+                        entries.put(id, new HistoryEntry(id, rows.getString(2), rows.getBoolean(3), rows.getLong(4),
+                                rows.getLong(5), result, reason, opponents, ratingBefore, ratingAfter));
+                    }
+                }
+            }
+            return List.copyOf(entries.values());
+        });
+    }
+
+    /** A ranked game between two players, for the repeated-opponent protection. */
+    public record RankedPair(UUID first, UUID second, long endedAt) {
+    }
+
+    /** Ranked 1v1 games that ended after {@code since}, oldest first. */
+    public CompletableFuture<List<RankedPair>> rankedPairsSince(long since) {
+        return database.supplyAsync(connection -> {
+            List<RankedPair> pairs = new ArrayList<>();
+            try (PreparedStatement statement = connection.prepareStatement("SELECT a.player, b.player, m.ended_at FROM "
+                    + matches + " m JOIN " + matchPlayers + " a ON a.match_id = m.id JOIN " + matchPlayers
+                    + " b ON b.match_id = m.id AND a.team < b.team WHERE m.ranked = ? AND m.ended_at > ?"
+                    + " ORDER BY m.ended_at")) {
+                statement.setBoolean(1, true);
+                statement.setLong(2, since);
+                try (ResultSet rows = statement.executeQuery()) {
+                    while (rows.next()) {
+                        pairs.add(new RankedPair(UUID.fromString(rows.getString(1)), UUID.fromString(rows.getString(2)),
+                                rows.getLong(3)));
+                    }
+                }
+            }
+            return pairs;
         });
     }
 
