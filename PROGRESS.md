@@ -6,8 +6,8 @@ Stand pro Milestone, offene Punkte, Entscheidungen mit Begründung und Ideen fü
 |---|---|
 | M0 – Fundament | ✅ fertig (2026-09-23), abgenommen |
 | M1 – Kits und Arenen | ✅ fertig (2026-09-23), abgenommen |
-| M2 – Matches und Warteschlangen | ✅ fertig (2026-09-24), wartet auf OK |
-| M3 – Ranked, Stats und Saisons | ⏳ offen |
+| M2 – Matches und Warteschlangen | ✅ fertig (2026-09-24), abgenommen |
+| M3 – Ranked, Stats und Saisons | ✅ fertig (2026-09-24), wartet auf OK |
 | M4 – Lobby, Menüs, Scoreboard, Kosmetik | ⏳ offen |
 | M5 – Partys und 2v2 | ⏳ offen |
 | M6 – Web-Profile und Match-Seiten | ⏳ offen |
@@ -247,6 +247,79 @@ Config und `de.yml` ergänzt, V3 angewendet, vorhandenes Kit/Arena unverändert,
 
 ---
 
+## M3 – Ranked, Stats und Saisons
+
+### Aufgaben
+
+- [x] core: `Glicko2` (Test gegen Glickmans Rechenbeispiel), `RatingCalculator` (Platzierungen, Peak, Inaktivität, Faktor), `BeltLadder`/`Belt` (Dan-Grade), `SoftReset`, `OpponentHistory`, `RankedQueue` + `SearchWindow`, `KitStats`
+- [x] Storage: V4 `seasons`, V5 `ratings` (Index für Bestenlisten), V6 `player_kit_stats`; Match-Ergebnis (Record + Ratings + Stats) in einer Transaktion, strikt nacheinander
+- [x] `ranked.yml` (Rating, Gürtel, Dan, Suchfenster, Sperre, Faktoren, Soft-Reset, Belohnungen, Bestenlisten-Cache)
+- [x] Ranked-Warteschlange `/ranked [kit]` mit Menü (eigener Stand), wachsendem Suchfenster und Wiederbegegnungs-Sperre
+- [x] Nach Ranked-Matches: Rating-Zeile, Platzierungsfortschritt, „Platziert“ und Aufstieg als Titel
+- [x] Saisons: erste automatisch, `/kumite season info|start|end` mit Bestätigung, Soft-Reset, Belohnungs-Befehle
+- [x] `/stats [spieler]` (Gesamt, pro Kit mit Rang, letzte 7 Matches → Inventar), `/leaderboard [kit]` (Top 21, eigener Platz, Saisons blättern)
+- [x] API-Events `MatchStart/End`, `QueueJoin/Leave`, `RatingChange` (aus M2 nachgeholt)
+- [x] PlaceholderAPI-Expansion (optional, `softdepend`)
+- [x] Bot-Szenario `tools/bot/m3-acceptance.mjs`
+
+### Abnahme
+
+| Kriterium | Ergebnis | Nachweis |
+|---|---|---|
+| Glicko-2 gegen das Rechenbeispiel aus Glickmans Paper getestet | ✅ | `Glicko2Test`: 1500/200/0,06 gegen 1400/30 (Sieg), 1550/100, 1700/300 (Niederlagen), τ = 0,5 → **1464,06 / 151,52 / 0,05999** wie im Paper |
+| Nach jedem Ranked-Match Rating-Änderung, neuer Gürtel und Platzierungsfortschritt sichtbar | ✅ | Bot-Test: „Placement 1/5 … 4/5“, nach dem 5. Spiel „Placed: Green Belt · 1736“ plus Titel, danach „Rating 1736 → 1741 (+5) · Green Belt (25% – same opponent again)“. Vorher und nachher passen zusammen, Summe stimmt. Aufgeben im Countdown kostet Rating. Der Titel bei Aufstieg innerhalb der Saison nutzt denselben Weg, kam im Test aber nicht vor (Abschlag bei gleichem Gegner) |
+| Saisonwechsel per Befehl mit korrektem Soft-Reset, alte Saisons abrufbar | ✅ | `/kumite season start Season 2` + Bestätigung: Datenbank danach 1500 + (1745,70 − 1500) × 0,5 = **1622,85** und 1377,15, Unsicherheit auf 250, wieder 5 Platzierungen; Saison 1 unverändert. Bestenliste der neuen Saison leer, die alte über „Vorherige Saison“ weiter abrufbar (Bot-Test). Belohnungen beim Saisonende: 3 Befehle korrekt ersetzt (Top 1 + Gurt) |
+| Bestenlisten auch mit 10.000 Spielern schnell (Index und Cache) | ✅ | `RankedRepositoryTest` mit 10.000 bewerteten Spielern: langsamste Abfrage (Top 100, Position, Anzahl) **SQLite 2 ms, MySQL 8.4 27 ms, MariaDB 11.4 27 ms**. Menüs und Platzhalter lesen nur aus dem Cache (Top 100 pro Kit und Saison, Neuladen nach 60 s bzw. nach Ranked-Ergebnis) |
+
+Zusätzlich: 190 Tests grün (0 übersprungen), Bot-Tests 29/29 + 2/2 (nach Neustart) auf 1.21.4, Upgrade von M2-Daten
+(v3 → v6) auf 1.21.4 und 26.2, Saison-Befehle und Reload auf 26.2 per Konsole. Alle fünf API-Events mit einem
+Test-Plugin im Log nachgewiesen. PlaceholderAPI 2.12.3: `%kumite_rating_sumo%`, `_wins_`, `_dan_`, `_top_sumo_1_name`,
+`_season` liefern die erwarteten Werte.
+
+### Messwerte
+
+| Messung | Wert |
+|---|---|
+| Bestenliste mit 10.000 Spielern, langsamste Abfrage | SQLite 2 ms · MySQL 27 ms · MariaDB 27 ms |
+| Ranked-Paarung | alle 0,5 s; Match-Start wie unranked (fertige Kopie) |
+| Plugin-Start (26.2, Upgrade v3 → v6 inkl. erster Saison) | 953 ms |
+| Plugin-JAR | 638 KB |
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| D47 | **Ein Glicko-2-Ratingzeitraum pro Ranked-Match**; Inaktivität: ein leerer Zeitraum pro Tag ohne Ranked in dem Kit; Unsicherheit zwischen 50 und 350 | Sofortiges Feedback nach jedem Match; wer lange weg war, bewegt sich danach schneller; niemand friert ein |
+| D48 | **5 Platzierungsspiele** (einstellbar); währenddessen zeigt Kumite den Fortschritt statt des Ratings; Gürtel, Bestenliste und Peak erst danach | Die ersten Spiele schwanken stark (Unsicherheit 350) – ein angezeigtes Rating wäre irreführend |
+| D49 | Abschlag bei **wiederholten Gegnern** (24 h: 100/75/50/25 %) wirkt nur auf die Rating-Änderung, nicht auf die Unsicherheit; **Wiederbegegnungs-Sperre** 2 min beim Matchmaking; der Verlauf wird beim Start aus der DB geladen | Boosting lohnt sich nicht, ohne Glicko-2 zu verfälschen; übersteht Neustarts |
+| D50 | Verlassen in Vorbereitung und Countdown = volle Niederlage (Rating); Abbruch durch Server-Stopp = keine Wertung; Zeitlimit = Remis (0,5) | Spec-Missbrauchsschutz; niemand verliert Rating durch einen Absturz |
+| D51 | **Saisons:** die erste wird automatisch angelegt; `start` beendet die laufende, kopiert alle Ratings mit Soft-Reset (50 % Abstand behalten, Unsicherheit ≥ 250, neue Platzierungen) **in einer Transaktion**; `end` pausiert Ranked; beides erst nach Bestätigung (30 s) | Ranked läuft sofort; ein Saisonwechsel ist schwer umkehrbar – deshalb Bestätigung und atomar |
+| D52 | **Belohnungen** als Konsolen-Befehle pro Kit: `belt: X` (mindestens dieser Gürtel) oder `top: N`; Platzhalter `{player} {uuid} {kit} {belt} {rank} {rating} {season}`; 20 Befehle pro Tick | Keine eigene Economy (Spec §9), passt zu jedem Belohnungs-Plugin, kein Lag bei vielen Spielern |
+| D53 | **Stats** (`player_kit_stats`) über alle Zeiten, ranked und unranked; zusätzlich Spalte `draws`; Kill = wer zuletzt getroffen hat (15 s), sonst der einzige Gegner | Siegquote braucht Remis; Sumo-Stöße zählen als Kill |
+| D54 | Ratings und Stats online Spieler im Speicher (Laden beim Join, **nach** ausstehenden Match-Ergebnissen); Match-Ergebnisse strikt nacheinander geschrieben | Kein DB-Zugriff im Spiel, kein verlorenes Update – auch mit MySQL-Pool |
+| D55 | **Bestenlisten:** Top 100 pro Kit und Saison im Speicher, Neuladen nach 60 s oder Ranked-Ergebnis; Positionen außerhalb per indiziertem `COUNT`; Menü zeigt Top 21 mit Köpfen (Online-Spieler mit Skin, sonst ohne Profil-Abfrage) | Schnell auch bei vielen Spielern, keine blockierenden Mojang-Anfragen |
+| D56 | API-Events in `kumite-api` (Paper-API nur `compileOnly`), synchron auf dem Main-Thread; `QueueJoinEvent` abbrechbar | Spec §4.1; andere Plugins können Warteschlangen sperren |
+| D57 | **PlaceholderAPI** optional (`softdepend`, `compileOnly`); Werte nur aus Caches, threadsicher; die Expansion-Klasse wird nur geladen, wenn PlaceholderAPI läuft | Keine Pflicht-Abhängigkeit (Spec 1.5); Scoreboard-Plugins fragen teils asynchron |
+| D58 | Zusätzlicher Befehl **`/ranked [kit]`** | Wie `/queue` in M2: Hotbar-Items kommen mit M4 |
+| D59 | `formatted()`-Platzhalter werden separat geparst und als Komponente eingefügt | Ein nicht geschlossener Farb-Tag in Kit-Namen färbte vorher den Rest der Zeile |
+
+### Abweichungen Spec ↔ echte API
+
+- `ratings` hat zusätzlich `last_played` (für die Inaktivität), `player_kit_stats` zusätzlich `draws` (D53).
+- Das Maven-Artefakt `me.clip:placeholderapi:2.12.3` ist nur zum Kompilieren gedacht (ohne bStats) – auf Testservern das Release-JAR von GitHub verwenden.
+- `/ranked`, `/kumite season confirm` sind zusätzliche Befehle (D51, D58).
+- Während der Abnahme lief auf Port 25565 ein fremder Paper-1.21.11-Server (Java 25) – die Testserver liefen deshalb auf 25590/25591, der fremde Prozess blieb unangetastet.
+
+### Offene Punkte
+
+- **Matchmaking beachtet die Unsicherheit (RD) noch nicht:** Nach einem Platzierungsspiel liegen zwei neue Spieler ~320 Punkte auseinander; mit ±75, +25/5 s und max. 500 warten sie bis ~50 s. Vorschlag: Suchfenster um die Unsicherheit erweitern (für den Bot-Test wurde `search-range: 1000` gesetzt).
+- Deutsche Gürtelnamen: `ranked.yml` enthält englische Namen; deutsche Server benennen sie um (Weiß, Gelb, …) – `de.yml` zeigt „<Name>-Gurt“.
+- Belohnungen für Spieler, die nie online kommen, hängen vom Befehl ab (Name statt UUID) – `{uuid}` steht zur Verfügung.
+- Aufstiegs-Titel innerhalb einer Saison (ohne Platzierung) im Spiel nicht ausgelöst (gleicher Codeweg wie „Platziert“).
+- Performance-Ziel „100 parallele Matches“ weiter offen (Lasttest).
+
+---
+
 ## Ideen für später
 
 - HikariCP-Logausgaben leiser stellen (Logger-Level per Log4j-API beim Start).
@@ -263,3 +336,5 @@ Config und `de.yml` ergänzt, V3 angewendet, vorhandenes Kit/Arena unverändert,
 - Bot-Tests auf der neuesten Version über ViaVersion/ViaBackwards (nur lokal), bis Mineflayer 26.x kann.
 - Lasttest „100 parallele Matches“ mit Bot-Schwarm und spark-Profil.
 - Zuschauer-Menü (laufende Matches zum Anklicken) und Zuschauer-Hotbar (M4).
+- Suchfenster abhängig von der Rating-Unsicherheit; Warteschlangen-Schätzung („~20 s“) im Menü.
+- Web-Profil zeigt Rating-Verlauf pro Saison (Daten sind da: `match_players.rating_before/after`).

@@ -16,7 +16,7 @@ Bericht (Vorlage in `SPEC.md` §10) → auf OK warten.
 | Testserver (niedrigste Version, 1.21.4, Java 21) | `./gradlew runServer` |
 | Testserver (neueste stabile Version, 26.2, Java 25) | `./gradlew runServerLatest` |
 | Nur der Kompatibilitäts-Check gegen die neueste Paper-API | `./gradlew :kumite-paper:compileAgainstLatestPaperApi` |
-| Bot-Abnahme im Spiel (lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && npm install && npm run m1` bzw. `npm run m2` |
+| Bot-Abnahme im Spiel (lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && npm install && npm run m1` bzw. `m2`, `m3` |
 | Abhängigkeits-Updates prüfen | Versionen stehen zentral in `gradle/libs.versions.toml` |
 
 - Das **einzige Plugin-JAR** liegt nach dem Build unter `kumite-paper/build/libs/Kumite-<version>.jar`.
@@ -61,8 +61,10 @@ kumite-paper/       Paper-Plugin
     kit/       Kits (inkl. Standard-Kits), Layouts, Editor, Menüs, Befehle
     lobby/     Lobby-Position (lobby.yml), Lobby-Zustand, /kumite setlobby
     match/     Match-Ablauf (MatchService), Regeln/Stats (MatchListener), Zusammenfassung, Inventar-Ansicht, Spielerbefehle
-    queue/     Unranked-Warteschlange + Menü
+    queue/     Warteschlangen (unranked + ranked) + Menü
+    ranked/    Ratings (Cache), Saisons, Bestenlisten, Anzeige von Gurt/Dan, /stats, /leaderboard, /kumite season
     duel/      Duell-Anfragen + Kit-Auswahl
+    hook/      Optionale Integrationen (PlaceholderAPI-Expansion; Klasse nur laden, wenn das Plugin da ist)
     menu/      Menü-Framework (Menu, MenuListener, Items)
     player/    Spielerzustand (Aktivitäten, Snapshots), Legacy-Kampf, Join/Quit
     storage/   JDBC ohne Bukkit-Imports: Database, Migrationen, Repositories
@@ -76,7 +78,7 @@ tools/bot/          Mineflayer-Abnahmeszenarien (Node, nur lokal)
 .github/workflows/  CI (Build bei jedem Push)
 ```
 
-Daten im Plugin-Ordner: `config.yml`, `knockback.yml`, `messages/`, `kits/<id>.yml` + `.items`,
+Daten im Plugin-Ordner: `config.yml`, `knockback.yml`, `ranked.yml`, `messages/`, `kits/<id>.yml` + `.items`,
 `arenas/<id>.yml` + `.blocks`, `lobby.yml`, `kumite.db`. Fehlt `kits/` bzw. `arenas/` beim Start, werden die
 Standard-Kits (`DefaultKits`) bzw. -Arenen (`DefaultArenas`) installiert; `/kumite kit|arena defaults` ergänzt fehlende. Die Welt `kumite_arenas` gehört Kumite und wird bei jedem Start neu erzeugt.
 
@@ -118,6 +120,12 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
   `enter/transfer/exit` ohne Snapshot und enden immer über `LobbyService.send` in der Lobby.
 - **Matches:** jeder Weg endet in `MatchService#cleanup` (Lobby, Arena-Freigabe). Neue Abbruchgründe über
   `MatchCore` (`leave`, `timeout`, `abort`) führen, nie Spieler direkt teleportieren.
+- **Match-Ergebnisse** (Record, Ratings, Stats) nur über `MatchRepository#save(MatchResult)`: eine Transaktion, und
+  alle Ergebnisse strikt nacheinander. Ratings/Stats von Online-Spielern liegen im `RatingService`-Cache (Laden beim
+  Join nach `MatchRepository#flushed`), Bestenlisten im `LeaderboardService` – Menüs und Platzhalter lesen nie direkt
+  aus der DB.
+- **Platzhalter/Admin-MiniMessage:** `MessageService.formatted` fügt den Wert als eigene Komponente ein (keine
+  auslaufenden Farben). Für bereits gerenderte Teile `MessageService.component` nutzen.
 
 ## Stolperfallen
 
@@ -156,3 +164,7 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
 - Legacy-Kampf ist ein **transienter** Attribut-Modifier (`LegacyCombat`), nie den Basiswert ändern – der würde
   mit dem Spieler gespeichert. `AttributeInstance#getDefaultValue` ist ab 26.1 veraltet.
 - Lokale Bot-Server brauchen `difficulty peaceful`, sonst töten Mobs wartende Bots in der Lobby.
+- Ist Port 25565 belegt (z. B. ein eigener Server des Nutzers), den Testserver auf einen anderen Port legen und den
+  Bots `KUMITE_PORT` mitgeben – fremde Prozesse nie beenden.
+- PlaceholderAPI ruft Platzhalter teils von fremden Threads ab: Caches dafür sind `ConcurrentHashMap`s bzw. Schnappschüsse
+  (`QueueService#counts`).
