@@ -6,6 +6,7 @@ import gg.kumite.core.log.DebugCategory;
 import gg.kumite.core.log.KumiteLogger;
 import gg.kumite.paper.scheduler.PaperScheduler;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -24,6 +25,7 @@ import org.bukkit.inventory.ItemStack;
  */
 public final class KitService {
 
+    private final Path folder;
     private final KitStore store;
     private final Executor io;
     private final PaperScheduler scheduler;
@@ -32,7 +34,8 @@ public final class KitService {
     private Map<String, KnockbackProfile> knockback = Map.of("default", KnockbackProfile.VANILLA);
 
     public KitService(Path dataFolder, Executor io, PaperScheduler scheduler, KumiteLogger log) {
-        this.store = new KitStore(dataFolder.resolve("kits"));
+        this.folder = dataFolder.resolve("kits");
+        this.store = new KitStore(folder);
         this.io = io;
         this.scheduler = scheduler;
         this.log = log;
@@ -47,9 +50,46 @@ public final class KitService {
         return CompletableFuture.supplyAsync(this::read, io).thenApplyAsync(this::apply, scheduler.syncExecutor());
     }
 
-    /** Reads all kit files on the calling thread. Only for startup, before the server ticks. */
+    /**
+     * Reads all kit files on the calling thread. On the very first start (no kits folder yet) the premade kits are
+     * installed, so a new server is playable right away. Only for startup, before the server ticks.
+     */
     public List<String> loadBlocking() {
-        return apply(read());
+        boolean firstStart = Files.notExists(folder);
+        List<String> warnings = apply(read());
+        if (firstStart) {
+            List<String> installed = new ArrayList<>();
+            for (LoadedKit kit : DefaultKits.all()) {
+                try {
+                    store.save(kit);
+                    kits.put(kit.id(), kit);
+                    installed.add(kit.id());
+                } catch (IOException e) {
+                    warnings.add("Could not install premade kit " + kit.id() + ": " + e.getMessage());
+                }
+            }
+            log.info("First start: installed " + installed.size() + " premade kit(s): " + String.join(", ", installed));
+        }
+        return warnings;
+    }
+
+    /**
+     * Installs every premade kit whose id is not taken. Existing kits are never touched.
+     *
+     * @return the ids of the installed kits, completed on the main thread once the files are written
+     */
+    public CompletableFuture<List<String>> installDefaults() {
+        List<String> installed = new ArrayList<>();
+        List<CompletableFuture<Void>> writes = new ArrayList<>();
+        for (LoadedKit kit : DefaultKits.all()) {
+            if (!kits.containsKey(kit.id())) {
+                kits.put(kit.id(), kit);
+                installed.add(kit.id());
+                writes.add(write(() -> store.save(kit), "install kit " + kit.id()));
+            }
+        }
+        return CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new))
+                .thenApplyAsync(ignored -> installed, scheduler.syncExecutor());
     }
 
     private LoadResult read() {
@@ -90,6 +130,12 @@ public final class KitService {
 
     public Set<String> knockbackProfiles() {
         return knockback.keySet();
+    }
+
+    /** A knockback profile by id; unknown ids get the default profile. */
+    public KnockbackProfile knockback(String id) {
+        KnockbackProfile profile = knockback.get(id);
+        return profile != null ? profile : knockback.getOrDefault("default", KnockbackProfile.VANILLA);
     }
 
     public Optional<LoadedKit> kit(String id) {

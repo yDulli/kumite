@@ -13,6 +13,7 @@ import gg.kumite.paper.scheduler.PaperScheduler;
 import java.io.IOException;
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -68,6 +69,7 @@ public final class ArenaService {
 
     private final Plugin plugin;
     private final ArenaSettings settings;
+    private final Path folder;
     private final ArenaStore store;
     private final Executor io;
     private final PaperScheduler scheduler;
@@ -84,7 +86,8 @@ public final class ArenaService {
                         KumiteLogger log) {
         this.plugin = plugin;
         this.settings = settings;
-        this.store = new ArenaStore(dataFolder.resolve("arenas"));
+        this.folder = dataFolder.resolve("arenas");
+        this.store = new ArenaStore(folder);
         this.io = io;
         this.scheduler = scheduler;
         this.log = log;
@@ -120,12 +123,39 @@ public final class ArenaService {
                         budget.lastTickNanos() / 1e6, budget.lastTickSlowestJob(), gc));
             }
         }, 1, 1);
+        boolean firstStart = Files.notExists(folder);
         List<String> warnings = new ArrayList<>();
         for (ArenaStore.RawArena raw : store.loadAll(warnings)) {
             register(raw.definition(), raw.template(), warnings);
         }
+        if (firstStart) {
+            List<String> installed = new ArrayList<>();
+            for (DefaultArenas.Generated arena : DefaultArenas.all()) {
+                store.save(arena.definition(), arena.template());
+                register(arena.definition(), arena.template(), warnings);
+                installed.add(arena.definition().id());
+            }
+            log.info("First start: installed " + installed.size() + " premade arena(s): " + String.join(", ", installed));
+        }
         log.debug(DebugCategory.ARENAS, () -> "Loaded " + arenas.size() + " arena(s): " + String.join(", ", arenas.keySet()));
         return warnings;
+    }
+
+    /**
+     * Installs every premade arena whose id is not taken. Existing arenas are never touched.
+     *
+     * @return the ids of the installed arenas
+     */
+    public CompletableFuture<List<String>> installDefaults() {
+        List<String> installed = new ArrayList<>();
+        List<CompletableFuture<Long>> saves = new ArrayList<>();
+        for (DefaultArenas.Generated arena : DefaultArenas.all()) {
+            if (!arenas.containsKey(arena.definition().id())) {
+                installed.add(arena.definition().id());
+                saves.add(save(arena.definition(), arena.template()));
+            }
+        }
+        return CompletableFuture.allOf(saves.toArray(CompletableFuture[]::new)).thenApply(ignored -> installed);
     }
 
     /**
@@ -432,6 +462,23 @@ public final class ArenaService {
             log.debug(DebugCategory.ARENAS, () -> "Reset slot #" + slot.index() + " in " + millis + " ms ("
                     + (rebuild ? "rebuilt" : journaled + " journaled block(s)") + ", " + differences + " repaired)");
             return new ResetReport(changed, rebuild, differences, millis);
+        });
+    }
+
+    /**
+     * Restores an instance that is still in use, e.g. between the rounds of a best-of match. The instance keeps
+     * recording, so the final reset after the match still covers every change.
+     */
+    public CompletableFuture<Void> restore(ArenaInstance instance) {
+        removeEntities(instance);
+        boolean rebuild = instance.journal().overflowed();
+        TickBudget.Job job = rebuild
+                ? new ArenaJobs.Paste(world, instance.arena(), origin(instance), false, CompletableFuture.completedFuture(null))
+                : new ArenaJobs.Restore(instance);
+        return budget.submit("round reset #" + instance.slot(), job).thenRun(() -> {
+            if (rebuild) {
+                instance.journal().clear();
+            }
         });
     }
 
