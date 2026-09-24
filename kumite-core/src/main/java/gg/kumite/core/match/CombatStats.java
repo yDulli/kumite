@@ -76,6 +76,11 @@ public final class CombatStats {
         damageDealt += damage;
     }
 
+    /** This player hurt an opponent by other means (splash potions, …); no hit, no combo. */
+    public void otherDamage(double damage) {
+        damageDealt += damage;
+    }
+
     /** This player took damage; a hit by an opponent ends the current combo. */
     public void damaged(double damage, boolean byOpponent) {
         damageTaken += damage;

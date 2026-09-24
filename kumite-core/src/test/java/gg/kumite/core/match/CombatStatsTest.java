@@ -51,6 +51,18 @@ class CombatStatsTest {
     }
 
     @Test
+    void otherDamageCountsWithoutHitOrCombo() {
+        CombatStats stats = new CombatStats();
+        stats.meleeHit(2, false);
+        stats.otherDamage(6);
+
+        CombatStats.Summary summary = stats.summary();
+        assertThat(summary.hits()).isEqualTo(1);
+        assertThat(stats.combo()).isEqualTo(1);
+        assertThat(summary.damageDealt()).isEqualTo(8);
+    }
+
+    @Test
     void ulidsAreUniqueSortableAndValid() {
         Random random = new Random(5);
         Set<String> ids = new HashSet<>();
