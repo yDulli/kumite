@@ -37,6 +37,8 @@ final class KitYaml {
                 arena-tags: [%5$s]
                 # death | fall (Sumo: falling out of the arena loses the round)
                 win-condition: %6$s
+                # Best of how many rounds (1, 3, 5, …).
+                rounds: %15$d
                 rules:
                   # Players may place and break blocks.
                   build: %7$s
@@ -68,7 +70,8 @@ final class KitYaml {
                 rules.legacyCombat(),
                 Durations.format(rules.pearlCooldown()),
                 Durations.format(rules.maxDuration()),
-                rules.knockback());
+                rules.knockback(),
+                kit.rounds());
     }
 
     /**
@@ -111,11 +114,16 @@ final class KitYaml {
                 duration(yaml, "rules.pearl-cooldown", d.pearlCooldown(), false, file, warnings),
                 duration(yaml, "rules.max-duration", d.maxDuration(), true, file, warnings),
                 yaml.getString("rules.knockback", d.knockback()).toLowerCase(Locale.ROOT));
+        int rounds = yaml.getInt("rounds", 1);
+        if (rounds < 1 || rounds > Kit.MAX_ROUNDS || rounds % 2 == 0) {
+            warnings.add(file + ": rounds '" + rounds + "' must be odd, from 1 to " + Kit.MAX_ROUNDS + ", using 1");
+            rounds = 1;
+        }
         return new Kit(id,
                 yaml.getString("display-name", defaults.displayName()),
                 yaml.getString("icon", defaults.icon()).toLowerCase(Locale.ROOT),
                 yaml.getBoolean("ranked", false),
-                tags, win, rules);
+                tags, win, rounds, rules);
     }
 
     private static Duration duration(ConfigurationSection yaml, String path, Duration fallback, boolean positive,

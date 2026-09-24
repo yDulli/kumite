@@ -72,6 +72,7 @@ final class KitRulesMenu extends Menu {
             case KNOCKBACK -> next(kits.knockbackProfiles().stream().sorted().toList(), rule.format(kit));
             case WIN_CONDITION -> next(Arrays.stream(WinCondition.values()).map(WinCondition::id).toList(),
                     rule.format(kit));
+            case ROUNDS -> next(List.of("1", "3", "5"), rule.format(kit));
             case TAGS -> null;
         };
         if (value == null) {
@@ -92,7 +93,7 @@ final class KitRulesMenu extends Menu {
         return switch (rule.type()) {
             case BOOLEAN -> Message.KIT_RULES_HINT_TOGGLE;
             case DURATION -> Message.KIT_RULES_HINT_DURATION;
-            case KNOCKBACK, WIN_CONDITION -> Message.KIT_RULES_HINT_CYCLE;
+            case KNOCKBACK, WIN_CONDITION, ROUNDS -> Message.KIT_RULES_HINT_CYCLE;
             case TAGS -> Message.KIT_RULES_HINT_COMMAND;
         };
     }
@@ -103,6 +104,7 @@ final class KitRulesMenu extends Menu {
             case DURATION -> Material.CLOCK;
             case KNOCKBACK -> Material.SLIME_BALL;
             case WIN_CONDITION -> Material.TARGET;
+            case ROUNDS -> Material.REPEATER;
             case TAGS -> Material.NAME_TAG;
         };
     }
