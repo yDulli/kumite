@@ -112,9 +112,13 @@ public final class MessageService {
         return Placeholder.unparsed(name, String.valueOf(value));
     }
 
-    /** Placeholder for trusted MiniMessage written by admins (e.g. kit display names). */
+    /**
+     * Placeholder for trusted MiniMessage written by admins (e.g. kit display names). The value is parsed on its own
+     * (with the theme tags) and inserted as a finished component, so an unclosed color in it can't leak into the rest
+     * of the message.
+     */
     public static TagResolver formatted(String name, String miniMessage) {
-        return Placeholder.parsed(name, miniMessage);
+        return TagResolver.resolver(name, (arguments, context) -> Tag.selfClosingInserting(context.deserialize(miniMessage)));
     }
 
     /** Placeholder for a rendered component. */
