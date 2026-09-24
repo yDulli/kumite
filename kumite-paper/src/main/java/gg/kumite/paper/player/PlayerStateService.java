@@ -8,15 +8,22 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 /**
- * Tracks what each player is doing in Kumite and restores their previous state when the activity ends – also
- * when they quit or the server stops. One activity at a time per player.
+ * Tracks what each player is doing in Kumite. One activity at a time per player.
+ *
+ * <p>Two kinds of activities exist. Detours from the lobby (kit editor, arena test) capture the player's state with
+ * {@link #begin} and restore it with {@link #end} – also when they quit or the server stops. Gameplay activities
+ * (queue, match, spectating) start with {@link #enter} and capture nothing: they always end in the lobby, which is
+ * the player's normal state on a practice server.
  */
 public final class PlayerStateService {
 
-    /** Kumite activities that take over a player's inventory and position. */
+    /** Kumite activities. */
     public enum Activity {
         KIT_EDITOR,
-        ARENA_TEST
+        ARENA_TEST,
+        QUEUE,
+        MATCH,
+        SPECTATE
     }
 
     /** Called when an activity is ended by a quit or shutdown instead of by the activity itself. */
@@ -25,6 +32,7 @@ public final class PlayerStateService {
         void interrupted(Player player, Activity activity);
     }
 
+    /** {@code snapshot} is {@code null} for gameplay activities. */
     private record Session(Activity activity, PlayerSnapshot snapshot) {
     }
 
@@ -40,12 +48,17 @@ public final class PlayerStateService {
         return Optional.ofNullable(sessions.get(player.getUniqueId())).map(Session::activity);
     }
 
+    public boolean is(Player player, Activity activity) {
+        Session session = sessions.get(player.getUniqueId());
+        return session != null && session.activity() == activity;
+    }
+
     public boolean isBusy(Player player) {
         return sessions.containsKey(player.getUniqueId());
     }
 
     /**
-     * Starts an activity and captures the player's state.
+     * Starts a detour activity and captures the player's state.
      *
      * @return {@code false} if the player is already in another activity
      */
@@ -57,42 +70,86 @@ public final class PlayerStateService {
         return true;
     }
 
-    /** Ends the activity and restores the captured state. */
+    /** Ends a detour activity and restores the captured state. */
     public void end(Player player, Activity activity) {
         Session session = sessions.get(player.getUniqueId());
         if (session != null && session.activity() == activity) {
             sessions.remove(player.getUniqueId());
-            session.snapshot().restore(player, true);
+            if (session.snapshot() != null) {
+                session.snapshot().restore(player, true);
+            }
         }
     }
 
-    /** The player quits: end their activity without teleporting (they are leaving anyway). */
+    /**
+     * Starts a gameplay activity without capturing anything.
+     *
+     * @return {@code false} if the player is already in another activity
+     */
+    public boolean enter(Player player, Activity activity) {
+        if (isBusy(player)) {
+            return false;
+        }
+        sessions.put(player.getUniqueId(), new Session(activity, null));
+        return true;
+    }
+
+    /**
+     * Switches a player from one gameplay activity to another (e.g. queue → match).
+     *
+     * @return {@code false} if the player is not in {@code from}
+     */
+    public boolean transfer(Player player, Activity from, Activity to) {
+        Session session = sessions.get(player.getUniqueId());
+        if (session == null || session.activity() != from) {
+            return false;
+        }
+        sessions.put(player.getUniqueId(), new Session(to, session.snapshot()));
+        return true;
+    }
+
+    /** Ends a gameplay activity. The caller moves the player on (usually to the lobby). */
+    public void exit(UUID player, Activity activity) {
+        Session session = sessions.get(player);
+        if (session != null && session.activity() == activity) {
+            sessions.remove(player);
+        }
+    }
+
+    /** The player quits: end their activity. Detours are restored without teleporting back first. */
     public void handleQuit(Player player) {
-        Session session = sessions.remove(player.getUniqueId());
+        Session session = sessions.get(player.getUniqueId());
         if (session != null) {
-            notifyInterrupted(player, session.activity());
-            session.snapshot().restore(player, false);
-            player.teleport(session.snapshot().location());
+            interrupt(player, session);
         }
     }
 
     /** Server stop: end every activity. */
     public void endAll() {
-        for (Map.Entry<UUID, Session> entry : Map.copyOf(sessions).entrySet()) {
-            Player player = Bukkit.getPlayer(entry.getKey());
-            sessions.remove(entry.getKey());
-            if (player != null) {
-                notifyInterrupted(player, entry.getValue().activity());
-                entry.getValue().snapshot().restore(player, false);
-                player.teleport(entry.getValue().snapshot().location());
+        for (UUID id : Map.copyOf(sessions).keySet()) {
+            Session session = sessions.get(id);
+            Player player = Bukkit.getPlayer(id);
+            if (session == null) {
+                continue;
             }
+            if (player == null) {
+                sessions.remove(id);
+                continue;
+            }
+            interrupt(player, session);
         }
     }
 
-    private void notifyInterrupted(Player player, Activity activity) {
-        InterruptHandler handler = interruptHandlers.get(activity);
+    private void interrupt(Player player, Session session) {
+        // Removed first, so handlers calling end/exit themselves don't restore twice.
+        sessions.remove(player.getUniqueId());
+        InterruptHandler handler = interruptHandlers.get(session.activity());
         if (handler != null) {
-            handler.interrupted(player, activity);
+            handler.interrupted(player, session.activity());
+        }
+        if (session.snapshot() != null) {
+            session.snapshot().restore(player, false);
+            player.teleport(session.snapshot().location());
         }
     }
 }

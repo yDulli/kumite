@@ -86,6 +86,31 @@ arenas:
   # Fire spreads and burns blocks inside arenas.
   fire-spread: false
 
+# The lobby ("Dojo"): where players wait between matches. Set its position in game with /kumite setlobby
+# (until then the spawn of the main world is used). Kumite resets players there: empty inventory, full health.
+lobby:
+  # Game mode in the lobby: adventure, survival, creative or spectator.
+  game-mode: adventure
+  # Send players to the lobby with a fresh state when they join the server.
+  teleport-on-join: true
+
+# Matches, queues and duels.
+matches:
+  # Seconds counted down before each round ("3 · 2 · 1 · Hajime!"). 0 starts right away.
+  countdown: 3
+  # Pause between two rounds of best-of kits (the arena is restored meanwhile).
+  round-delay: 3s
+  # Time after "Yame!" before everyone returns to the lobby.
+  end-delay: 3s
+  # Players with a higher ping (milliseconds) can't join a queue. 0 = no limit.
+  # Players with the permission kumite.bypass.pinglimit are never limited.
+  ping-limit: 0
+  # How long a duel request can be accepted.
+  duel-timeout: 60s
+  # Link to the match page in the match summary. {id} is replaced by the match id, e.g.
+  # "https://practice.example.com/match/{id}". Leave empty to hide the link.
+  link: ""
+
 # Extra console output for troubleshooting. Toggle at runtime with /kumite debug [category].
 debug:
   # Enable debug output on startup.

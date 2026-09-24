@@ -29,6 +29,8 @@ general:
   busy:
     actionbar: "<error>Finish what you are doing first.</error>"
     sound: "block.note_block.bass:0.6:0.8"
+  # A command names a player who is not online. Placeholders: <player>
+  player-not-found: "<prefix><error>Nobody called</error> <accent><player></accent> <error>is online.</error>"
 
 admin:
   # /kumite without arguments.
@@ -40,6 +42,8 @@ admin:
     <accent>/kumite kit</accent> <muted>create · edit · save · rule · icon · preview · list · delete</muted>
     <accent>/kumite arena</accent> <muted>create · pos1 · pos2 · spawn · bounds · buildlimit · tag · save</muted>
     <accent>/kumite arena</accent> <muted>list · info · pool · try · verify · delete</muted>
+    <accent>/kumite kit defaults</accent> <muted>·</muted> <accent>/kumite arena defaults</accent> <muted>– add missing premade kits / arenas</muted>
+    <accent>/kumite setlobby</accent> <muted>– the lobby is where you stand</muted>
   # /kumite version. Placeholders: <version> <commit> <server> <java> <storage> <language>
   version: |-
     <primary><bold>KUMITE</bold></primary> <text><version></text> <muted>(<commit>)</muted>
@@ -79,6 +83,10 @@ admin:
       sound: "block.note_block.hat:0.6:0.9"
     # Placeholders: <category> <categories>
     unknown-category: "<prefix><error>Unknown category</error> <accent><category></accent><muted>. Available: <categories></muted>"
+  # /kumite setlobby. Placeholders: <world> <x> <y> <z>
+  lobby-set:
+    chat: "<prefix><success>Lobby set</success> <muted>(<world> <x>, <y>, <z>)</muted><text>. Players return here after every match.</text>"
+    sound: "block.note_block.pling:0.7:1.6"
 
   kit:
     # Placeholders: <kit>
@@ -125,6 +133,12 @@ admin:
     list-entry: " <muted>•</muted> <name> <muted>(<kit>) · <ranked> · arenas: <tags> · <items> items</muted>"
     # No kits exist.
     list-empty: "<prefix><muted>No kits yet. Create one with</muted> <accent>/kumite kit create [name]</accent><muted>.</muted>"
+    # /kumite kit defaults. Placeholders: <count> <kits>
+    defaults-installed:
+      chat: "<prefix><success>Installed <count> premade kit(s):</success> <accent><kits></accent>"
+      sound: "entity.player.levelup:0.5:1.4"
+    # /kumite kit defaults when every premade kit exists already.
+    defaults-none: "<prefix><muted>All premade kits exist already – nothing was changed.</muted>"
     rules:
       # Menu title. Placeholders: <kit>
       title: "<primary>Rules</primary> <muted>·</muted> <kit>"
@@ -214,6 +228,12 @@ admin:
     list-entry: " <muted>•</muted> <name> <muted>(<arena>) · <size> · tags: <tags> · ready <ready> · in use <used></muted>"
     # No arenas exist.
     list-empty: "<prefix><muted>No arenas yet. Create one with</muted> <accent>/kumite arena create [name]</accent><muted>.</muted>"
+    # /kumite arena defaults. Placeholders: <count> <arenas>
+    defaults-installed:
+      chat: "<prefix><success>Installed <count> premade arena(s):</success> <accent><arenas></accent> <muted>– copies are being prepared.</muted>"
+      sound: "entity.player.levelup:0.5:1.4"
+    # /kumite arena defaults when every premade arena exists already.
+    defaults-none: "<prefix><muted>All premade arenas exist already – nothing was changed.</muted>"
     # Placeholders: <arena> <name> <size> <blocks> <tags> <spawns> <buildlimit> <source> <hash> <ready> <used>
     info: |-
       <prefix><name> <muted>(<arena>)</muted>
@@ -331,3 +351,193 @@ arena:
   # A player tries to build outside the arena or above its build limit.
   build-denied:
     actionbar: "<error>You can't build here.</error>"
+
+queue:
+  menu:
+    # Menu title of /queue.
+    title: "<primary>Queue</primary> <muted>· unranked 1v1</muted>"
+    # Kit icon (name + lore). Placeholders: <kit> <queued> <fighting>
+    kit: |-
+      <kit>
+      <muted>Waiting:</muted> <text><queued></text>
+      <muted>Fighting:</muted> <text><fighting></text>
+
+      <accent>Click</accent> <muted>to join</muted>
+    # Kit icon of the queue the player is in. Placeholders: <kit> <queued> <fighting>
+    kit-queued: |-
+      <kit>
+      <muted>Waiting:</muted> <text><queued></text>
+      <muted>Fighting:</muted> <text><fighting></text>
+
+      <success>You are searching</success>
+      <accent>Click</accent> <muted>to leave</muted>
+  # /queue while no kit exists.
+  no-kits: "<prefix><muted>There are no kits yet.</muted>"
+  # Placeholders: <kit>
+  joined:
+    actionbar: "<text>Searching</text> <kit><text>…</text>"
+    sound: "block.note_block.hat:0.6:1.4"
+  # Shown every second while searching. Placeholders: <kit> <time>
+  searching:
+    actionbar: "<text>Searching</text> <kit> <muted>· <time> · /leave to stop</muted>"
+  # Placeholders: <kit>
+  left:
+    actionbar: "<muted>Left the queue for</muted> <kit>"
+    sound: "block.note_block.hat:0.6:0.9"
+  # Placeholders: <ping> <limit>
+  ping-too-high: "<prefix><error>Your ping is too high to queue</error> <muted>(<ping> ms, limit <limit> ms).</muted>"
+
+match:
+  # No arena has one of the kit's arena tags. Placeholders: <kit>
+  no-arena: "<prefix><error>There is no arena for</error> <kit> <error>yet.</error> <muted>Admins: /kumite arena create or /kumite arena defaults.</muted>"
+  # Placeholders: <opponent> <kit>
+  found:
+    actionbar: "<success>Opponent found:</success> <accent><opponent></accent> <muted>·</muted> <kit>"
+    sound: "entity.experience_orb.pickup:0.7:1.2"
+  # No ready arena copy: one is being built (takes a moment). Placeholders: <kit>
+  preparing:
+    actionbar: "<muted>Preparing the arena…</muted>"
+  # The arena could not be prepared (e.g. every instance slot is in use).
+  arena-unavailable: "<prefix><error>No arena could be prepared – the match was cancelled.</error> <muted>Please try again.</muted>"
+  # Every second of the countdown. Placeholders: <seconds> <round>
+  countdown:
+    title: "<primary><bold><seconds></bold></primary>"
+    subtitle: "<muted>Round <round></muted>"
+    sound: "block.note_block.hat:0.8:1.2"
+  # The fight starts. Placeholders: <round>
+  start:
+    title: "<primary><bold>Hajime!</bold></primary>"
+    sound: "entity.ender_dragon.flap:0.6:1.2"
+  # A round of a best-of kit is decided. Placeholders: <winner> <round> <score>
+  round-won:
+    title: "<accent><winner></accent>"
+    subtitle: "<muted>wins round <round> ·</muted> <text><score></text>"
+    sound: "block.note_block.pling:0.7:1.2"
+  # Placeholders: <player>
+  opponent-left:
+    actionbar: "<accent><player></accent> <muted>left the match</muted>"
+  # The player used /leave during a match.
+  left: "<prefix><muted>You left the match – it counts as a loss.</muted>"
+  # Shown to each fighter when the match ends.
+  end:
+    victory:
+      title: "<primary><bold>Yame!</bold></primary>"
+      subtitle: "<success>Victory</success>"
+      sound: "ui.toast.challenge_complete:0.6:1"
+    defeat:
+      title: "<primary><bold>Yame!</bold></primary>"
+      subtitle: "<error>Defeat</error>"
+      sound: "block.note_block.bass:0.7:0.7"
+    draw:
+      title: "<primary><bold>Yame!</bold></primary>"
+      subtitle: "<text>Draw</text> <muted>– time is up</muted>"
+      sound: "block.note_block.pling:0.7:1"
+    aborted:
+      title: "<primary><bold>Yame!</bold></primary>"
+      subtitle: "<muted>Match cancelled</muted>"
+      sound: "block.note_block.bass:0.7:0.8"
+    # Shown to spectators. Placeholders: <winner>
+    spectator:
+      title: "<primary><bold>Yame!</bold></primary>"
+      subtitle: "<accent><winner></accent> <muted>wins</muted>"
+      sound: "block.note_block.pling:0.7:1.2"
+  # The result at the top of the summary.
+  result:
+    victory: "<success><bold>Victory</bold></success>"
+    defeat: "<error><bold>Defeat</bold></error>"
+    draw: "<text><bold>Draw</bold></text>"
+    aborted: "<muted><bold>Cancelled</bold></muted>"
+    # Seen by spectators. Placeholders: <winner>
+    winner: "<accent><bold><winner></bold></accent> <text>wins</text>"
+    # Added after the result when someone left.
+    forfeit: " <muted>(forfeit)</muted>"
+    # Added after the result when the time ran out.
+    timeout: " <muted>(time is up)</muted>"
+  # The summary after every match – sent as one message.
+  summary:
+    # Placeholders: <result> <kit> <arena> <duration> <score>
+    header: |-
+      <muted><strikethrough>                                                  </strikethrough></muted>
+      <result> <muted>·</muted> <kit> <muted>· <arena> · <duration> · <score></muted>
+    # One block per player. Health and damage in hearts.
+    # Placeholders: <name> <health> <hits> <combo> <crits> <dealt> <taken> <inventory> (button: <inventory>…</inventory>)
+    player: |-
+      <text><bold><name></bold></text> <muted>❤</muted> <text><health></text> <inventory><accent>[Inventory]</accent></inventory>
+       <muted>Hits</muted> <text><hits></text> <muted>· Combo</muted> <text><combo></text> <muted>· Crits</muted> <text><crits></text> <muted>· Damage</muted> <text><dealt>❤</text> <muted>dealt,</muted> <text><taken>❤</text> <muted>taken</muted>
+    # Only for players who threw potions. Placeholders: <thrown> <missed> <accuracy>
+    potions: " <muted>Potions</muted> <text><thrown></text> <muted>thrown, <missed> missed ·</muted> <text><accuracy>%</text> <muted>accuracy</muted>"
+    # Only for players who used pearls, golden apples or a bow. Placeholders: <pearls> <gapples> <arrows> <hit> <accuracy>
+    items: " <muted>Pearls</muted> <text><pearls></text> <muted>· Golden apples</muted> <text><gapples></text> <muted>· Arrows</muted> <text><hit>/<arrows></text> <muted>(<accuracy>%)</muted>"
+    # Only if matches.link is set in config.yml. Placeholders: <url> <link> (button: <link>…</link>)
+    link: "<link><accent>[Match page]</accent></link> <muted><url></muted>"
+    # Only for the fighters. Placeholders: <opponent> <rematch> (button: <rematch>…</rematch>)
+    rematch: "<rematch><primary><bold>[Rematch]</bold></primary></rematch> <muted>against <opponent></muted>"
+    footer: "<muted><strikethrough>                                                  </strikethrough></muted>"
+  inventory:
+    # Menu title of the inventory view. Placeholders: <name>
+    title: "<primary>Inventory</primary> <muted>·</muted> <text><name></text>"
+    # Menu item (name + lore). Placeholders: <health> <food> <potionsleft>
+    state: |-
+      <text>Health and food</text>
+      <muted>Health:</muted> <text><health>❤</text>
+      <muted>Food:</muted> <text><food></text>
+      <muted>Splash potions left:</muted> <text><potionsleft></text>
+    # Menu item (name + lore).
+    # Placeholders: <hits> <combo> <crits> <dealt> <taken> <potions> <missed> <pearls> <gapples> <arrows> <hit>
+    stats: |-
+      <text>Statistics</text>
+      <muted>Hits:</muted> <text><hits></text> <muted>· longest combo</muted> <text><combo></text>
+      <muted>Critical hits:</muted> <text><crits></text>
+      <muted>Damage dealt:</muted> <text><dealt>❤</text>
+      <muted>Damage taken:</muted> <text><taken>❤</text>
+      <muted>Potions:</muted> <text><potions></text> <muted>thrown, <missed> missed</muted>
+      <muted>Pearls:</muted> <text><pearls></text> <muted>· Golden apples:</muted> <text><gapples></text>
+      <muted>Arrows:</muted> <text><hit>/<arrows></text> <muted>hit</muted>
+    # The match is unknown or too old.
+    unknown: "<prefix><error>That match is not available.</error>"
+
+duel:
+  # Placeholders: <player> <kit> <seconds>
+  sent:
+    chat: "<prefix><text>Challenged</text> <accent><player></accent> <text>to</text> <kit><text>.</text> <muted>Open for <seconds>s.</muted>"
+    sound: "block.note_block.hat:0.6:1.4"
+  # Placeholders: <player> <kit> <seconds> <accept> <deny> (buttons: <accept>…</accept>, <deny>…</deny>)
+  received:
+    chat: |-
+      <prefix><accent><player></accent> <text>challenges you to</text> <kit><text>!</text>
+      <accept><success><bold>[Accept]</bold></success></accept> <deny><error><bold>[Deny]</bold></error></deny> <muted>· open for <seconds>s</muted>
+    sound: "entity.experience_orb.pickup:0.8:0.8"
+  # To the challenger. Placeholders: <player>
+  denied: "<prefix><accent><player></accent> <muted>declined your challenge.</muted>"
+  # To the one who declined. Placeholders: <player>
+  denied-by-you:
+    actionbar: "<muted>Challenge from</muted> <accent><player></accent> <muted>declined</muted>"
+  # Placeholders: <player>
+  expired: "<prefix><muted>Your challenge to</muted> <accent><player></accent> <muted>expired.</muted>"
+  # Placeholders: <player>
+  no-request: "<prefix><error>No open challenge from</error> <accent><player></accent><error>.</error>"
+  self: "<prefix><error>You can't challenge yourself.</error>"
+  # The other player is in a match, queue or editor. Placeholders: <player>
+  target-busy: "<prefix><accent><player></accent> <error>is busy right now.</error>"
+  menu:
+    # Menu title of /duel [player]. Placeholders: <player>
+    title: "<primary>Duel</primary> <muted>·</muted> <text><player></text>"
+    # Kit icon (name + lore). Placeholders: <kit>
+    kit: |-
+      <kit>
+      <accent>Click</accent> <muted>to send the challenge</muted>
+
+spectate:
+  # Placeholders: <player> <kit>
+  started:
+    chat: "<prefix><text>Watching</text> <accent><player></accent> <muted>·</muted> <kit> <muted>– /leave to stop.</muted>"
+    sound: "block.note_block.hat:0.6:1.4"
+  ended:
+    actionbar: "<muted>Stopped watching</muted>"
+  # Placeholders: <player>
+  not-in-match: "<prefix><accent><player></accent> <error>is not in a match.</error>"
+
+leave:
+  # /leave while not in a queue, match or spectating.
+  nothing:
+    actionbar: "<muted>There is nothing to leave.</muted>"

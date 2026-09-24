@@ -13,18 +13,26 @@ import gg.kumite.paper.config.ConfigException;
 import gg.kumite.paper.config.ConfigService;
 import gg.kumite.paper.config.KumiteConfig;
 import gg.kumite.paper.config.LoadedConfig;
+import gg.kumite.paper.duel.DuelService;
 import gg.kumite.paper.kit.KitCommands;
 import gg.kumite.paper.kit.KitEditor;
 import gg.kumite.paper.kit.KitLayoutService;
 import gg.kumite.paper.kit.KitService;
+import gg.kumite.paper.lobby.LobbyCommands;
+import gg.kumite.paper.lobby.LobbyService;
+import gg.kumite.paper.match.MatchCommands;
+import gg.kumite.paper.match.MatchListener;
+import gg.kumite.paper.match.MatchService;
 import gg.kumite.paper.menu.MenuListener;
 import gg.kumite.paper.message.MessageService;
 import gg.kumite.paper.player.PlayerListener;
 import gg.kumite.paper.player.PlayerStateService;
+import gg.kumite.paper.queue.QueueService;
 import gg.kumite.paper.scheduler.BukkitTaskScheduler;
 import gg.kumite.paper.scheduler.PaperScheduler;
 import gg.kumite.paper.storage.Database;
 import gg.kumite.paper.storage.KitLayoutRepository;
+import gg.kumite.paper.storage.MatchRepository;
 import gg.kumite.paper.storage.MigrationRunner;
 import gg.kumite.paper.storage.Migrations;
 import gg.kumite.paper.storage.PlayerRepository;
@@ -42,6 +50,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import org.bukkit.Bukkit;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.ServicePriority;
@@ -52,6 +61,12 @@ import org.bukkit.plugin.ServicePriority;
  */
 public final class KumiteRuntime {
 
+    /** The services that take part in reload and shutdown. */
+    private record Services(PlayerStateService states, KitService kits, ArenaService arenas,
+                            ArenaDraftService arenaDrafts, LobbyService lobby, MatchService matches,
+                            QueueService queues, DuelService duels) {
+    }
+
     private final KumitePlugin plugin;
     private final KumiteLogger log;
     private final BuildInfo buildInfo;
@@ -60,17 +75,13 @@ public final class KumiteRuntime {
     private final Database database;
     private final ExecutorService io;
     private final PaperScheduler scheduler;
-    private final PlayerStateService states;
-    private final KitService kits;
-    private final ArenaService arenas;
-    private final ArenaDraftService arenaDrafts;
+    private final Services services;
+    private final AtomicReference<KumiteConfig> config;
     private final AtomicBoolean reloading = new AtomicBoolean();
-    private volatile KumiteConfig config;
 
     private KumiteRuntime(KumitePlugin plugin, KumiteLogger log, BuildInfo buildInfo, ConfigService configService,
                           MessageService messages, Database database, ExecutorService io, PaperScheduler scheduler,
-                          PlayerStateService states, KitService kits, ArenaService arenas,
-                          ArenaDraftService arenaDrafts, KumiteConfig config) {
+                          Services services, AtomicReference<KumiteConfig> config) {
         this.plugin = plugin;
         this.log = log;
         this.buildInfo = buildInfo;
@@ -79,10 +90,7 @@ public final class KumiteRuntime {
         this.database = database;
         this.io = io;
         this.scheduler = scheduler;
-        this.states = states;
-        this.kits = kits;
-        this.arenas = arenas;
-        this.arenaDrafts = arenaDrafts;
+        this.services = services;
         this.config = config;
     }
 
@@ -105,10 +113,10 @@ public final class KumiteRuntime {
             throw new StartupException(e.getMessage(), e);
         }
         loaded.warnings().forEach(log::warn);
-        KumiteConfig config = loaded.config();
-        log.setDebugCategories(config.debug().active());
+        AtomicReference<KumiteConfig> config = new AtomicReference<>(loaded.config());
+        log.setDebugCategories(config.get().debug().active());
 
-        Database database = openDatabase(config.storage(), resources, log);
+        Database database = openDatabase(config.get().storage(), resources, log);
         ExecutorService io = Executors.newSingleThreadExecutor(runnable -> {
             Thread thread = new Thread(runnable, "Kumite-IO");
             thread.setDaemon(true);
@@ -126,7 +134,7 @@ public final class KumiteRuntime {
         KitEditor editor = new KitEditor(kits, layouts, states, messages, log);
         KitCommands kitCommands = new KitCommands(kits, layouts, editor, messages, log);
 
-        ArenaService arenas = new ArenaService(plugin, config.arenas(), dataFolder, io, scheduler, log);
+        ArenaService arenas = new ArenaService(plugin, config.get().arenas(), dataFolder, io, scheduler, log);
         try {
             arenas.start().forEach(log::warn);
         } catch (IOException e) {
@@ -137,17 +145,38 @@ public final class KumiteRuntime {
         ArenaTestService arenaTests = new ArenaTestService(arenas, states, messages, log);
         ArenaCommands arenaCommands = new ArenaCommands(arenas, arenaDrafts, arenaTests, messages, log);
 
+        LobbyService lobby = new LobbyService(dataFolder, io, () -> config.get().lobby(), log);
+        lobby.loadBlocking();
+        MatchRepository matchRepository = new MatchRepository(database, players);
+        MatchService matches = new MatchService(plugin, arenas, kits, layouts, states, lobby, messages, matchRepository,
+                scheduler, () -> config.get().matches(), log);
+        matches.start();
+        QueueService queues = new QueueService(kits, matches, states, messages, scheduler,
+                () -> config.get().matches(), log);
+        queues.start();
+        DuelService duels = new DuelService(kits, matches, states, messages, scheduler, () -> config.get().matches(), log);
+        duels.start();
+        MatchCommands matchCommands = new MatchCommands(matches, queues, duels, kits, matchRepository, messages,
+                scheduler, log);
+        LobbyCommands lobbyCommands = new LobbyCommands(lobby, messages, log);
+
         KumiteRuntime runtime = new KumiteRuntime(plugin, log, buildInfo, configService, messages, database, io,
-                scheduler, states, kits, arenas, arenaDrafts, config);
+                scheduler, new Services(states, kits, arenas, arenaDrafts, lobby, matches, queues, duels), config);
         runtime.registerListeners(
                 new MenuListener(),
-                new PlayerListener(players, layouts, states, log),
+                new PlayerListener(players, layouts, states, lobby, () -> config.get().lobby(), log),
                 new ArenaListener(arenas, messages),
-                arenaDrafts);
-        KumiteCommand kumite = new KumiteCommand(runtime, List.of(kitCommands.admin(), arenaCommands.admin()));
+                arenaDrafts,
+                new MatchListener(matches, messages, scheduler),
+                duels);
+        KumiteCommand kumite = new KumiteCommand(runtime,
+                List.of(kitCommands.admin(), arenaCommands.admin(), lobbyCommands.admin()));
         plugin.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             event.registrar().register(kumite.build(), "Manage Kumite", List.of());
             event.registrar().register(kitCommands.kitEditor(), "Arrange your kit items", List.of());
+            for (MatchCommands.Registration command : matchCommands.commands()) {
+                event.registrar().register(command.node(), command.description(), List.of());
+            }
         });
         plugin.getServer().getServicesManager()
                 .register(KumiteApi.class, new KumiteApiImpl(buildInfo.version()), plugin, ServicePriority.Normal);
@@ -191,9 +220,9 @@ public final class KumiteRuntime {
     }
 
     /**
-     * Reloads config.yml, messages, knockback profiles, kits and arenas. Files are read off the main thread; the new
-     * state is applied on the main thread. The returned future always completes on the main thread and never
-     * exceptionally.
+     * Reloads config.yml, messages, knockback profiles, kits, arenas and the lobby position. Files are read off the
+     * main thread; the new state is applied on the main thread. The returned future always completes on the main
+     * thread and never exceptionally.
      */
     public CompletableFuture<ReloadResult> reload() {
         if (!reloading.compareAndSet(false, true)) {
@@ -208,12 +237,15 @@ public final class KumiteRuntime {
             }
         }, scheduler.asyncExecutor()).thenComposeAsync(loaded -> {
             ReloadResult.Success applied = apply(loaded);
-            return kits.load().thenCombine(arenas.reload(), (kitWarnings, arenaWarnings) -> {
+            CompletableFuture<Void> lobby = services.lobby().reload(scheduler.syncExecutor());
+            return services.kits().load().thenCombine(services.arenas().reload(), (kitWarnings, arenaWarnings) -> {
                 List<String> warnings = new ArrayList<>(kitWarnings);
                 warnings.addAll(arenaWarnings);
+                return warnings;
+            }).thenCombine(lobby, (warnings, ignored) -> {
                 warnings.forEach(log::warn);
                 long millis = (System.nanoTime() - started) / 1_000_000;
-                log.info("Reloaded config, messages, kits and arenas in " + millis + " ms");
+                log.info("Reloaded config, messages, kits, arenas and lobby in " + millis + " ms");
                 return (ReloadResult) new ReloadResult.Success(millis, applied.warnings() + warnings.size(),
                         applied.restartRequired());
             });
@@ -238,21 +270,27 @@ public final class KumiteRuntime {
         if (!loaded.config().storage().equals(database.settings())) {
             restartRequired.add("storage");
         }
-        if (!loaded.config().arenas().equals(arenas.settings())) {
+        if (!loaded.config().arenas().equals(services.arenas().settings())) {
             restartRequired.add("arenas");
         }
-        config = loaded.config();
+        config.set(loaded.config());
         messages.apply(loaded.messages());
-        kits.setKnockbackProfiles(loaded.knockback());
-        log.setDebugCategories(config.debug().active());
+        services.kits().setKnockbackProfiles(loaded.knockback());
+        log.setDebugCategories(loaded.config().debug().active());
         return new ReloadResult.Success(0, loaded.warnings().size(), List.copyOf(restartRequired));
     }
 
-    /** Stops every service in reverse start order. */
+    /**
+     * Stops every service in reverse start order: running matches are aborted (and recorded), everyone returns to
+     * the lobby, then the arenas and the storage shut down.
+     */
     void shutdown() {
-        states.endAll();
-        arenaDrafts.shutdown();
-        arenas.shutdown();
+        services.queues().shutdown();
+        services.duels().shutdown();
+        services.matches().shutdown();
+        services.states().endAll();
+        services.arenaDrafts().shutdown();
+        services.arenas().shutdown();
         scheduler.cancelAll();
         plugin.getServer().getServicesManager().unregisterAll(plugin);
         io.shutdown();
@@ -279,7 +317,7 @@ public final class KumiteRuntime {
     }
 
     public KumiteConfig config() {
-        return config;
+        return config.get();
     }
 
     public Database database() {

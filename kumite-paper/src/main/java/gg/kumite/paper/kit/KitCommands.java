@@ -76,6 +76,7 @@ public final class KitCommands {
                         .executes(context -> delete(context, false))
                         .then(Commands.literal("confirm").executes(context -> delete(context, true)))))
                 .then(Commands.literal("list").executes(this::list))
+                .then(Commands.literal("defaults").executes(this::installDefaults))
                 .then(Commands.literal("rule").then(kitArgument()
                         .executes(context -> support.withPlayer(context, player -> withKit(context,
                                 kit -> new KitRulesMenu(kits, messages, kit).open(player))))
@@ -148,6 +149,23 @@ public final class KitCommands {
             log.info(sender.getName() + " deleted kit " + kit.id());
             messages.send(sender, Message.KIT_DELETED, placeholder("kit", kit.id()));
         });
+    }
+
+    /** Installs the premade kits that are missing (existing kits are never replaced). */
+    private int installDefaults(CommandContext<CommandSourceStack> context) {
+        CommandSender sender = context.getSource().getSender();
+        kits.installDefaults().whenComplete((installed, error) -> {
+            if (error != null) {
+                log.error("Installing the premade kits failed", error);
+            } else if (installed.isEmpty()) {
+                messages.send(sender, Message.KIT_DEFAULTS_NONE);
+            } else {
+                log.info(sender.getName() + " installed the premade kits " + String.join(", ", installed));
+                messages.send(sender, Message.KIT_DEFAULTS_INSTALLED, placeholder("count", installed.size()),
+                        placeholder("kits", String.join(", ", installed)));
+            }
+        });
+        return Command.SINGLE_SUCCESS;
     }
 
     private int list(CommandContext<CommandSourceStack> context) {

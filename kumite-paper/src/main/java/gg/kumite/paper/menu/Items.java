@@ -13,6 +13,9 @@ import org.bukkit.inventory.ItemStack;
  */
 public final class Items {
 
+    /** Highest stack size the client shows. */
+    private static final int MAX_SHOWN_AMOUNT = 99;
+
     private final ItemStack item;
     private Component name;
     private final List<Component> lore = new ArrayList<>();
@@ -61,8 +64,13 @@ public final class Items {
         return this;
     }
 
+    /** Shows a number on the icon (1–99), also on items that normally don't stack, like swords. */
     public Items amount(int amount) {
-        item.setAmount(Math.clamp(amount, 1, item.getMaxStackSize()));
+        int shown = Math.clamp(amount, 1, MAX_SHOWN_AMOUNT);
+        if (shown > item.getMaxStackSize()) {
+            item.editMeta(meta -> meta.setMaxStackSize(MAX_SHOWN_AMOUNT));
+        }
+        item.setAmount(shown);
         return this;
     }
 

@@ -79,6 +79,7 @@ public final class ArenaCommands {
                         .then(Commands.literal("remove").then(tagArgument(false))))
                 .then(Commands.literal("save").executes(context -> support.withPlayer(context, drafts::save)))
                 .then(Commands.literal("list").executes(this::list))
+                .then(Commands.literal("defaults").executes(this::installDefaults))
                 .then(Commands.literal("info").then(arenaArgument().executes(context -> withArena(context,
                         arena -> info(context.getSource().getSender(), arena)))))
                 .then(Commands.literal("delete").then(arenaArgument()
@@ -126,6 +127,24 @@ public final class ArenaCommands {
             }
             drafts.begin(player, id);
         });
+    }
+
+    /** Installs the premade arenas that are missing (existing arenas are never replaced). */
+    private int installDefaults(CommandContext<CommandSourceStack> context) {
+        CommandSender sender = context.getSource().getSender();
+        arenas.installDefaults().whenComplete((installed, error) -> {
+            if (error != null) {
+                log.error("Installing the premade arenas failed", error);
+                messages.send(sender, Message.ARENA_SAVE_FAILED, placeholder("reason", String.valueOf(error.getMessage())));
+            } else if (installed.isEmpty()) {
+                messages.send(sender, Message.ARENA_DEFAULTS_NONE);
+            } else {
+                log.info(sender.getName() + " installed the premade arenas " + String.join(", ", installed));
+                messages.send(sender, Message.ARENA_DEFAULTS_INSTALLED, placeholder("count", installed.size()),
+                        placeholder("arenas", String.join(", ", installed)));
+            }
+        });
+        return Command.SINGLE_SUCCESS;
     }
 
     private int list(CommandContext<CommandSourceStack> context) {

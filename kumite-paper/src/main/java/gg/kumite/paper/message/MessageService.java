@@ -97,6 +97,11 @@ public final class MessageService {
         return lines;
     }
 
+    /** The chat text of a message as MiniMessage, to embed it into another message with {@link #formatted}. */
+    public String raw(Message message) {
+        return bundle.template(message).chat();
+    }
+
     /** Renders admin-written MiniMessage (e.g. a kit's display name) with the theme tags. */
     public Component format(String miniMessage) {
         return bundle.render(miniMessage, TagResolver.empty());
@@ -121,5 +126,11 @@ public final class MessageService {
     public static TagResolver runCommand(String name, String command) {
         return TagResolver.resolver(name, Tag.styling(ClickEvent.runCommand(command),
                 HoverEvent.showText(Component.text(command))));
+    }
+
+    /** Wrapping tag that opens a web page when clicked: {@code <name>[Link]</name>}. */
+    public static TagResolver openUrl(String name, String url) {
+        return TagResolver.resolver(name, Tag.styling(ClickEvent.openUrl(url),
+                HoverEvent.showText(Component.text(url))));
     }
 }

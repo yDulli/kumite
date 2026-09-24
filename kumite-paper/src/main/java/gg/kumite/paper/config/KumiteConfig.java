@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import net.kyori.adventure.text.format.TextColor;
+import org.bukkit.GameMode;
 import org.bukkit.configuration.ConfigurationSection;
 
 /**
@@ -27,10 +28,12 @@ import org.bukkit.configuration.ConfigurationSection;
  * @param theme         colors for the theme tags
  * @param storage       database settings
  * @param arenas        arena instance settings
+ * @param lobby         lobby settings
+ * @param matches       match, queue and duel settings
  * @param debug         debug output settings
  */
 public record KumiteConfig(int configVersion, String language, Theme theme, StorageSettings storage,
-                           ArenaSettings arenas, DebugSettings debug) {
+                           ArenaSettings arenas, LobbySettings lobby, MatchSettings matches, DebugSettings debug) {
 
     /** User-owned sections of config.yml whose entries are never re-added. */
     public static final Set<String> OPAQUE_PATHS = Set.of("storage.properties");
@@ -64,7 +67,38 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
                 values.color("theme.error", Theme.DEFAULT.error()));
 
         return new KumiteConfig(yaml.getInt("config-version", 1), language, theme,
-                parseStorage(yaml, values, dataFolder), parseArenas(values), parseDebug(yaml, warnings));
+                parseStorage(yaml, values, dataFolder), parseArenas(values), parseLobby(yaml, warnings),
+                parseMatches(yaml, values), parseDebug(yaml, warnings));
+    }
+
+    private static LobbySettings parseLobby(ConfigurationSection yaml, List<String> warnings) {
+        String mode = yaml.getString("lobby.game-mode", "adventure").strip().toUpperCase(Locale.ROOT);
+        GameMode gameMode;
+        try {
+            gameMode = GameMode.valueOf(mode);
+        } catch (IllegalArgumentException e) {
+            warnings.add("config.yml: lobby.game-mode '" + mode.toLowerCase(Locale.ROOT)
+                    + "' is not adventure, survival, creative or spectator, using adventure");
+            gameMode = GameMode.ADVENTURE;
+        }
+        return new LobbySettings(gameMode, yaml.getBoolean("lobby.teleport-on-join", true));
+    }
+
+    private static MatchSettings parseMatches(ConfigurationSection yaml, Values values) {
+        MatchSettings defaults = MatchSettings.DEFAULT;
+        String link = yaml.getString("matches.link", "").strip();
+        if (!link.isEmpty() && !link.startsWith("https://") && !link.startsWith("http://")) {
+            values.warnings().add("config.yml: matches.link must start with https:// or http://, the link is hidden");
+            link = "";
+        }
+        return new MatchSettings(
+                values.intInRange("matches.countdown", defaults.countdown(), 0, 10),
+                values.durationInRange("matches.round-delay", defaults.roundDelay(), Duration.ZERO, Duration.ofSeconds(30)),
+                values.durationInRange("matches.end-delay", defaults.endDelay(), Duration.ZERO, Duration.ofSeconds(30)),
+                values.intInRange("matches.ping-limit", defaults.pingLimit(), 0, 10_000),
+                values.durationInRange("matches.duel-timeout", defaults.duelTimeout(), Duration.ofSeconds(5),
+                        Duration.ofMinutes(10)),
+                link);
     }
 
     private static StorageSettings parseStorage(ConfigurationSection yaml, Values values, Path dataFolder)
@@ -164,6 +198,16 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
                 warnings.add("config.yml: " + path + " – " + e.getMessage() + ", using " + Durations.format(fallback));
                 return fallback;
             }
+        }
+
+        Duration durationInRange(String path, Duration fallback, Duration min, Duration max) {
+            Duration value = duration(path, fallback);
+            if (value.compareTo(min) < 0 || value.compareTo(max) > 0) {
+                warnings.add("config.yml: " + path + " must be between " + Durations.format(min) + " and "
+                        + Durations.format(max) + ", using " + Durations.format(fallback));
+                return fallback;
+            }
+            return value;
         }
 
         boolean bool(String path, boolean fallback) {
