@@ -2,6 +2,7 @@ package gg.kumite.paper.match;
 
 import gg.kumite.core.match.CombatStats;
 import gg.kumite.core.match.EndReason;
+import gg.kumite.core.rating.Belt;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,7 +22,7 @@ import org.bukkit.inventory.ItemStack;
  * @param players        every participant
  */
 public record FinishedMatch(String id, String kitId, String kitName, String arenaName, long durationMillis,
-                            EndReason reason, int winner, String score, List<PlayerResult> players) {
+                            EndReason reason, int winner, String score, boolean ranked, List<PlayerResult> players) {
 
     public FinishedMatch {
         players = List.copyOf(players);
@@ -33,9 +34,23 @@ public record FinishedMatch(String id, String kitId, String kitName, String aren
      * @param items  the 41 inventory slots at the end ({@code null} = empty), or {@code null} if unknown
      * @param health health at the end, -1 if unknown
      * @param food   food level at the end, -1 if unknown
+     * @param rating the rating change of a ranked match, or {@code null}
      */
     public record PlayerResult(UUID uuid, String name, int team, double health, int food,
-                               CombatStats.Summary stats, ItemStack[] items) {
+                               CombatStats.Summary stats, ItemStack[] items, RatingLine rating) {
+    }
+
+    /**
+     * What a ranked match did to a player's rating.
+     *
+     * @param placementsLeft placement games still to play after this match
+     * @param belt           belt after the match
+     * @param promoted       reached a higher belt
+     * @param justPlaced     this was the last placement game
+     * @param factor         share of the rating change that counted (repeated opponent)
+     */
+    public record RatingLine(int before, int after, int placementsLeft, Belt belt, boolean promoted,
+                             boolean justPlaced, double factor) {
     }
 
     public Optional<PlayerResult> player(UUID uuid) {

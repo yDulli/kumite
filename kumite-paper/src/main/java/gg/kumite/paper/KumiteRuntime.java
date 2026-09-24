@@ -8,12 +8,15 @@ import gg.kumite.paper.arena.ArenaDraftService;
 import gg.kumite.paper.arena.ArenaListener;
 import gg.kumite.paper.arena.ArenaService;
 import gg.kumite.paper.arena.ArenaTestService;
+import gg.kumite.paper.command.CommandRegistration;
 import gg.kumite.paper.command.KumiteCommand;
 import gg.kumite.paper.config.ConfigException;
 import gg.kumite.paper.config.ConfigService;
 import gg.kumite.paper.config.KumiteConfig;
 import gg.kumite.paper.config.LoadedConfig;
+import gg.kumite.paper.config.RankedSettings;
 import gg.kumite.paper.duel.DuelService;
+import gg.kumite.paper.hook.KumiteExpansion;
 import gg.kumite.paper.kit.KitCommands;
 import gg.kumite.paper.kit.KitEditor;
 import gg.kumite.paper.kit.KitLayoutService;
@@ -28,6 +31,11 @@ import gg.kumite.paper.message.MessageService;
 import gg.kumite.paper.player.PlayerListener;
 import gg.kumite.paper.player.PlayerStateService;
 import gg.kumite.paper.queue.QueueService;
+import gg.kumite.paper.ranked.LeaderboardService;
+import gg.kumite.paper.ranked.RankedCommands;
+import gg.kumite.paper.ranked.RankedDisplay;
+import gg.kumite.paper.ranked.RatingService;
+import gg.kumite.paper.ranked.SeasonService;
 import gg.kumite.paper.scheduler.BukkitTaskScheduler;
 import gg.kumite.paper.scheduler.PaperScheduler;
 import gg.kumite.paper.storage.Database;
@@ -37,6 +45,7 @@ import gg.kumite.paper.storage.MigrationRunner;
 import gg.kumite.paper.storage.Migrations;
 import gg.kumite.paper.storage.PlayerRepository;
 import gg.kumite.paper.storage.RatingRepository;
+import gg.kumite.paper.storage.SeasonRepository;
 import gg.kumite.paper.storage.StatsRepository;
 import gg.kumite.paper.storage.StorageSettings;
 import gg.kumite.paper.util.BundledResources;
@@ -66,7 +75,8 @@ public final class KumiteRuntime {
     /** The services that take part in reload and shutdown. */
     private record Services(PlayerStateService states, KitService kits, ArenaService arenas,
                             ArenaDraftService arenaDrafts, LobbyService lobby, MatchService matches,
-                            QueueService queues, DuelService duels) {
+                            QueueService queues, DuelService duels, RatingService ratings,
+                            AtomicReference<Runnable> placeholders) {
     }
 
     private final KumitePlugin plugin;
@@ -79,11 +89,13 @@ public final class KumiteRuntime {
     private final PaperScheduler scheduler;
     private final Services services;
     private final AtomicReference<KumiteConfig> config;
+    private final AtomicReference<RankedSettings> ranked;
     private final AtomicBoolean reloading = new AtomicBoolean();
 
     private KumiteRuntime(KumitePlugin plugin, KumiteLogger log, BuildInfo buildInfo, ConfigService configService,
                           MessageService messages, Database database, ExecutorService io, PaperScheduler scheduler,
-                          Services services, AtomicReference<KumiteConfig> config) {
+                          Services services, AtomicReference<KumiteConfig> config,
+                          AtomicReference<RankedSettings> ranked) {
         this.plugin = plugin;
         this.log = log;
         this.buildInfo = buildInfo;
@@ -94,6 +106,7 @@ public final class KumiteRuntime {
         this.scheduler = scheduler;
         this.services = services;
         this.config = config;
+        this.ranked = ranked;
     }
 
     /**
@@ -116,6 +129,7 @@ public final class KumiteRuntime {
         }
         loaded.warnings().forEach(log::warn);
         AtomicReference<KumiteConfig> config = new AtomicReference<>(loaded.config());
+        AtomicReference<RankedSettings> ranked = new AtomicReference<>(loaded.ranked());
         log.setDebugCategories(config.get().debug().active());
 
         Database database = openDatabase(config.get().storage(), resources, log);
@@ -152,40 +166,68 @@ public final class KumiteRuntime {
         RatingRepository ratingRepository = new RatingRepository(database);
         StatsRepository statsRepository = new StatsRepository(database);
         MatchRepository matchRepository = new MatchRepository(database, players, ratingRepository, statsRepository);
+        SeasonService seasons = new SeasonService(new SeasonRepository(database, ratingRepository), ratingRepository, kits,
+                ranked::get, scheduler, log);
+        try {
+            seasons.startBlocking();
+        } catch (SQLException e) {
+            database.close();
+            throw new StartupException("Seasons: " + e.getMessage(), e);
+        }
+        RatingService ratings = new RatingService(ratingRepository, statsRepository, matchRepository, seasons, ranked::get,
+                scheduler, log);
+        ratings.start();
+        LeaderboardService leaderboards = new LeaderboardService(ratingRepository, ranked::get, scheduler, log);
+        seasons.onChange(leaderboards::clear);
+        RankedDisplay display = new RankedDisplay(messages, ratings);
         MatchService matches = new MatchService(plugin, arenas, kits, layouts, states, lobby, messages, matchRepository,
-                scheduler, () -> config.get().matches(), log);
+                ratings, seasons, leaderboards, display, scheduler, () -> config.get().matches(), log);
         matches.start();
-        QueueService queues = new QueueService(kits, matches, states, messages, scheduler,
-                () -> config.get().matches(), log);
+        QueueService queues = new QueueService(kits, matches, ratings, seasons, display, states, messages, scheduler,
+                () -> config.get().matches(), ranked::get, log);
         queues.start();
         DuelService duels = new DuelService(kits, matches, states, messages, scheduler, () -> config.get().matches(), log);
         duels.start();
         MatchCommands matchCommands = new MatchCommands(matches, queues, duels, kits, matchRepository, messages,
                 scheduler, log);
         LobbyCommands lobbyCommands = new LobbyCommands(lobby, messages, log);
+        RankedCommands rankedCommands = new RankedCommands(ratings, seasons, leaderboards, display, kits, players,
+                statsRepository, ratingRepository, matchRepository, messages, scheduler, log);
+        AtomicReference<Runnable> placeholders = new AtomicReference<>();
+        if (plugin.getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            placeholders.set(KumiteExpansion.install(buildInfo.version(), ratings, seasons, leaderboards, queues));
+            log.info("PlaceholderAPI found: %kumite_...% placeholders are available");
+        }
 
         KumiteRuntime runtime = new KumiteRuntime(plugin, log, buildInfo, configService, messages, database, io,
-                scheduler, new Services(states, kits, arenas, arenaDrafts, lobby, matches, queues, duels), config);
+                scheduler, new Services(states, kits, arenas, arenaDrafts, lobby, matches, queues, duels, ratings,
+                placeholders), config, ranked);
         runtime.registerListeners(
                 new MenuListener(),
-                new PlayerListener(players, layouts, states, lobby, () -> config.get().lobby(), log),
+                new PlayerListener(players, layouts, ratings, states, lobby, () -> config.get().lobby(), log),
                 new ArenaListener(arenas, messages),
                 arenaDrafts,
                 new MatchListener(matches, messages, scheduler),
                 duels);
         KumiteCommand kumite = new KumiteCommand(runtime,
-                List.of(kitCommands.admin(), arenaCommands.admin(), lobbyCommands.admin()));
+                List.of(kitCommands.admin(), arenaCommands.admin(), lobbyCommands.admin(), rankedCommands.admin()));
         plugin.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             event.registrar().register(kumite.build(), "Manage Kumite", List.of());
             event.registrar().register(kitCommands.kitEditor(), "Arrange your kit items", List.of());
-            for (MatchCommands.Registration command : matchCommands.commands()) {
+            for (CommandRegistration command : matchCommands.commands()) {
+                event.registrar().register(command.node(), command.description(), List.of());
+            }
+            for (CommandRegistration command : rankedCommands.commands()) {
                 event.registrar().register(command.node(), command.description(), List.of());
             }
         });
         plugin.getServer().getServicesManager()
                 .register(KumiteApi.class, new KumiteApiImpl(buildInfo.version()), plugin, ServicePriority.Normal);
         // Players who were online during a /reload still need their data.
-        Bukkit.getOnlinePlayers().forEach(player -> layouts.load(player.getUniqueId()));
+        Bukkit.getOnlinePlayers().forEach(player -> {
+            layouts.load(player.getUniqueId());
+            ratings.load(player.getUniqueId());
+        });
         arenas.warmAll();
 
         long millis = (System.nanoTime() - started) / 1_000_000;
@@ -278,6 +320,9 @@ public final class KumiteRuntime {
             restartRequired.add("arenas");
         }
         config.set(loaded.config());
+        ranked.set(loaded.ranked());
+        services.ratings().apply();
+        services.queues().apply();
         messages.apply(loaded.messages());
         services.kits().setKnockbackProfiles(loaded.knockback());
         log.setDebugCategories(loaded.config().debug().active());
@@ -289,6 +334,10 @@ public final class KumiteRuntime {
      * the lobby, then the arenas and the storage shut down.
      */
     void shutdown() {
+        Runnable placeholders = services.placeholders().get();
+        if (placeholders != null) {
+            placeholders.run();
+        }
         services.queues().shutdown();
         services.duels().shutdown();
         services.matches().shutdown();

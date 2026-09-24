@@ -1,0 +1,84 @@
+# ──────────────────────────────────────────────────────────────────────────────
+#  KUMITE · Practice, perfected.
+#  Ranked: Glicko-2 ratings per kit and season, belts and Dan ranks
+#
+#  Only kits with "ranked: true" have a ranked queue (/ranked). New options are added automatically.
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Internal version of this file's layout. Do not change it.
+config-version: 1
+
+# Rating of new players (and the centre the soft reset pulls towards).
+start-rating: 1500
+# Rating deviation (uncertainty) of new players. High = the first games move the rating a lot. Glicko-2 standard: 350.
+start-deviation: 350
+# Volatility of new players: how erratic their results are expected to be. Glicko-2 standard: 0.06.
+start-volatility: 0.06
+# Glicko-2 system constant τ (0.3–1.2). Lower values stop ratings from swinging after surprising results.
+tau: 0.5
+# The deviation never drops below this, so even veterans keep moving a little.
+min-deviation: 50
+# While a player doesn't play ranked in a kit, their deviation grows by one Glicko-2 rating period per this time
+# (their next games count a bit more). 0s = off.
+inactivity-period: 1d
+
+# Ranked games before a player gets a belt and appears in the leaderboards.
+placements: 5
+
+# Belts, reached from a minimum rating. Colors in hex.
+belts:
+  - { name: White,  color: "#F2F2F2", min-rating: 0 }
+  - { name: Yellow, color: "#F5D547", min-rating: 1350 }
+  - { name: Orange, color: "#F59E0B", min-rating: 1500 }
+  - { name: Green,  color: "#22C55E", min-rating: 1650 }
+  - { name: Blue,   color: "#3B82F6", min-rating: 1800 }
+  - { name: Brown,  color: "#A16207", min-rating: 1950 }
+  - { name: Black,  color: "#52525B", min-rating: 2100 }
+
+# The best N placed players of each kit carry a Dan rank: place 1 = N. Dan, place N = 1. Dan. 0 = no Dan ranks.
+dan-ranks-top: 10
+
+matchmaking:
+  # Rating difference accepted right after joining the ranked queue.
+  search-range: 75
+  # The range grows by this much …
+  widen-by: 25
+  # … every this long while waiting.
+  widen-every: 5s
+  # Largest range.
+  max-range: 500
+  # The same two players can't be paired in ranked again within this time. 0s = off.
+  rematch-cooldown: 2m
+
+# Protection against boosting: ranked games against the same opponent within the window give less rating.
+repeat-opponents:
+  # How long a game counts as recent.
+  window: 24h
+  # Share of the rating change for the 1st, 2nd, 3rd … game against the same opponent in the window.
+  # The last value repeats for all further games.
+  factors: [1.0, 0.75, 0.5, 0.25]
+
+seasons:
+  # Name of the season that is created automatically on the very first start.
+  first-season-name: "Season 1"
+  # A new season starts from the old ratings, pulled towards start-rating:
+  soft-reset:
+    # Share of the distance to start-rating that is kept (0.5 = halfway, 0 = everyone starts at start-rating).
+    keep: 0.5
+    # The deviation is raised to at least this, so the new season's first games count more.
+    deviation: 250
+  # Commands run from the console when a season ends (/kumite season end or start). Each entry applies to every
+  # kit separately; a player gets every entry they qualify for.
+  #   belt: minimum belt reached in the kit        top: finished among the best N of the kit
+  # Placeholders: {player} {uuid} {kit} {belt} {rank} {rating} {season}
+  # Example:
+  #   rewards:
+  #     - { belt: Black, commands: ["give {player} diamond 3"] }
+  #     - { top: 1, commands: ["broadcast {player} is the {season} champion of {kit}!"] }
+  rewards: []
+
+leaderboards:
+  # How long a loaded leaderboard is reused before it is read from the database again.
+  refresh: 60s
+  # Entries kept per kit and season (the menu shows the top 21, placeholders can reach further).
+  size: 100

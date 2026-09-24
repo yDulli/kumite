@@ -5,6 +5,8 @@ api-version: '1.21.4'
 description: 'Practice, perfected.'
 authors: [Kumite]
 load: POSTWORLD
+# Optional integrations, used when installed.
+softdepend: [PlaceholderAPI]
 
 # Downloaded by the server on first start (cached in /libraries). Not shaded on purpose.
 libraries:

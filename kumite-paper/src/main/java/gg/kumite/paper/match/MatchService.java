@@ -1,8 +1,12 @@
 package gg.kumite.paper.match;
 
+import static gg.kumite.paper.message.MessageService.component;
 import static gg.kumite.paper.message.MessageService.formatted;
 import static gg.kumite.paper.message.MessageService.placeholder;
 
+import gg.kumite.api.event.MatchEndEvent;
+import gg.kumite.api.event.MatchStartEvent;
+import gg.kumite.api.event.RatingChangeEvent;
 import gg.kumite.core.arena.ArenaPool;
 import gg.kumite.core.arena.Box;
 import gg.kumite.core.kit.KnockbackProfile;
@@ -11,6 +15,9 @@ import gg.kumite.core.log.KumiteLogger;
 import gg.kumite.core.match.EndReason;
 import gg.kumite.core.match.MatchCore.Outcome;
 import gg.kumite.core.match.MatchState;
+import gg.kumite.core.rating.PlayerRating;
+import gg.kumite.core.rating.RatingCalculator;
+import gg.kumite.core.stats.KitStats;
 import gg.kumite.core.scheduler.Scheduler;
 import gg.kumite.core.scheduler.TaskHandle;
 import gg.kumite.core.util.Ulid;
@@ -27,9 +34,15 @@ import gg.kumite.paper.message.MessageService;
 import gg.kumite.paper.player.LegacyCombat;
 import gg.kumite.paper.player.PlayerStateService;
 import gg.kumite.paper.player.PlayerStateService.Activity;
+import gg.kumite.paper.ranked.LeaderboardService;
+import gg.kumite.paper.ranked.RankedDisplay;
+import gg.kumite.paper.ranked.RatingService;
+import gg.kumite.paper.ranked.SeasonService;
 import gg.kumite.paper.scheduler.PaperScheduler;
 import gg.kumite.paper.storage.MatchRecord;
 import gg.kumite.paper.storage.MatchRepository;
+import gg.kumite.paper.storage.MatchResult;
+import gg.kumite.paper.storage.Season;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -64,6 +77,7 @@ public final class MatchService {
     public enum StartResult {
         STARTED,
         NO_ARENA,
+        NO_SEASON,
         PLAYER_BUSY,
         PLAYER_OFFLINE
     }
@@ -86,6 +100,10 @@ public final class MatchService {
     private final LobbyService lobby;
     private final MessageService messages;
     private final MatchRepository repository;
+    private final RatingService ratings;
+    private final SeasonService seasons;
+    private final LeaderboardService leaderboards;
+    private final RankedDisplay display;
     private final PaperScheduler scheduler;
     private final Supplier<MatchSettings> settings;
     private final KumiteLogger log;
@@ -106,8 +124,9 @@ public final class MatchService {
 
     public MatchService(Plugin plugin, ArenaService arenas, KitService kits, KitLayoutService layouts,
                         PlayerStateService states, LobbyService lobby, MessageService messages,
-                        MatchRepository repository, PaperScheduler scheduler, Supplier<MatchSettings> settings,
-                        KumiteLogger log) {
+                        MatchRepository repository, RatingService ratings, SeasonService seasons,
+                        LeaderboardService leaderboards, RankedDisplay display, PaperScheduler scheduler,
+                        Supplier<MatchSettings> settings, KumiteLogger log) {
         this.plugin = plugin;
         this.arenas = arenas;
         this.kits = kits;
@@ -116,10 +135,14 @@ public final class MatchService {
         this.lobby = lobby;
         this.messages = messages;
         this.repository = repository;
+        this.ratings = ratings;
+        this.seasons = seasons;
+        this.leaderboards = leaderboards;
+        this.display = display;
         this.scheduler = scheduler;
         this.settings = settings;
         this.log = log;
-        this.summary = new MatchSummary(messages, settings);
+        this.summary = new MatchSummary(messages, settings, display);
     }
 
     /** Registers the quit handlers and starts the timeout check. */
@@ -151,11 +174,11 @@ public final class MatchService {
         return Collections.unmodifiableCollection(matches.values());
     }
 
-    /** Players currently in matches of a kit. */
-    public int playersInMatches(String kitId) {
+    /** Players currently in ranked or unranked matches of a kit. */
+    public int playersInMatches(String kitId, boolean ranked) {
         int count = 0;
         for (Match match : matches.values()) {
-            if (match.kit().id().equals(kitId)) {
+            if (match.kit().id().equals(kitId) && match.isRanked() == ranked) {
                 for (Match.Participant participant : match.participants()) {
                     if (!participant.hasLeft()) {
                         count++;
@@ -203,9 +226,14 @@ public final class MatchService {
     // ─── Start ────────────────────────────────────────────────────────────────
 
     /**
-     * Starts a 1v1 match. The players must be online and either idle or in a queue.
+     * Starts a 1v1 match. The players must be online and either idle or in a queue. Ranked matches need an active
+     * season; the players' ratings at this moment are what the result is calculated from.
      */
-    public StartResult start(Player first, Player second, LoadedKit kit, Match.Origin origin) {
+    public StartResult start(Player first, Player second, LoadedKit kit, Match.Origin origin, boolean ranked) {
+        Season season = seasons.active().orElse(null);
+        if (ranked && season == null) {
+            return StartResult.NO_SEASON;
+        }
         for (Player player : List.of(first, second)) {
             if (!player.isOnline()) {
                 return StartResult.PLAYER_OFFLINE;
@@ -219,7 +247,10 @@ public final class MatchService {
             return StartResult.NO_ARENA;
         }
         long now = System.currentTimeMillis();
-        Match match = new Match(Ulid.next(now, ThreadLocalRandom.current()), kit, arena.id(), origin,
+        Match.Ranked rankedDetails = ranked ? new Match.Ranked(season.id(), Map.of(
+                first.getUniqueId(), ratings.rating(first.getUniqueId(), kit.id()),
+                second.getUniqueId(), ratings.rating(second.getUniqueId(), kit.id()))) : null;
+        Match match = new Match(Ulid.next(now, ThreadLocalRandom.current()), kit, arena.id(), origin, rankedDetails,
                 List.of(List.of(first), List.of(second)), now);
         matches.put(match.id(), match);
         for (Player player : List.of(first, second)) {
@@ -228,10 +259,8 @@ public final class MatchService {
                 states.enter(player, Activity.MATCH);
             }
         }
-        messages.send(first, Message.MATCH_FOUND, placeholder("opponent", second.getName()),
-                formatted("kit", kit.kit().displayName()));
-        messages.send(second, Message.MATCH_FOUND, placeholder("opponent", first.getName()),
-                formatted("kit", kit.kit().displayName()));
+        announce(match, first, second);
+        announce(match, second, first);
         log.debug(DebugCategory.GENERAL, () -> "Match " + match.id() + ": " + first.getName() + " vs "
                 + second.getName() + " · " + kit.id() + " · " + arena.id());
 
@@ -243,6 +272,18 @@ public final class MatchService {
         }
         instance.whenComplete((ready, error) -> arenaReady(match, ready, error));
         return StartResult.STARTED;
+    }
+
+    private void announce(Match match, Player player, Player opponent) {
+        if (!match.isRanked()) {
+            messages.send(player, Message.MATCH_FOUND, placeholder("opponent", opponent.getName()),
+                    formatted("kit", match.kit().kit().displayName()));
+            return;
+        }
+        PlayerRating rating = match.ranked().ratings().get(opponent.getUniqueId());
+        messages.send(player, Message.MATCH_FOUND_RANKED, placeholder("opponent", opponent.getName()),
+                formatted("kit", match.kit().kit().displayName()),
+                component("standing", display.standing(rating, java.util.OptionalInt.empty())));
     }
 
     private void arenaReady(Match match, ArenaInstance instance, Throwable error) {
@@ -262,6 +303,8 @@ public final class MatchService {
             return;
         }
         match.arena(instance);
+        Bukkit.getPluginManager().callEvent(new MatchStartEvent(match.id(), match.kit().id(), match.arenaId(),
+                match.isRanked(), match.core().teams()));
         startRound(match);
     }
 
@@ -331,6 +374,7 @@ public final class MatchService {
             return;
         }
         participant.capture(player, true);
+        match.recordDefeat(player.getUniqueId(), System.currentTimeMillis());
         Outcome outcome = match.core().eliminate(player.getUniqueId());
         if (!player.isDead()) {
             ghost(player);
@@ -439,9 +483,10 @@ public final class MatchService {
                 participant.capture(player, false);
             }
         }
-        FinishedMatch finished = finished(match, over, endedAt);
+        Map<UUID, RatingService.Change> changes = rate(match, over, endedAt);
+        FinishedMatch finished = finished(match, over, endedAt, changes);
         recent.put(match.id(), finished);
-        store(match, over, endedAt);
+        store(match, over, endedAt, changes);
 
         for (Match.Participant participant : match.participants()) {
             Player player = Bukkit.getPlayer(participant.uuid());
@@ -461,6 +506,8 @@ public final class MatchService {
                 player.sendMessage(summary.render(finished, spectator, false));
             }
         }
+        celebrate(match, changes);
+        fireEndEvents(match, over, finished, changes);
         log.debug(DebugCategory.GENERAL, () -> "Match " + match.id() + " ended: " + over.reason().id()
                 + (over.isDraw() ? "" : ", winner " + finished.winnerNames()));
         if (shuttingDown) {
@@ -480,35 +527,114 @@ public final class MatchService {
         return over.winner() == team ? Message.MATCH_END_VICTORY : Message.MATCH_END_DEFEAT;
     }
 
-    private FinishedMatch finished(Match match, Outcome.MatchOver over, long endedAt) {
+    /** Ranked 1v1 matches with a result change both ratings; aborted matches change nothing. */
+    private Map<UUID, RatingService.Change> rate(Match match, Outcome.MatchOver over, long now) {
+        List<Match.Participant> players = List.copyOf(match.participants());
+        if (!match.isRanked() || over.reason() == EndReason.ABORTED || players.size() != 2) {
+            return Map.of();
+        }
+        Match.Participant first = players.get(0);
+        Match.Participant second = players.get(1);
+        RatingCalculator.Score score = over.isDraw() ? RatingCalculator.Score.DRAW
+                : over.winner() == first.team() ? RatingCalculator.Score.WIN : RatingCalculator.Score.LOSS;
+        Match.Ranked ranked = match.ranked();
+        RatingService.Change[] changes = ratings.rate(ranked.season(), match.kit().id(), first.uuid(),
+                ranked.ratings().get(first.uuid()), second.uuid(), ranked.ratings().get(second.uuid()), score, now);
+        leaderboards.changed(ranked.season(), match.kit().id());
+        return Map.of(first.uuid(), changes[0], second.uuid(), changes[1]);
+    }
+
+    private FinishedMatch finished(Match match, Outcome.MatchOver over, long endedAt,
+                                   Map<UUID, RatingService.Change> changes) {
         List<FinishedMatch.PlayerResult> players = new ArrayList<>();
         for (Match.Participant participant : match.participants()) {
+            RatingService.Change change = changes.get(participant.uuid());
+            FinishedMatch.RatingLine line = change == null ? null : new FinishedMatch.RatingLine(
+                    change.before().displayRating(), change.after().displayRating(), change.after().placementsLeft(),
+                    change.beltAfter(), change.before().isPlaced()
+                    && ratings.belts().isPromotion(change.beltBefore(), change.beltAfter()),
+                    change.justPlaced(), change.factor());
             players.add(new FinishedMatch.PlayerResult(participant.uuid(), participant.name(), participant.team(),
                     participant.finalItems() == null ? -1 : participant.finalHealth(),
                     participant.finalItems() == null ? -1 : participant.finalFood(),
-                    participant.stats().summary(), participant.finalItems()));
+                    participant.stats().summary(), participant.finalItems(), line));
         }
         String arenaName = arenas.arena(match.arenaId()).map(arena -> arena.definition().displayName())
                 .orElse(match.arenaId());
         return new FinishedMatch(match.id(), match.kit().id(), match.kit().kit().displayName(), arenaName,
-                duration(match, endedAt), over.reason(), over.winner(), match.score(), players);
+                duration(match, endedAt), over.reason(), over.winner(), match.score(), match.isRanked(), players);
+    }
+
+    /** Titles for a new belt or the end of the placements, shown after the "Yame!" title. */
+    private void celebrate(Match match, Map<UUID, RatingService.Change> changes) {
+        for (RatingService.Change change : changes.values()) {
+            Player player = Bukkit.getPlayer(change.player());
+            if (player == null) {
+                continue;
+            }
+            Message message;
+            if (change.justPlaced()) {
+                message = Message.RANKED_PLACED;
+            } else if (change.before().isPlaced() && ratings.belts().isPromotion(change.beltBefore(), change.beltAfter())) {
+                message = Message.RANKED_PROMOTED;
+            } else {
+                continue;
+            }
+            scheduler.runForEntityLater(player, () -> messages.send(player, message,
+                    component("belt", display.belt(change.beltAfter())),
+                    placeholder("rating", change.after().displayRating()),
+                    formatted("kit", match.kit().kit().displayName())), null, 40);
+        }
+    }
+
+    private void fireEndEvents(Match match, Outcome.MatchOver over, FinishedMatch finished,
+                               Map<UUID, RatingService.Change> changes) {
+        for (RatingService.Change change : changes.values()) {
+            Bukkit.getPluginManager().callEvent(new RatingChangeEvent(change.player(), match.kit().id(),
+                    match.ranked().season(), change.before().displayRating(), change.after().displayRating(),
+                    change.beltBefore().name(), change.beltAfter().name(), change.after().placementsLeft(), match.id()));
+        }
+        List<UUID> winners = new ArrayList<>();
+        List<UUID> losers = new ArrayList<>();
+        for (Match.Participant participant : match.participants()) {
+            (!over.isDraw() && participant.team() == over.winner() ? winners : losers).add(participant.uuid());
+        }
+        Bukkit.getPluginManager().callEvent(new MatchEndEvent(match.id(), match.kit().id(), match.isRanked(),
+                MatchEndEvent.Result.valueOf(over.reason().name()), winners, losers, finished.durationMillis()));
     }
 
     private static long duration(Match match, long endedAt) {
         return match.fightStartedAt() == 0 ? 0 : endedAt - match.fightStartedAt();
     }
 
-    private void store(Match match, Outcome.MatchOver over, long endedAt) {
+    private void store(Match match, Outcome.MatchOver over, long endedAt, Map<UUID, RatingService.Change> changes) {
         List<MatchRecord.Participant> players = new ArrayList<>();
+        List<MatchResult.RatingWrite> ratingWrites = new ArrayList<>();
+        List<MatchResult.StatsWrite> statsWrites = new ArrayList<>();
         for (Match.Participant participant : match.participants()) {
+            RatingService.Change change = changes.get(participant.uuid());
             players.add(new MatchRecord.Participant(participant.uuid(), participant.name(), participant.team(),
-                    null, null, participant.stats().summary(), participant.finalHealth(),
-                    serialize(participant.finalItems())));
+                    change == null ? null : change.before().displayRating(),
+                    change == null ? null : change.after().displayRating(),
+                    participant.stats().summary(), participant.finalHealth(), serialize(participant.finalItems())));
+            if (change != null) {
+                ratingWrites.add(new MatchResult.RatingWrite(participant.uuid(), match.kit().id(),
+                        match.ranked().season(), change.after()));
+            }
+            if (over.reason() != EndReason.ABORTED) {
+                KitStats.Result result = over.isDraw() ? KitStats.Result.DRAW
+                        : participant.team() == over.winner() ? KitStats.Result.WIN : KitStats.Result.LOSS;
+                statsWrites.add(new MatchResult.StatsWrite(participant.uuid(), match.kit().id(), result,
+                        participant.kills(), participant.deaths()));
+                ratings.recordStats(participant.uuid(), match.kit().id(), result, participant.kills(),
+                        participant.deaths());
+            }
         }
         long startedAt = match.fightStartedAt() == 0 ? match.createdAt() : match.fightStartedAt();
-        MatchRecord record = new MatchRecord(match.id(), match.kit().id(), match.arenaId(), false, null,
-                startedAt, endedAt, over.isDraw() ? null : over.winner(), over.reason(), players);
-        repository.save(record).whenComplete((ignored, error) -> {
+        MatchRecord record = new MatchRecord(match.id(), match.kit().id(), match.arenaId(), match.isRanked(),
+                match.isRanked() ? match.ranked().season() : null, startedAt, endedAt,
+                over.isDraw() ? null : over.winner(), over.reason(), players);
+        repository.save(new MatchResult(record, ratingWrites, statsWrites)).whenComplete((ignored, error) -> {
             if (error != null) {
                 log.error("Could not store match " + match.id(), error);
             } else {

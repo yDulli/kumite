@@ -145,7 +145,7 @@ public final class DuelService implements Listener {
             messages.send(target, Message.DUEL_TARGET_BUSY, placeholder("player", sender.getName()));
             return;
         }
-        MatchService.StartResult result = matches.start(sender, target, kit, Match.Origin.DUEL);
+        MatchService.StartResult result = matches.start(sender, target, kit, Match.Origin.DUEL, false);
         switch (result) {
             case STARTED -> {
                 requests.removeAll(sender.getUniqueId());

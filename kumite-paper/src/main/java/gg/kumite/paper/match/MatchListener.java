@@ -146,7 +146,11 @@ public final class MatchListener implements Listener {
                 }
             }
         }
-        match.participant(victim.getUniqueId()).stats().damaged(dealt, attacker != null);
+        Match.Participant hurt = match.participant(victim.getUniqueId());
+        hurt.stats().damaged(dealt, attacker != null);
+        if (attacker != null) {
+            hurt.attackedBy(attacker.uuid(), System.currentTimeMillis());
+        }
         if (damage >= left && !holdsTotem(victim)) {
             event.setCancelled(true);
             matches.eliminate(match, victim);

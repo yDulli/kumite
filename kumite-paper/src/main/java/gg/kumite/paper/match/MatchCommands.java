@@ -10,6 +10,7 @@ import com.mojang.brigadier.tree.LiteralCommandNode;
 import gg.kumite.core.log.KumiteLogger;
 import gg.kumite.core.util.Ulid;
 import gg.kumite.paper.Permissions;
+import gg.kumite.paper.command.CommandRegistration;
 import gg.kumite.paper.command.CommandSupport;
 import gg.kumite.paper.duel.DuelService;
 import gg.kumite.paper.kit.KitService;
@@ -63,26 +64,24 @@ public final class MatchCommands {
     }
 
     /** The commands with their descriptions for the command registrar. */
-    public record Registration(LiteralCommandNode<CommandSourceStack> node, String description) {
-    }
-
-    public List<Registration> commands() {
+    public List<CommandRegistration> commands() {
         return List.of(
-                new Registration(queue(), "Join a queue"),
-                new Registration(leave(), "Leave the queue, your match or spectating"),
-                new Registration(duel(), "Challenge a player"),
-                new Registration(spectate(), "Watch a player's match"),
-                new Registration(matchInventory(), "Show a player's inventory at the end of a match"));
+                new CommandRegistration(queue(false), "Join an unranked queue"),
+                new CommandRegistration(queue(true), "Join a ranked queue"),
+                new CommandRegistration(leave(), "Leave the queue, your match or spectating"),
+                new CommandRegistration(duel(), "Challenge a player"),
+                new CommandRegistration(spectate(), "Watch a player's match"),
+                new CommandRegistration(matchInventory(), "Show a player's inventory at the end of a match"));
     }
 
-    private LiteralCommandNode<CommandSourceStack> queue() {
-        return Commands.literal("queue")
+    private LiteralCommandNode<CommandSourceStack> queue(boolean ranked) {
+        return Commands.literal(ranked ? "ranked" : "queue")
                 .requires(source -> source.getSender().hasPermission(Permissions.USE))
-                .executes(context -> support.withPlayer(context, queues::openMenu))
+                .executes(context -> support.withPlayer(context, player -> queues.openMenu(player, ranked)))
                 .then(Commands.argument("kit", StringArgumentType.word())
-                        .suggests(this::suggestKits)
+                        .suggests(ranked ? this::suggestRankedKits : this::suggestKits)
                         .executes(context -> support.withPlayer(context, player ->
-                                withKit(context, player, kit -> queues.join(player, kit)))))
+                                withKit(context, player, kit -> queues.join(player, kit, ranked)))))
                 .build();
     }
 
@@ -182,7 +181,7 @@ public final class MatchCommands {
                 }
             }
             new MatchInventoryMenu(new FinishedMatch.PlayerResult(uuid, participant.name(), 0, participant.health(),
-                    -1, participant.stats(), items), messages).open(viewer);
+                    -1, participant.stats(), items, null), messages).open(viewer);
         }, scheduler.syncExecutor());
     }
 
@@ -223,6 +222,12 @@ public final class MatchCommands {
     private CompletableFuture<Suggestions> suggestKits(CommandContext<CommandSourceStack> context,
                                                       SuggestionsBuilder builder) {
         return CommandSupport.suggest(builder, kits.ids());
+    }
+
+    private CompletableFuture<Suggestions> suggestRankedKits(CommandContext<CommandSourceStack> context,
+                                                            SuggestionsBuilder builder) {
+        return CommandSupport.suggest(builder, kits.kits().stream().filter(kit -> kit.kit().ranked())
+                .map(LoadedKit::id).toList());
     }
 
     private CompletableFuture<Suggestions> suggestPlayers(CommandContext<CommandSourceStack> context,

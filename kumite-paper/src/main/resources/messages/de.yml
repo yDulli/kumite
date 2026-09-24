@@ -44,6 +44,7 @@ admin:
     <accent>/kumite arena</accent> <muted>list · info · pool · try · verify · delete</muted>
     <accent>/kumite kit defaults</accent> <muted>·</muted> <accent>/kumite arena defaults</accent> <muted>– fehlende Standard-Kits / -Arenen ergänzen</muted>
     <accent>/kumite setlobby</accent> <muted>– die Lobby ist dort, wo du stehst</muted>
+    <accent>/kumite season</accent> <muted>info · start [name] · end – Ranked-Saisons</muted>
   # /kumite version. Platzhalter: <version> <commit> <server> <java> <storage> <language>
   version: |-
     <primary><bold>KUMITE</bold></primary> <text><version></text> <muted>(<commit>)</muted>
@@ -87,6 +88,29 @@ admin:
   lobby-set:
     chat: "<prefix><success>Lobby gesetzt</success> <muted>(<world> <x>, <y>, <z>)</muted><text>. Nach jedem Match landen Spieler hier.</text>"
     sound: "block.note_block.pling:0.7:1.6"
+  season:
+    # Keine Saison läuft.
+    none-active: "<prefix><muted>Es läuft keine Ranked-Saison.</muted> <accent>/kumite season start [name]</accent> <muted>startet eine.</muted>"
+    # Platzhalter: <season> <started> <days>
+    info: "<prefix><text>Saison</text> <accent><season></accent> <muted>· läuft seit <started> (<days> Tage)</muted>"
+    # Eine Zeile pro beendeter Saison. Platzhalter: <season> <from> <to>
+    info-past: " <muted>•</muted> <text><season></text> <muted><from> – <to></muted>"
+    invalid-name: "<prefix><error>Saisonnamen haben 1–64 Zeichen, ohne < und Zeilenumbrüche.</error>"
+    # Platzhalter: <season> <current> <confirm> (Knopf: <confirm>…</confirm>)
+    start-confirm: |-
+      <prefix><text>Saison</text> <accent><season></accent> <text>starten?</text> <muted>Saison <current> endet, ihre Belohnungen werden verteilt und alle Ratings rücken Richtung Startwert (ranked.yml → soft-reset).</muted>
+      <confirm><primary><bold>[Saison starten]</bold></primary></confirm> <muted>· 30 s</muted>
+    # Platzhalter: <season> <confirm> (Knopf: <confirm>…</confirm>)
+    end-confirm: |-
+      <prefix><text>Saison</text> <accent><season></accent> <text>beenden?</text> <muted>Die Belohnungen werden verteilt, Ranked pausiert bis zur nächsten Saison.</muted>
+      <confirm><error><bold>[Saison beenden]</bold></error></confirm> <muted>· 30 s</muted>
+    nothing-to-confirm: "<prefix><muted>Nichts zu bestätigen (oder länger als 30 s her).</muted>"
+    # Platzhalter: <reason>
+    failed: "<prefix><error>Das hat nicht geklappt:</error> <text><reason></text>"
+    # Platzhalter: <season> <ratings>
+    started:
+      chat: "<prefix><success>Saison</success> <accent><season></accent> <success>gestartet.</success> <muted><ratings> Rating(s) mit Soft-Reset übernommen.</muted>"
+      sound: "ui.toast.challenge_complete:0.6:1"
 
   kit:
     # Platzhalter: <kit>
@@ -386,6 +410,31 @@ queue:
     sound: "block.note_block.hat:0.6:0.9"
   # Platzhalter: <ping> <limit>
   ping-too-high: "<prefix><error>Dein Ping ist zu hoch für die Warteschlange</error> <muted>(<ping> ms, Limit <limit> ms).</muted>"
+  ranked-menu:
+    # Menütitel von /ranked.
+    title: "<primary>Ranked</primary> <muted>· 1v1</muted>"
+    # Kit-Icon (Name + Beschreibung). Platzhalter: <kit> <queued> <fighting> <standing> (dein Gurt und Rating)
+    kit: |-
+      <kit>
+      <standing>
+      <muted>Wartend:</muted> <text><queued></text> <muted>· Im Kampf:</muted> <text><fighting></text>
+
+      <accent>Klick</accent> <muted>zur Gegnersuche</muted>
+    # Kit-Icon der Warteschlange, in der der Spieler ist. Platzhalter: <kit> <queued> <fighting> <standing>
+    kit-queued: |-
+      <kit>
+      <standing>
+      <muted>Wartend:</muted> <text><queued></text> <muted>· Im Kampf:</muted> <text><fighting></text>
+
+      <success>Du suchst gerade</success>
+      <accent>Klick</accent> <muted>zum Verlassen</muted>
+  # Platzhalter: <kit>
+  ranked-joined:
+    actionbar: "<text>Suche</text> <primary>Ranked</primary> <kit><text>…</text>"
+    sound: "block.note_block.hat:0.6:1.4"
+  # Jede Sekunde während der Suche. Platzhalter: <kit> <time> <range> (akzeptierter Rating-Abstand, wächst mit der Wartezeit)
+  ranked-searching:
+    actionbar: "<primary>Ranked</primary> <kit> <muted>· ±<range> · <time> · /leave zum Abbrechen</muted>"
 
 match:
   # Keine Arena trägt einen der Arena-Tags des Kits. Platzhalter: <kit>
@@ -393,6 +442,10 @@ match:
   # Platzhalter: <opponent> <kit>
   found:
     actionbar: "<success>Gegner gefunden:</success> <accent><opponent></accent> <muted>·</muted> <kit>"
+    sound: "entity.experience_orb.pickup:0.7:1.2"
+  # Ranked-Gegner gefunden. Platzhalter: <opponent> <kit> <standing> (Gurt und Rating des Gegners)
+  found-ranked:
+    actionbar: "<success>Gegner gefunden:</success> <accent><opponent></accent> <muted>(</muted><standing><muted>) ·</muted> <primary>Ranked</primary> <kit>"
     sound: "entity.experience_orb.pickup:0.7:1.2"
   # Keine fertige Arena-Kopie: eine wird gebaut (dauert einen Moment). Platzhalter: <kit>
   preparing:
@@ -473,6 +526,14 @@ match:
     # Nur für die Kämpfer. Platzhalter: <opponent> <rematch> (Knopf: <rematch>…</rematch>)
     rematch: "<rematch><primary><bold>[Revanche]</bold></primary></rematch> <muted>gegen <opponent></muted>"
     footer: "<muted><strikethrough>                                                  </strikethrough></muted>"
+    # Ranked: die Rating-Änderung. Platzhalter: <before> <after> <change> <belt> <note>
+    rating: " <muted>Rating</muted> <text><before></text> <muted>→</muted> <accent><after></accent> <muted>(<change>) ·</muted> <belt><note>"
+    # Ranked, während der Platzierungsspiele. Platzhalter: <done> <total>
+    placement: " <muted>Platzierung</muted> <text><done>/<total></text> <muted>– dein Rating erscheint, sobald du platziert bist</muted>"
+    # Ranked, nach dem letzten Platzierungsspiel. Platzhalter: <belt> <rating>
+    placed: " <success>Platziert:</success> <belt> <muted>·</muted> <accent><rating></accent>"
+    # Hinter der Rating-Zeile, wenn derselbe Gegner kürzlich schon dran war. Platzhalter: <percent>
+    repeat-note: " <muted>(<percent>% – derselbe Gegner erneut)</muted>"
   inventory:
     # Menütitel der Inventar-Ansicht. Platzhalter: <name>
     title: "<primary>Inventar</primary> <muted>·</muted> <text><name></text>"
@@ -541,3 +602,118 @@ leave:
   # /leave ohne Warteschlange, Match oder Zuschauen.
   nothing:
     actionbar: "<muted>Es gibt nichts zu verlassen.</muted>"
+
+ranked:
+  # Ein Gurt in seiner Farbe (Farben und Namen stehen in ranked.yml). Platzhalter: <belt>
+  belt: "<belt>-Gurt"
+  standing:
+    # Ein platzierter Spieler. Platzhalter: <belt> <rating>
+    placed: "<belt> <muted>·</muted> <text><rating></text>"
+    # Einer der Besten (Dan-Grad). Platzhalter: <belt> <dan> <rating>
+    dan: "<belt> <accent><dan>. Dan</accent> <muted>·</muted> <text><rating></text>"
+    # Noch in den Platzierungsspielen. Platzhalter: <done> <total>
+    placement: "<muted>Platzierung</muted> <text><done>/<total></text>"
+  no-season: "<prefix><muted>Ranked pausiert zwischen den Saisons.</muted>"
+  no-kits: "<prefix><muted>Noch kein Kit ist ranked.</muted>"
+  # Platzhalter: <kit>
+  not-ranked-kit: "<prefix><kit> <error>hat keine Ranked-Warteschlange.</error>"
+  no-permission: "<prefix><error>Du darfst kein Ranked spielen.</error>"
+  loading:
+    actionbar: "<muted>Dein Rating wird geladen…</muted>"
+  # Während der Suche hat eine Saison begonnen oder geendet.
+  season-changed: "<prefix><muted>Die Saison hat gewechselt – bitte tritt der Ranked-Warteschlange neu bei.</muted>"
+  # Nach einem Match mit höherem Gurt. Platzhalter: <belt> <rating> <kit>
+  promoted:
+    title: "<belt>"
+    subtitle: "<muted>Aufgestiegen in</muted> <kit> <muted>· <rating></muted>"
+    sound: "ui.toast.challenge_complete:0.8:1.2"
+  # Nach dem letzten Platzierungsspiel. Platzhalter: <belt> <rating> <kit>
+  placed:
+    title: "<belt>"
+    subtitle: "<muted>Platziert in</muted> <kit> <muted>· <rating></muted>"
+    sound: "ui.toast.challenge_complete:0.8:1"
+
+season:
+  # An alle Spieler online. Platzhalter: <season>
+  started:
+    chat: "<prefix><primary><bold><season></bold></primary> <text>hat begonnen – die Ratings wurden sanft zurückgesetzt, die Platzierungsspiele entscheiden über deinen neuen Gurt.</text>"
+    sound: "entity.ender_dragon.growl:0.4:1.2"
+  # An alle Spieler online. Platzhalter: <season>
+  ended:
+    chat: "<prefix><text>Saison</text> <accent><season></accent> <text>ist beendet. Danke fürs Kämpfen!</text>"
+    sound: "block.note_block.pling:0.7:1"
+
+stats:
+  # Menütitel von /stats. Platzhalter: <player>
+  title: "<primary>Statistik</primary> <muted>·</muted> <text><player></text>"
+  # Kopf-Item (Name + Beschreibung). Platzhalter: <player> <matches> <wins> <losses> <draws> <winrate> <kills> <deaths> <best>
+  overview: |-
+    <text><bold><player></bold></text>
+    <muted>Matches:</muted> <text><matches></text> <muted>· Siegquote</muted> <text><winrate>%</text>
+    <muted>Siege</muted> <success><wins></success> <muted>· Niederlagen</muted> <error><losses></error> <muted>· Unentschieden</muted> <text><draws></text>
+    <muted>Kills</muted> <text><kills></text> <muted>· Tode</muted> <text><deaths></text>
+    <muted>Längste Siegesserie:</muted> <text><best></text>
+  # Kit-Item (Name + Beschreibung). Platzhalter: <kit> <wins> <losses> <draws> <winrate> <kills> <deaths> <streak> <best> <standing>
+  kit: |-
+    <kit>
+    <standing>
+    <muted>Siege</muted> <success><wins></success> <muted>· Niederlagen</muted> <error><losses></error> <muted>· Unentschieden</muted> <text><draws></text>
+    <muted>Siegquote</muted> <text><winrate>%</text> <muted>· Kills</muted> <text><kills></text> <muted>· Tode</muted> <text><deaths></text>
+    <muted>Siegesserie</muted> <text><streak></text> <muted>(beste <best>)</muted>
+  # Stand-Zeile von Kits ohne Ranked-Warteschlange.
+  unranked-kit: "<muted>Nur unranked</muted>"
+  # Eines der letzten Matches (Name + Beschreibung). Platzhalter: <result> <opponent> <kit> <mode> <rating> <ago> <duration>
+  history: |-
+    <result> <muted>gegen</muted> <text><opponent></text>
+    <kit> <muted>·</muted> <mode> <rating>
+    <muted>vor <ago> · <duration></muted>
+
+    <accent>Klick</accent> <muted>für das Inventar</muted>
+  # Rating-Änderung eines Ranked-Matches im Verlauf. Platzhalter: <before> <after> <change>
+  history-rating: "<muted>· <before> →</muted> <text><after></text> <muted>(<change>)</muted>"
+  # Statt des Verlaufs.
+  history-empty: "<muted>Noch keine Matches</muted>"
+  mode:
+    ranked: "<primary>Ranked</primary>"
+    unranked: "<muted>Unranked</muted>"
+  # Platzhalter: <player>
+  unknown-player: "<prefix><error>Kumite kennt keinen Spieler namens</error> <accent><player></accent><error>.</error>"
+
+leaderboard:
+  # Menütitel von /leaderboard. Platzhalter: <season>
+  kits-title: "<primary>Bestenlisten</primary> <muted>·</muted> <text><season></text>"
+  # Kit-Icon (Name + Beschreibung). Platzhalter: <kit> <leader> <rating> <placed>
+  kit-icon: |-
+    <kit>
+    <muted>Spitze:</muted> <accent><leader></accent> <muted>(<rating>)</muted>
+    <muted>Platzierte Spieler:</muted> <text><placed></text>
+
+    <accent>Klick</accent> <muted>für die Top 21</muted>
+  # Menütitel der Bestenliste eines Kits. Platzhalter: <kit> <season>
+  title: "<kit> <muted>·</muted> <text><season></text>"
+  loading: "<muted>Wird geladen…</muted>"
+  empty: |-
+    <muted>Noch niemand platziert</muted>
+    <muted>Spiel Ranked und sei der Erste!</muted>
+  # Ein Spieler (Name + Beschreibung). Platzhalter: <position> <player> <standing> <wins> <losses> <games> <peak>
+  entry: |-
+    <accent>#<position></accent> <text><player></text>
+    <standing>
+    <muted>Siege</muted> <success><wins></success> <muted>· Niederlagen</muted> <error><losses></error> <muted>· Spiele</muted> <text><games></text>
+    <muted>Bestwert</muted> <text><peak></text>
+  # Der Betrachter (Name + Beschreibung). Platzhalter: <position> <standing>
+  self: |-
+    <text>Du</text> <muted>· #<position></muted>
+    <standing>
+  back: |-
+    <text>Zurück</text>
+    <muted>zu allen Kits</muted>
+  # Platzhalter: <season>
+  previous-season: |-
+    <text>Vorherige Saison</text>
+    <muted><season></muted>
+  # Platzhalter: <season>
+  next-season: |-
+    <text>Nächste Saison</text>
+    <muted><season></muted>
+  nothing: "<prefix><muted>Es gibt noch keine Bestenliste.</muted>"

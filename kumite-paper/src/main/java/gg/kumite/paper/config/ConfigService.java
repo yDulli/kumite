@@ -49,7 +49,9 @@ public final class ConfigService {
         KumiteConfig config = KumiteConfig.parse(yaml, dataFolder, warnings);
         MessageBundle messages = loadMessages(config, warnings);
         Map<String, KnockbackProfile> knockback = loadKnockback(warnings);
-        return new LoadedConfig(config, messages, knockback, warnings);
+        RankedSettings ranked = RankedSettings.parse(YamlFile.load(dataFolder.resolve("ranked.yml"), "ranked.yml",
+                bundled("ranked.yml"), Set.of(), log), warnings);
+        return new LoadedConfig(config, messages, knockback, ranked, warnings);
     }
 
     private Map<String, KnockbackProfile> loadKnockback(List<String> warnings) throws ConfigException {

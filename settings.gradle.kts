@@ -19,6 +19,12 @@ dependencyResolutionManagement {
                 includeGroup("net.md-5")
             }
         }
+        maven("https://repo.extendedclip.com/releases/") {
+            name = "placeholderapi"
+            content {
+                includeGroup("me.clip")
+            }
+        }
     }
 }
 

@@ -1,12 +1,17 @@
 package gg.kumite.paper.menu;
 
+import com.destroystokyo.paper.profile.PlayerProfile;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.SkullMeta;
 
 /**
  * Small builder for menu icons. Names and lore are never italic unless the text asks for it.
@@ -27,6 +32,18 @@ public final class Items {
 
     public static Items of(Material material) {
         return new Items(new ItemStack(material));
+    }
+
+    /**
+     * A player head. Online players show their skin right away; for others the head is resolved by the client from
+     * the name and id (no blocking profile lookup on the server).
+     */
+    public static Items head(UUID player, String name) {
+        ItemStack head = new ItemStack(Material.PLAYER_HEAD);
+        Player online = Bukkit.getPlayer(player);
+        PlayerProfile profile = online != null ? online.getPlayerProfile() : Bukkit.createProfile(player, name);
+        head.editMeta(SkullMeta.class, meta -> meta.setPlayerProfile(profile));
+        return new Items(head);
     }
 
     /** Starts from a copy of an existing item (e.g. a kit icon). */

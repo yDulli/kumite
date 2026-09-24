@@ -15,6 +15,8 @@ dependencies {
     compileOnly(libs.paper.api)
     // Loaded at runtime through the `libraries:` section of plugin.yml, never shaded.
     compileOnly(libs.hikari)
+    // Optional: placeholders for other plugins, only used when PlaceholderAPI is installed.
+    compileOnly(libs.placeholderapi)
 
     testImplementation(libs.paper.api)
     testImplementation(libs.hikari)

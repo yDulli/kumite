@@ -4,6 +4,7 @@ import gg.kumite.core.arena.BlockPositions;
 import gg.kumite.core.match.CombatStats;
 import gg.kumite.core.match.MatchCore;
 import gg.kumite.core.match.MatchState;
+import gg.kumite.core.rating.PlayerRating;
 import gg.kumite.core.scheduler.TaskHandle;
 import gg.kumite.core.util.LongHashSet;
 import gg.kumite.paper.arena.ArenaInstance;
@@ -40,6 +41,10 @@ public final class Match {
         private final String name;
         private final int team;
         private final CombatStats stats = new CombatStats();
+        private int kills;
+        private int deaths;
+        private UUID lastAttacker;
+        private long lastAttackedAt;
         private ItemStack[] finalItems;
         private double finalHealth;
         private int finalFood;
@@ -76,6 +81,20 @@ public final class Match {
             left = true;
         }
 
+        public int kills() {
+            return kills;
+        }
+
+        public int deaths() {
+            return deaths;
+        }
+
+        /** Remembers who hit this player last (credited with the kill if the player is defeated soon after). */
+        public void attackedBy(UUID attacker, long now) {
+            lastAttacker = attacker;
+            lastAttackedAt = now;
+        }
+
         /** Remembers the player's items, health and food as the end state shown in the summary. */
         void capture(Player player, boolean defeated) {
             finalItems = Arrays.stream(player.getInventory().getContents())
@@ -98,10 +117,14 @@ public final class Match {
         }
     }
 
+    /** A kill counts for the last attacker if the defeat follows within this time (e.g. knocked off in Sumo). */
+    private static final long KILL_CREDIT_MILLIS = 15_000;
+
     private final String id;
     private final LoadedKit kit;
     private final String arenaId;
     private final Origin origin;
+    private final Ranked ranked;
     private final MatchCore core;
     private final long createdAt;
     private final Map<UUID, Participant> participants = new LinkedHashMap<>();
@@ -113,11 +136,26 @@ public final class Match {
     private double fallLevel = Double.NEGATIVE_INFINITY;
     private TaskHandle timer;
 
-    Match(String id, LoadedKit kit, String arenaId, Origin origin, List<List<Player>> teams, long createdAt) {
+    /**
+     * Ranked details of a match.
+     *
+     * @param season  season id
+     * @param ratings every player's rating when the match started
+     */
+    public record Ranked(int season, Map<UUID, PlayerRating> ratings) {
+
+        public Ranked {
+            ratings = Map.copyOf(ratings);
+        }
+    }
+
+    Match(String id, LoadedKit kit, String arenaId, Origin origin, Ranked ranked, List<List<Player>> teams,
+          long createdAt) {
         this.id = id;
         this.kit = kit;
         this.arenaId = arenaId;
         this.origin = origin;
+        this.ranked = ranked;
         this.createdAt = createdAt;
         List<List<UUID>> ids = new ArrayList<>();
         for (int team = 0; team < teams.size(); team++) {
@@ -145,6 +183,36 @@ public final class Match {
 
     public Origin origin() {
         return origin;
+    }
+
+    public boolean isRanked() {
+        return ranked != null;
+    }
+
+    /** Ranked details, or {@code null} for unranked matches. */
+    public Ranked ranked() {
+        return ranked;
+    }
+
+    /** Counts a defeat: a death for the player, a kill for whoever hit them last (or the only opponent). */
+    void recordDefeat(UUID victim, long now) {
+        Participant defeated = participants.get(victim);
+        if (defeated == null) {
+            return;
+        }
+        defeated.deaths++;
+        Participant killer = null;
+        if (defeated.lastAttacker != null && now - defeated.lastAttackedAt <= KILL_CREDIT_MILLIS) {
+            killer = participants.get(defeated.lastAttacker);
+        }
+        if (killer == null) {
+            List<Participant> opponents = participants.values().stream()
+                    .filter(participant -> participant.team() != defeated.team()).toList();
+            killer = opponents.size() == 1 ? opponents.getFirst() : null;
+        }
+        if (killer != null && killer.team() != defeated.team()) {
+            killer.kills++;
+        }
     }
 
     public MatchCore core() {

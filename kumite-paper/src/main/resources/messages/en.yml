@@ -44,6 +44,7 @@ admin:
     <accent>/kumite arena</accent> <muted>list · info · pool · try · verify · delete</muted>
     <accent>/kumite kit defaults</accent> <muted>·</muted> <accent>/kumite arena defaults</accent> <muted>– add missing premade kits / arenas</muted>
     <accent>/kumite setlobby</accent> <muted>– the lobby is where you stand</muted>
+    <accent>/kumite season</accent> <muted>info · start [name] · end – ranked seasons</muted>
   # /kumite version. Placeholders: <version> <commit> <server> <java> <storage> <language>
   version: |-
     <primary><bold>KUMITE</bold></primary> <text><version></text> <muted>(<commit>)</muted>
@@ -87,6 +88,29 @@ admin:
   lobby-set:
     chat: "<prefix><success>Lobby set</success> <muted>(<world> <x>, <y>, <z>)</muted><text>. Players return here after every match.</text>"
     sound: "block.note_block.pling:0.7:1.6"
+  season:
+    # No season is running.
+    none-active: "<prefix><muted>No ranked season is running.</muted> <accent>/kumite season start [name]</accent> <muted>starts one.</muted>"
+    # Placeholders: <season> <started> <days>
+    info: "<prefix><text>Season</text> <accent><season></accent> <muted>· running since <started> (<days> days)</muted>"
+    # One line per ended season. Placeholders: <season> <from> <to>
+    info-past: " <muted>•</muted> <text><season></text> <muted><from> – <to></muted>"
+    invalid-name: "<prefix><error>Season names are 1–64 characters, without < and line breaks.</error>"
+    # Placeholders: <season> <current> <confirm> (button: <confirm>…</confirm>)
+    start-confirm: |-
+      <prefix><text>Start season</text> <accent><season></accent><text>?</text> <muted>Season <current> ends, its rewards run, and every rating moves towards the start rating (ranked.yml → soft-reset).</muted>
+      <confirm><primary><bold>[Start the season]</bold></primary></confirm> <muted>· 30 s</muted>
+    # Placeholders: <season> <confirm> (button: <confirm>…</confirm>)
+    end-confirm: |-
+      <prefix><text>End season</text> <accent><season></accent><text>?</text> <muted>Its rewards run and ranked pauses until a new season starts.</muted>
+      <confirm><error><bold>[End the season]</bold></error></confirm> <muted>· 30 s</muted>
+    nothing-to-confirm: "<prefix><muted>Nothing to confirm (or it took longer than 30 s).</muted>"
+    # Placeholders: <reason>
+    failed: "<prefix><error>That didn't work:</error> <text><reason></text>"
+    # Placeholders: <season> <ratings>
+    started:
+      chat: "<prefix><success>Season</success> <accent><season></accent> <success>started.</success> <muted><ratings> rating(s) carried over with the soft reset.</muted>"
+      sound: "ui.toast.challenge_complete:0.6:1"
 
   kit:
     # Placeholders: <kit>
@@ -386,6 +410,31 @@ queue:
     sound: "block.note_block.hat:0.6:0.9"
   # Placeholders: <ping> <limit>
   ping-too-high: "<prefix><error>Your ping is too high to queue</error> <muted>(<ping> ms, limit <limit> ms).</muted>"
+  ranked-menu:
+    # Menu title of /ranked.
+    title: "<primary>Ranked</primary> <muted>· 1v1</muted>"
+    # Kit icon (name + lore). Placeholders: <kit> <queued> <fighting> <standing> (your belt and rating)
+    kit: |-
+      <kit>
+      <standing>
+      <muted>Waiting:</muted> <text><queued></text> <muted>· Fighting:</muted> <text><fighting></text>
+
+      <accent>Click</accent> <muted>to search an opponent</muted>
+    # Kit icon of the queue the player is in. Placeholders: <kit> <queued> <fighting> <standing>
+    kit-queued: |-
+      <kit>
+      <standing>
+      <muted>Waiting:</muted> <text><queued></text> <muted>· Fighting:</muted> <text><fighting></text>
+
+      <success>You are searching</success>
+      <accent>Click</accent> <muted>to leave</muted>
+  # Placeholders: <kit>
+  ranked-joined:
+    actionbar: "<text>Searching</text> <primary>Ranked</primary> <kit><text>…</text>"
+    sound: "block.note_block.hat:0.6:1.4"
+  # Every second while searching. Placeholders: <kit> <time> <range> (accepted rating difference, grows while waiting)
+  ranked-searching:
+    actionbar: "<primary>Ranked</primary> <kit> <muted>· ±<range> · <time> · /leave to stop</muted>"
 
 match:
   # No arena has one of the kit's arena tags. Placeholders: <kit>
@@ -393,6 +442,10 @@ match:
   # Placeholders: <opponent> <kit>
   found:
     actionbar: "<success>Opponent found:</success> <accent><opponent></accent> <muted>·</muted> <kit>"
+    sound: "entity.experience_orb.pickup:0.7:1.2"
+  # Ranked match found. Placeholders: <opponent> <kit> <standing> (the opponent's belt and rating)
+  found-ranked:
+    actionbar: "<success>Opponent found:</success> <accent><opponent></accent> <muted>(</muted><standing><muted>) ·</muted> <primary>Ranked</primary> <kit>"
     sound: "entity.experience_orb.pickup:0.7:1.2"
   # No ready arena copy: one is being built (takes a moment). Placeholders: <kit>
   preparing:
@@ -473,6 +526,14 @@ match:
     # Only for the fighters. Placeholders: <opponent> <rematch> (button: <rematch>…</rematch>)
     rematch: "<rematch><primary><bold>[Rematch]</bold></primary></rematch> <muted>against <opponent></muted>"
     footer: "<muted><strikethrough>                                                  </strikethrough></muted>"
+    # Ranked: the rating change. Placeholders: <before> <after> <change> <belt> <note>
+    rating: " <muted>Rating</muted> <text><before></text> <muted>→</muted> <accent><after></accent> <muted>(<change>) ·</muted> <belt><note>"
+    # Ranked, during the placement games. Placeholders: <done> <total>
+    placement: " <muted>Placement</muted> <text><done>/<total></text> <muted>– your rating shows once you are placed</muted>"
+    # Ranked, after the last placement game. Placeholders: <belt> <rating>
+    placed: " <success>Placed:</success> <belt> <muted>·</muted> <accent><rating></accent>"
+    # Added to the rating line when the same opponent was played recently. Placeholders: <percent>
+    repeat-note: " <muted>(<percent>% – same opponent again)</muted>"
   inventory:
     # Menu title of the inventory view. Placeholders: <name>
     title: "<primary>Inventory</primary> <muted>·</muted> <text><name></text>"
@@ -541,3 +602,118 @@ leave:
   # /leave while not in a queue, match or spectating.
   nothing:
     actionbar: "<muted>There is nothing to leave.</muted>"
+
+ranked:
+  # A belt in its color (colors and names are set in ranked.yml). Placeholders: <belt>
+  belt: "<belt> Belt"
+  standing:
+    # A placed player. Placeholders: <belt> <rating>
+    placed: "<belt> <muted>·</muted> <text><rating></text>"
+    # One of the best players (Dan rank). Placeholders: <belt> <dan> <rating>
+    dan: "<belt> <accent><dan>. Dan</accent> <muted>·</muted> <text><rating></text>"
+    # Still in the placement games. Placeholders: <done> <total>
+    placement: "<muted>Placement</muted> <text><done>/<total></text>"
+  no-season: "<prefix><muted>Ranked is paused between seasons.</muted>"
+  no-kits: "<prefix><muted>No kit is ranked yet.</muted>"
+  # Placeholders: <kit>
+  not-ranked-kit: "<prefix><kit> <error>has no ranked queue.</error>"
+  no-permission: "<prefix><error>You can't play ranked.</error>"
+  loading:
+    actionbar: "<muted>Loading your rating…</muted>"
+  # A season started or ended while searching.
+  season-changed: "<prefix><muted>The season changed – please join the ranked queue again.</muted>"
+  # After a match that reached a higher belt. Placeholders: <belt> <rating> <kit>
+  promoted:
+    title: "<belt>"
+    subtitle: "<muted>Promoted in</muted> <kit> <muted>· <rating></muted>"
+    sound: "ui.toast.challenge_complete:0.8:1.2"
+  # After the last placement game. Placeholders: <belt> <rating> <kit>
+  placed:
+    title: "<belt>"
+    subtitle: "<muted>Placed in</muted> <kit> <muted>· <rating></muted>"
+    sound: "ui.toast.challenge_complete:0.8:1"
+
+season:
+  # Sent to everyone online. Placeholders: <season>
+  started:
+    chat: "<prefix><primary><bold><season></bold></primary> <text>has begun – ratings were softly reset, the placement games decide your new belt.</text>"
+    sound: "entity.ender_dragon.growl:0.4:1.2"
+  # Sent to everyone online. Placeholders: <season>
+  ended:
+    chat: "<prefix><text>Season</text> <accent><season></accent> <text>has ended. Thank you for fighting!</text>"
+    sound: "block.note_block.pling:0.7:1"
+
+stats:
+  # Menu title of /stats. Placeholders: <player>
+  title: "<primary>Stats</primary> <muted>·</muted> <text><player></text>"
+  # Head item (name + lore). Placeholders: <player> <matches> <wins> <losses> <draws> <winrate> <kills> <deaths> <best>
+  overview: |-
+    <text><bold><player></bold></text>
+    <muted>Matches:</muted> <text><matches></text> <muted>· Win rate</muted> <text><winrate>%</text>
+    <muted>Wins</muted> <success><wins></success> <muted>· Losses</muted> <error><losses></error> <muted>· Draws</muted> <text><draws></text>
+    <muted>Kills</muted> <text><kills></text> <muted>· Deaths</muted> <text><deaths></text>
+    <muted>Best win streak:</muted> <text><best></text>
+  # Kit item (name + lore). Placeholders: <kit> <wins> <losses> <draws> <winrate> <kills> <deaths> <streak> <best> <standing>
+  kit: |-
+    <kit>
+    <standing>
+    <muted>Wins</muted> <success><wins></success> <muted>· Losses</muted> <error><losses></error> <muted>· Draws</muted> <text><draws></text>
+    <muted>Win rate</muted> <text><winrate>%</text> <muted>· Kills</muted> <text><kills></text> <muted>· Deaths</muted> <text><deaths></text>
+    <muted>Win streak</muted> <text><streak></text> <muted>(best <best>)</muted>
+  # Standing line of kits without a ranked queue.
+  unranked-kit: "<muted>Unranked only</muted>"
+  # One of the latest matches (name + lore). Placeholders: <result> <opponent> <kit> <mode> <rating> <ago> <duration>
+  history: |-
+    <result> <muted>vs</muted> <text><opponent></text>
+    <kit> <muted>·</muted> <mode> <rating>
+    <muted><ago> ago · <duration></muted>
+
+    <accent>Click</accent> <muted>to see the inventory</muted>
+  # Rating change of a ranked match in the history. Placeholders: <before> <after> <change>
+  history-rating: "<muted>· <before> →</muted> <text><after></text> <muted>(<change>)</muted>"
+  # Shown instead of the history.
+  history-empty: "<muted>No matches yet</muted>"
+  mode:
+    ranked: "<primary>Ranked</primary>"
+    unranked: "<muted>Unranked</muted>"
+  # Placeholders: <player>
+  unknown-player: "<prefix><error>Kumite doesn't know a player called</error> <accent><player></accent><error>.</error>"
+
+leaderboard:
+  # Menu title of /leaderboard. Placeholders: <season>
+  kits-title: "<primary>Leaderboards</primary> <muted>·</muted> <text><season></text>"
+  # Kit icon (name + lore). Placeholders: <kit> <leader> <rating> <placed>
+  kit-icon: |-
+    <kit>
+    <muted>Leader:</muted> <accent><leader></accent> <muted>(<rating>)</muted>
+    <muted>Placed players:</muted> <text><placed></text>
+
+    <accent>Click</accent> <muted>for the top 21</muted>
+  # Menu title of a kit's leaderboard. Placeholders: <kit> <season>
+  title: "<kit> <muted>·</muted> <text><season></text>"
+  loading: "<muted>Loading…</muted>"
+  empty: |-
+    <muted>Nobody is placed yet</muted>
+    <muted>Play ranked to be the first!</muted>
+  # A player (name + lore). Placeholders: <position> <player> <standing> <wins> <losses> <games> <peak>
+  entry: |-
+    <accent>#<position></accent> <text><player></text>
+    <standing>
+    <muted>Wins</muted> <success><wins></success> <muted>· Losses</muted> <error><losses></error> <muted>· Games</muted> <text><games></text>
+    <muted>Peak</muted> <text><peak></text>
+  # The viewer (name + lore). Placeholders: <position> <standing>
+  self: |-
+    <text>You</text> <muted>· #<position></muted>
+    <standing>
+  back: |-
+    <text>Back</text>
+    <muted>to all kits</muted>
+  # Placeholders: <season>
+  previous-season: |-
+    <text>Previous season</text>
+    <muted><season></muted>
+  # Placeholders: <season>
+  next-season: |-
+    <text>Next season</text>
+    <muted><season></muted>
+  nothing: "<prefix><muted>There is no leaderboard yet.</muted>"

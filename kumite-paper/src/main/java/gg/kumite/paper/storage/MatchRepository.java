@@ -46,6 +46,11 @@ public final class MatchRepository {
         this.matchPlayers = database.table("match_players");
     }
 
+    /** Completes once every match result saved so far is written (successfully or not). */
+    public synchronized CompletableFuture<Void> flushed() {
+        return lastWrite.handle((ignored, error) -> null);
+    }
+
     /** Stores a finished match without rating or stats changes. */
     public CompletableFuture<Void> save(MatchRecord record) {
         return save(new MatchResult(record, List.of(), List.of()));

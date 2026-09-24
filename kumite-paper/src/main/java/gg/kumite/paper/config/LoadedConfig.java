@@ -11,10 +11,11 @@ import java.util.Map;
  * @param config    parsed config.yml
  * @param messages  parsed message file of the active language
  * @param knockback knockback profiles from knockback.yml, always containing {@code default}
+ * @param ranked    ranked.yml
  * @param warnings  invalid values that were replaced by defaults
  */
 public record LoadedConfig(KumiteConfig config, MessageBundle messages, Map<String, KnockbackProfile> knockback,
-                           List<String> warnings) {
+                           RankedSettings ranked, List<String> warnings) {
 
     public LoadedConfig {
         knockback = Map.copyOf(knockback);

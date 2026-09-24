@@ -4,6 +4,7 @@ import gg.kumite.core.log.KumiteLogger;
 import gg.kumite.paper.config.LobbySettings;
 import gg.kumite.paper.kit.KitLayoutService;
 import gg.kumite.paper.lobby.LobbyService;
+import gg.kumite.paper.ranked.RatingService;
 import gg.kumite.paper.storage.PlayerRepository;
 import java.util.function.Supplier;
 import org.bukkit.entity.Player;
@@ -14,22 +15,25 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
 /**
- * Player lifecycle: records joins, loads and drops per-player data, sends joining players to the lobby and ends
- * activities on quit.
+ * Player lifecycle: records joins, loads and drops per-player data (kit layouts, ratings, stats), sends joining
+ * players to the lobby and ends activities on quit.
  */
 public final class PlayerListener implements Listener {
 
     private final PlayerRepository players;
     private final KitLayoutService layouts;
+    private final RatingService ratings;
     private final PlayerStateService states;
     private final LobbyService lobby;
     private final Supplier<LobbySettings> lobbySettings;
     private final KumiteLogger log;
 
-    public PlayerListener(PlayerRepository players, KitLayoutService layouts, PlayerStateService states,
-                          LobbyService lobby, Supplier<LobbySettings> lobbySettings, KumiteLogger log) {
+    public PlayerListener(PlayerRepository players, KitLayoutService layouts, RatingService ratings,
+                          PlayerStateService states, LobbyService lobby, Supplier<LobbySettings> lobbySettings,
+                          KumiteLogger log) {
         this.players = players;
         this.layouts = layouts;
+        this.ratings = ratings;
         this.states = states;
         this.lobby = lobby;
         this.lobbySettings = lobbySettings;
@@ -45,6 +49,7 @@ public final class PlayerListener implements Listener {
                     return null;
                 });
         layouts.load(player.getUniqueId());
+        ratings.load(player.getUniqueId());
         if (lobbySettings.get().teleportOnJoin()) {
             lobby.send(player);
         }
@@ -54,5 +59,6 @@ public final class PlayerListener implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         states.handleQuit(event.getPlayer());
         layouts.unload(event.getPlayer().getUniqueId());
+        ratings.unload(event.getPlayer().getUniqueId());
     }
 }

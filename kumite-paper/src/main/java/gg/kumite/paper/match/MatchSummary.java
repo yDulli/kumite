@@ -1,5 +1,6 @@
 package gg.kumite.paper.match;
 
+import static gg.kumite.paper.message.MessageService.component;
 import static gg.kumite.paper.message.MessageService.formatted;
 import static gg.kumite.paper.message.MessageService.openUrl;
 import static gg.kumite.paper.message.MessageService.placeholder;
@@ -10,6 +11,7 @@ import gg.kumite.core.match.EndReason;
 import gg.kumite.paper.config.MatchSettings;
 import gg.kumite.paper.message.Message;
 import gg.kumite.paper.message.MessageService;
+import gg.kumite.paper.ranked.RankedDisplay;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -22,14 +24,16 @@ import net.kyori.adventure.text.JoinConfiguration;
  * The match summary: one chat message with the result, every player's statistics, buttons to view their final
  * inventories, the match link and a rematch button.
  */
-final class MatchSummary {
+public final class MatchSummary {
 
     private final MessageService messages;
     private final Supplier<MatchSettings> settings;
+    private final RankedDisplay display;
 
-    MatchSummary(MessageService messages, Supplier<MatchSettings> settings) {
+    MatchSummary(MessageService messages, Supplier<MatchSettings> settings, RankedDisplay display) {
         this.messages = messages;
         this.settings = settings;
+        this.display = display;
     }
 
     /**
@@ -70,6 +74,9 @@ final class MatchSummary {
                         placeholder("hit", stats.arrowsHit()),
                         placeholder("accuracy", stats.bowAccuracy())));
             }
+            if (player.rating() != null) {
+                lines.add(rating(player.rating()));
+            }
         }
         String url = settings.get().linkFor(match.id());
         if (url != null) {
@@ -84,6 +91,29 @@ final class MatchSummary {
         lines.add(messages.render(Message.MATCH_SUMMARY_FOOTER));
         lines.removeIf(line -> line.equals(Component.empty()));
         return Component.join(JoinConfiguration.newlines(), lines);
+    }
+
+    /** The ranked line of a player: placement progress, the placement result or the rating change. */
+    private Component rating(FinishedMatch.RatingLine line) {
+        if (line.placementsLeft() > 0) {
+            int total = display.placements();
+            return messages.render(Message.MATCH_SUMMARY_PLACEMENT,
+                    placeholder("done", total - line.placementsLeft()), placeholder("total", total));
+        }
+        if (line.justPlaced()) {
+            return messages.render(Message.MATCH_SUMMARY_PLACED, component("belt", display.belt(line.belt())),
+                    placeholder("rating", line.after()));
+        }
+        int change = line.after() - line.before();
+        Component note = line.factor() < 1
+                ? messages.render(Message.MATCH_SUMMARY_REPEAT_NOTE, placeholder("percent", Math.round(line.factor() * 100)))
+                : Component.empty();
+        return messages.render(Message.MATCH_SUMMARY_RATING,
+                placeholder("before", line.before()),
+                placeholder("after", line.after()),
+                placeholder("change", (change >= 0 ? "+" : "−") + Math.abs(change)),
+                component("belt", display.belt(line.belt())),
+                component("note", note));
     }
 
     private String result(FinishedMatch match, UUID viewer, boolean participant) {
@@ -113,14 +143,14 @@ final class MatchSummary {
     }
 
     /** Health points as hearts with one decimal, e.g. "6.5". Unknown (negative) values show as "-". */
-    static String hearts(double health) {
+    public static String hearts(double health) {
         if (health < 0) {
             return "-";
         }
         return String.format(Locale.ROOT, "%.1f", health / 2.0);
     }
 
-    static String duration(long millis) {
+    public static String duration(long millis) {
         long seconds = millis / 1000;
         return String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
     }
