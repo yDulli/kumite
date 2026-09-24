@@ -23,6 +23,8 @@ In-game acceptance tests played by [Mineflayer](https://github.com/PrismarineJS/
 | `npm run m1:after-restart` | Run after restarting the server: arena and kit layout are still there |
 | `npm run m2` | Premade kits/arenas, queue menu, queue → arena time, countdown freeze, a real fight with the summary numbers cross-checked, inventory view, Sumo (fall), best of 3, duel accept/deny/expire, rematch, disconnect, `/leave`, time limit, spectating, arena pool clean. Ends with `/stop` during a running match |
 | `npm run m2:after-restart` | Run after restarting the server: the players of the stopped match join into the lobby |
+| `npm run m3` | Ranked menu, 5 placement games with progress, placement title, rating line with the repeated-opponent factor, forfeit in the countdown costs rating, leaderboard with Dan rank, `/stats` of another player, PlaceholderAPI values, new season with soft reset and browsable old season |
+| `npm run m3:after-restart` | Run after restarting the server: active season and all-time stats are still there |
 
 ### Extra setup for `m2`
 
@@ -36,3 +38,9 @@ In-game acceptance tests played by [Mineflayer](https://github.com/PrismarineJS/
 Every check prints `PASS`/`FAIL`; the exit code is non-zero if anything failed.
 Mineflayer supports Minecraft up to 26.1, so the bot scenarios run on 1.21.4; the newest version is covered by
 console smoke tests.
+
+### Extra setup for `m3`
+
+- `KumiteBot` (operator) and `KumiteRival`; the scenario can run on the data of `m2`.
+- `plugins/Kumite/ranked.yml` with `matchmaking: { rematch-cooldown: 0s }` – the two bots have to meet repeatedly.
+- [PlaceholderAPI](https://repo.extendedclip.com/releases/me/clip/placeholderapi/) in `plugins/` (for `%kumite_…%`).

@@ -10,7 +10,9 @@
     "m1": "node m1-acceptance.mjs",
     "m1:after-restart": "node m1-acceptance.mjs --after-restart",
     "m2": "node m2-acceptance.mjs",
-    "m2:after-restart": "node m2-acceptance.mjs --after-restart"
+    "m2:after-restart": "node m2-acceptance.mjs --after-restart",
+    "m3": "node m3-acceptance.mjs",
+    "m3:after-restart": "node m3-acceptance.mjs --after-restart"
   },
   "dependencies": {
     "mineflayer": "4.39.0",
