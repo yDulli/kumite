@@ -25,7 +25,8 @@ inactivity-period: 1d
 # Ranked games before a player gets a belt and appears in the leaderboards.
 placements: 5
 
-# Belts, reached from a minimum rating. Colors in hex.
+# Belts, reached from a minimum rating. Colors in hex. Names are shown as they are – German servers can use
+# Weiß, Gelb, Orange, Grün, Blau, Braun, Schwarz (messages/de.yml shows "<name>-Gurt").
 belts:
   - { name: White,  color: "#F2F2F2", min-rating: 0 }
   - { name: Yellow, color: "#F5D547", min-rating: 1350 }

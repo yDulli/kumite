@@ -8,33 +8,20 @@ import java.util.OptionalInt;
 /**
  * The belts from lowest to highest and the Dan ranks of the best players: place 1 is the highest Dan
  * ({@code danRanks}. Dan), place {@code danRanks} the 1. Dan.
+ *
+ * @param belts    at least one belt; sorted by minimum rating here
+ * @param danRanks how many top players carry a Dan rank (0 = none)
  */
-public final class BeltLadder {
+public record BeltLadder(List<Belt> belts, int danRanks) {
 
-    private final List<Belt> belts;
-    private final int danRanks;
-
-    /**
-     * @param belts    at least one belt; sorted by minimum rating here
-     * @param danRanks how many top players carry a Dan rank (0 = none)
-     */
-    public BeltLadder(List<Belt> belts, int danRanks) {
+    public BeltLadder {
         if (belts.isEmpty()) {
             throw new IllegalArgumentException("At least one belt is needed");
         }
         if (danRanks < 0) {
             throw new IllegalArgumentException("danRanks must not be negative");
         }
-        this.belts = belts.stream().sorted(Comparator.comparingInt(Belt::minRating)).toList();
-        this.danRanks = danRanks;
-    }
-
-    public List<Belt> belts() {
-        return belts;
-    }
-
-    public int danRanks() {
-        return danRanks;
+        belts = belts.stream().sorted(Comparator.comparingInt(Belt::minRating)).toList();
     }
 
     /** The belt of a rating; ratings below the lowest threshold get the lowest belt. */

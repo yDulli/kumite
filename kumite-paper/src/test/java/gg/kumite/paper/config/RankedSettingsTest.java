@@ -28,6 +28,8 @@ class RankedSettingsTest {
         assertThat(settings.rematchCooldown()).isEqualTo(Duration.ofMinutes(2));
         assertThat(settings.softReset()).isEqualTo(RankedSettings.DEFAULT.softReset());
         assertThat(settings.rewards()).isEmpty();
+        // Equal files give equal settings, so a reload without changes changes nothing.
+        assertThat(RankedSettings.parse(yaml, new ArrayList<>())).isEqualTo(settings);
     }
 
     @Test
