@@ -21,6 +21,17 @@ In-game acceptance tests played by [Mineflayer](https://github.com/PrismarineJS/
 |---|---|
 | `npm run m1` | Arena setup (wand, spawns, save), 10 instances within the tick budget, reset after building, breaking, lava and TNT (verified block by block), kit creation, rules, kit editor |
 | `npm run m1:after-restart` | Run after restarting the server: arena and kit layout are still there |
+| `npm run m2` | Premade kits/arenas, queue menu, queue → arena time, countdown freeze, a real fight with the summary numbers cross-checked, inventory view, Sumo (fall), best of 3, duel accept/deny/expire, rematch, disconnect, `/leave`, time limit, spectating, arena pool clean. Ends with `/stop` during a running match |
+| `npm run m2:after-restart` | Run after restarting the server: the players of the stopped match join into the lobby |
+
+### Extra setup for `m2`
+
+- Three bots join: `KumiteBot` (operator), `KumiteRival` and `KumiteWatch` – `max-players` at least 3.
+- Start with a **fresh** `plugins/Kumite/` that only contains a `config.yml` with
+  `matches: { duel-timeout: 5s }`, so the premade kits and arenas get installed and the expiry test is quick.
+- `difficulty peaceful` and `time set day` in the console, so no mob interferes with the waiting bots.
+- The match records can be checked afterwards in `plugins/Kumite/kumite.db` (tables `kumite_matches`,
+  `kumite_match_players`).
 
 Every check prints `PASS`/`FAIL`; the exit code is non-zero if anything failed.
 Mineflayer supports Minecraft up to 26.1, so the bot scenarios run on 1.21.4; the newest version is covered by
