@@ -16,7 +16,7 @@ Bericht (Vorlage in `SPEC.md` §10) → auf OK warten.
 | Testserver (niedrigste Version, 1.21.4, Java 21) | `./gradlew runServer` |
 | Testserver (neueste stabile Version, 26.2, Java 25) | `./gradlew runServerLatest` |
 | Nur der Kompatibilitäts-Check gegen die neueste Paper-API | `./gradlew :kumite-paper:compileAgainstLatestPaperApi` |
-| Bot-Abnahme im Spiel (lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && npm install && npm run m1` |
+| Bot-Abnahme im Spiel (lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && npm install && npm run m1` bzw. `npm run m2` |
 | Abhängigkeits-Updates prüfen | Versionen stehen zentral in `gradle/libs.versions.toml` |
 
 - Das **einzige Plugin-JAR** liegt nach dem Build unter `kumite-paper/build/libs/Kumite-<version>.jar`.
@@ -58,9 +58,13 @@ kumite-core/        Reines Java, keine Bukkit-Imports, voll unit-getestet
 kumite-paper/       Paper-Plugin
   src/main/java/gg/kumite/paper/
     arena/     Vorlagen, Aufnahme, Instanz-Pool, Jobs, Journal-Listener, Entwurf, Test-Sitzungen, Befehle
-    kit/       Kits, Layouts, Editor, Menüs, Befehle
+    kit/       Kits (inkl. Standard-Kits), Layouts, Editor, Menüs, Befehle
+    lobby/     Lobby-Position (lobby.yml), Lobby-Zustand, /kumite setlobby
+    match/     Match-Ablauf (MatchService), Regeln/Stats (MatchListener), Zusammenfassung, Inventar-Ansicht, Spielerbefehle
+    queue/     Unranked-Warteschlange + Menü
+    duel/      Duell-Anfragen + Kit-Auswahl
     menu/      Menü-Framework (Menu, MenuListener, Items)
-    player/    Spielerzustand (Snapshots), Join/Quit
+    player/    Spielerzustand (Aktivitäten, Snapshots), Legacy-Kampf, Join/Quit
     storage/   JDBC ohne Bukkit-Imports: Database, Migrationen, Repositories
     config/ message/ command/ scheduler/ util/
   src/main/resources/
@@ -73,7 +77,8 @@ tools/bot/          Mineflayer-Abnahmeszenarien (Node, nur lokal)
 ```
 
 Daten im Plugin-Ordner: `config.yml`, `knockback.yml`, `messages/`, `kits/<id>.yml` + `.items`,
-`arenas/<id>.yml` + `.blocks`, `kumite.db`. Die Welt `kumite_arenas` gehört Kumite und wird bei jedem Start neu erzeugt.
+`arenas/<id>.yml` + `.blocks`, `lobby.yml`, `kumite.db`. Fehlt `kits/` bzw. `arenas/` beim Start, werden die
+Standard-Kits (`DefaultKits`) bzw. -Arenen (`DefaultArenas`) installiert; `/kumite kit|arena defaults` ergänzt fehlende. Die Welt `kumite_arenas` gehört Kumite und wird bei jedem Start neu erzeugt.
 
 Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich>`.
 
@@ -108,7 +113,11 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
 - **Arena-Welt:** jede Blockänderung dort muss entweder durch `ArenaListener` ins Journal einer aufzeichnenden Instanz
   laufen oder abgebrochen werden. Neue Blockänderungs-Events dort ergänzen.
 - **Menüs:** von `Menu` ableiten; Klicks sind standardmäßig abgebrochen. Eigenes Inventar nur mit `allowsOwnInventory()`.
-- **Spielerzustand:** wer Inventar/Position übernimmt, nutzt `PlayerStateService.begin/end` (Wiederherstellung bei Quit/Stopp).
+- **Spielerzustand:** Abstecher aus der Lobby (Kit-Editor, Arena-Test) nutzen `PlayerStateService.begin/end`
+  (Snapshot, Wiederherstellung bei Quit/Stopp). Spielaktivitäten (Warteschlange, Match, Zuschauen) nutzen
+  `enter/transfer/exit` ohne Snapshot und enden immer über `LobbyService.send` in der Lobby.
+- **Matches:** jeder Weg endet in `MatchService#cleanup` (Lobby, Arena-Freigabe). Neue Abbruchgründe über
+  `MatchCore` (`leave`, `timeout`, `abort`) führen, nie Spieler direkt teleportieren.
 
 ## Stolperfallen
 
@@ -139,4 +148,11 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
 - SnakeYAML liest unquotierte ISO-Zeitstempel als `Date`. In generierten YAML-Dateien Zeitstempel quoten.
 - `TickBudget`-Futures werden im Tick abgeschlossen: Folgearbeit in `thenApply`/`whenComplete` zählt zum Tick. Teures
   mit `…Async(io)` auslagern.
-- Mineflayer macht aus Papers Actionbar-Paket kein Event; die Bot-Skripte lesen das Paket `action_bar` selbst.
+- Mineflayer macht aus Papers Actionbar-Paket kein Event; die Bot-Skripte lesen das Paket `action_bar` selbst
+  (Titel ebenso über `set_title_text`/`set_title_subtitle`).
+- Spieler nie per `PlayerMoveEvent#setTo(from)` in der Luft festhalten – der Server kickt sie wegen „floating“.
+  Grenzen nur seitlich bremsen, Fallen durchlassen.
+- Menü-Icons zeigen Zahlen über `Items#amount` (setzt bei Nicht-Stapelbarem die Komponente `max_stack_size`).
+- Legacy-Kampf ist ein **transienter** Attribut-Modifier (`LegacyCombat`), nie den Basiswert ändern – der würde
+  mit dem Spieler gespeichert. `AttributeInstance#getDefaultValue` ist ab 26.1 veraltet.
+- Lokale Bot-Server brauchen `difficulty peaceful`, sonst töten Mobs wartende Bots in der Lobby.

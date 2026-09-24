@@ -5,8 +5,8 @@ Stand pro Milestone, offene Punkte, Entscheidungen mit Begründung und Ideen fü
 | Milestone | Status |
 |---|---|
 | M0 – Fundament | ✅ fertig (2026-09-23), abgenommen |
-| M1 – Kits und Arenen | ✅ fertig (2026-09-23), wartet auf OK |
-| M2 – Matches und Warteschlangen | ⏳ offen |
+| M1 – Kits und Arenen | ✅ fertig (2026-09-23), abgenommen |
+| M2 – Matches und Warteschlangen | ✅ fertig (2026-09-24), wartet auf OK |
 | M3 – Ranked, Stats und Saisons | ⏳ offen |
 | M4 – Lobby, Menüs, Scoreboard, Kosmetik | ⏳ offen |
 | M5 – Partys und 2v2 | ⏳ offen |
@@ -159,12 +159,91 @@ Zusätzlich: Arena und Kit vom 1.21.4-Server laufen unverändert auf 26.2 (Items
 
 ### Offene Punkte
 
-- **Knockback-Profil und Legacy-Kampf** sind pro Kit setzbar und gespeichert; angewendet werden sie mit den Matches (M2).
+- **Knockback-Profil und Legacy-Kampf** sind pro Kit setzbar und gespeichert; angewendet werden sie mit den Matches (M2). → in M2 umgesetzt.
 - Die allererste Kopie nach Start oder Speichern kann einmalig ~6 ms in einem Tick brauchen (kalte JVM); alle folgenden Ticks bleiben im Budget.
 - Kisteninhalte, Item-Rahmen, Rüstungsständer und Gemälde werden nicht in Vorlagen übernommen.
 - Regel-Fehlermeldungen aus dem Core (z. B. „Use true or false“) sind englisch (nur für Admins sichtbar).
 - Der Kit-Editor ordnet Hotbar und Inventar um; Rüstung und Zweithand bleiben wie im Kit.
 - Das Performance-Ziel „100 parallele Matches“ wird mit spark gemessen, sobald es Matches gibt (M2/M3).
+
+---
+
+## M2 – Matches und Warteschlangen
+
+### Aufgaben
+
+- [x] core: `MatchCore` (Zustandsmaschine, Best-of-N, Aufgabe, Zeitlimit, Abbruch), `CombatStats`, `UnrankedQueue`, `DuelRequests`, `Ulid` + Tests
+- [x] **Standard-Inhalte:** 7 Kits (NoDebuff, Debuff, BuildUHC, Sumo, Gapple, Archer, Classic) und 3 Arenen (Dojo, Sumo-Ring, Build-Feld), beim ersten Start installiert; `/kumite kit defaults`, `/kumite arena defaults`
+- [x] Storage: Migration V3 `matches` + `match_players` (beide Dialekte), `MatchRepository` (eine Transaktion pro Match)
+- [x] Lobby: `lobby.yml`, `/kumite setlobby`, Lobby-Zustand, Teleport beim Join
+- [x] Spielerzustand: Aktivitäten Warteschlange/Match/Zuschauen (`enter/transfer/exit`), Legacy-Kampf als transienter Modifier
+- [x] `MatchService`: Arena-Wahl nach Tags (bevorzugt fertige Kopie), Kit im eigenen Layout, Countdown mit Einfrieren, „Hajime!“/„Yame!“, Runden mit Arena-Wiederherstellung, Aufgabe, Zeitlimit, Abbruch beim Stopp, Aufräumen
+- [x] `MatchListener`: Kit-Regeln (Hunger, Regeneration, Fallschaden, Bauen nur eigener Blöcke, Perlen-Cooldown, Sweep aus, Knockback-Profile), Ausscheiden (tödlicher Treffer, Void, Sumo-Fall), Statistiken
+- [x] Warteschlange: `/queue [kit]` mit Live-Menü, Ping-Limit, Suchanzeige; `/leave`
+- [x] Duelle: `/duel <spieler> [kit]` (Kit-Menü), `accept`/`deny`, Ablauf, Rematch
+- [x] Zusammenfassung (eine Nachricht) mit Inventar-Knopf (`/matchinv`), Match-Link, Rematch-Knopf; Zuschauen per `/spectate`
+- [x] Texte en/de, Config-Abschnitte `lobby` und `matches`
+- [x] Bot-Szenario `tools/bot/m2-acceptance.mjs` (3 Bots)
+
+### Abnahme
+
+| Kriterium | Ergebnis | Nachweis |
+|---|---|---|
+| Zwei Spieler über die Warteschlange in < 1 s im Kampf (warmer Pool) | ✅ | Bot-Test, 1.21.4: vom `/queue` des zweiten Spielers bis beide in der Arena stehen **63 ms** bzw. **94 ms** (zwei Läufe). Danach folgt der Countdown (3 s, konfigurierbar) |
+| Alle Abbruchfälle enden sauber, niemand hängt, Slot wird immer zurückgesetzt | ✅ | Bot-Test: Disconnect im Kampf (Sieg durch Aufgabe, Rejoin landet in der Lobby), `/leave` im Countdown (zählt als Niederlage), Zeitlimit (Unentschieden), `/stop` während eines Matches (als `aborted` gespeichert, nach Neustart beide in der Lobby). Jeder Slot danach zurückgesetzt (100–350 ms, 0 Reparaturen); `/kumite arena pool` am Ende: 6/6 bereit, 0 belegt |
+| Zusammenfassung mit korrekten Zahlen, Record in der DB | ✅ | Echter Kampf zweier Bots, automatisch gegengeprüft: Treffer des Siegers = vom Verlierer gespürte Treffer + finaler Schlag (11 = 10 + 1), Treffer des Verlierers = vom Sieger gespürte (10 = 10), ausgeteilter Schaden des einen = erhaltener des anderen, Rest-Leben = Client-Anzeige. DB nach dem Lauf: 8 Matches mit den richtigen Gründen (victory, forfeit, timeout, aborted), je 2 Spieler mit Stats-JSON und Inventar. **Bitte einmal selbst im Spiel mit Tränken/Bogen gegenprüfen** (die Bots nutzen nur das Schwert) |
+| Unit-Tests für Zustandsmaschine und Matchmaking grün | ✅ | `MatchCoreTest`, `UnrankedQueueTest`, `DuelRequestsTest`, `CombatStatsTest`, `MatchRepositoryTest` (SQLite + MySQL 8.4 + MariaDB 11.4) |
+
+Zusätzlich: 153 Tests grün (0 übersprungen), 47/47 + 2/2 Bot-Checks auf 1.21.4. Upgrade-Test auf 26.2 mit M1-Daten:
+Config und `de.yml` ergänzt, V3 angewendet, vorhandenes Kit/Arena unverändert, `defaults` installiert nur Fehlendes.
+
+### Messwerte
+
+| Messung | Wert |
+|---|---|
+| Warteschlange → beide in der Arena (fertige Kopie) | 63–94 ms |
+| Arena-Reset nach einem Match (Journal + Verifikation) | 100–350 ms, 0 Reparaturen |
+| Erster Start inkl. Installation der Standard-Inhalte (1.21.4) | 2,4 s; danach 6 Kopien in ≈ 4,2 s bei max 3,0 ms/Tick |
+| Ein einmaliger Ausreißer | 6,3 ms Arena-Arbeit in einem Tick bei der allerersten Verifikation nach dem Start (kalte JVM, siehe M1) |
+| Plugin-JAR | 476 KB |
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| D32 | **Standard-Kits und -Arenen** werden installiert, wenn `kits/` bzw. `arenas/` beim Start fehlen; `defaults` ergänzt nur fehlende IDs | Ein neuer Server ist sofort spielbar (Wunsch des Owners). Bestehendes wird nie überschrieben; Owner können alles ändern oder löschen. Die Arenen sind im Code generiert (keine Binärdateien im Repo) |
+| D33 | **Lobby = Normalzustand:** Warteschlange, Match und Zuschauen nehmen keinen Snapshot, danach geht es immer in die Lobby (Inventar leer, volles Leben, Spielmodus aus der Config) | Spec-Annahme V1 (dedizierter Practice-Server). Kit-Editor und Arena-Test bleiben Abstecher mit Snapshot |
+| D34 | Legacy-Kampf = **transienter** Attribut-Modifier auf Angriffstempo (+1020), Sweep-Schaden wird abgebrochen | Wird nie mit dem Spieler gespeichert, kann nach einem Absturz nicht hängen bleiben; kein veraltetes `getDefaultValue` |
+| D35 | Tödlicher Treffer wird **abgebrochen** und zählt als Ausscheiden (kein Todesbildschirm, keine Drops); Totem funktioniert normal. Void/unter die Grenzen = ausgeschieden. `fall`-Kits (Sumo): Treffer machen 0 Schaden (Rückstoß bleibt), verloren 1,5 Blöcke unter dem tiefsten Spawn | Kein Respawn-Umweg, Inventar bleibt für die Zusammenfassung erhalten. Sumo entscheidet nur der Ring |
+| D36 | Grenzen bremsen nur **seitlich und nach oben**, Fallen geht weiter | Erster Bot-Lauf: Festhalten in der Luft führte zum Kick („floating“). Der Sumo-Ring hat deshalb großzügige Grenzen |
+| D37 | Runden (Best-of-N): Arena wird **zwischen den Runden** aus dem Journal wiederhergestellt, Zeitlimit gilt für das ganze Match | Gleiche Bedingungen in jeder Runde, ohne neue Instanz |
+| D38 | **Rematch = gegenseitiges `/duel`:** Der Rematch-Knopf schickt eine Herausforderung; klicken beide, startet das Match sofort | Kein eigener Befehl und kein zweiter Anfrage-Typ; funktioniert auch als normale Gegen-Herausforderung |
+| D39 | Zusätzliche Spielerbefehle **`/queue [kit]`** und **`/matchinv <match> <spieler>`** | Die Spec nennt Warteschlangen, aber keinen Befehl (Hotbar-Items kommen mit M4). `/matchinv` ist das Ziel des Inventar-Knopfs der Zusammenfassung |
+| D40 | Spalte **`match_id`** statt `match` in `match_players` | `MATCH` ist in MySQL ein reserviertes Wort |
+| D41 | Endgesundheit im Stats-JSON (`finalHealth`), Inventar als Paper-Item-Bytes (BLOB) | Kein Schemawechsel nötig; das Web (M6) liest dasselbe JSON |
+| D42 | Zusammenfassung zeigt Leben und Schaden in **Herzen**; „verfehlter Trank“ = Heiltrank mit < 50 % Wirkung beim Werfer bzw. Schadenstrank ohne Gegner mit ≥ 50 % | So denken Spieler; die Regel ist einfach und nachvollziehbar |
+| D43 | Die letzten 200 Matches liegen im Speicher (Inventar-Ansicht sofort), ältere kommen aus der DB | Kein DB-Zugriff beim Klick direkt nach dem Match |
+| D44 | Zuschauer: Spielmodus Zuschauer + `hidePlayer` für die Kämpfer, auf Arena-Grenzen + 24 Blöcke begrenzt | „Für Kämpfer unsichtbar, ohne Interaktion“ mit Bordmitteln |
+| D45 | Gespeichert wird jedes Match, das einen Gegner gefunden hat – auch aufgegebene und beim Stopp abgebrochene; Matches ohne Arena (Pool voll) nicht | Vollständige Historie; ein nie begonnenes Match hat kein Ergebnis |
+| D46 | Ping-Limit nur beim Beitritt zur Warteschlange, nicht für Duelle | Duelle sind bewusste Absprachen |
+
+### Abweichungen Spec ↔ echte API
+
+- `match_players.match` heißt `match_id` (D40).
+- `/queue` und `/matchinv` sind zusätzliche Befehle (D39).
+- Der Teleport-Grund für Chorus-Früchte heißt auf 1.21.4 anders als auf 26.x; geprüft werden nur Enderperlen (Chorus-Früchte sind in keinem Standard-Kit).
+- Mineflayer kennt keine Zuschauer-Physik: ausgeschiedene Bots „fallen“ im Void, Paper meldet „moved too quickly“ (nur im Bot-Test, echte Clients schweben).
+
+### Offene Punkte
+
+- **Lobby-Schutz** (kein Schaden, keine Mobs, Void-Teleport) kommt laut Spec mit M4 – bis dahin können sich Spieler in der Lobby schlagen und Mobs spawnen (Testserver: `difficulty peaceful`).
+- Match-Scoreboard, Leben unter dem Namen und Hotbar-Items folgen mit M4.
+- API-Events (`MatchStartEvent`, `MatchEndEvent`, `QueueJoinEvent`, `QueueLeaveEvent`) sind noch nicht gefeuert – Vorschlag: mit M3 zusammen mit `RatingChangeEvent`.
+- Die Warteschlange ist unranked für alle Kits; `ranked: true` wirkt ab M3.
+- Wer in der Warteschlange steht, kann den Kit-Editor nicht öffnen (erst `/leave`).
+- Klick auf „Rematch“ in den 3 s nach „Yame!“ schickt die Anfrage; annehmen geht erst in der Lobby.
+- Matches mit Bots nur auf 1.21.4 geprüft (Mineflayer bis 26.1); 26.2 per Konsole und Kompatibilitäts-Build.
+- Performance-Ziel „100 parallele 1v1-Matches“ (spark) ist noch nicht gemessen – braucht einen Lasttest mit vielen Bots.
 
 ---
 
@@ -181,3 +260,6 @@ Zusätzlich: Arena und Kit vom 1.21.4-Server laufen unverändert auf 26.2 (Items
 - Gamerules über `Registry.GAME_RULE`/`GameRules`, sobald die Untergrenze ≥ 1.21.11 ist.
 - Arena-Vorschau als Menü mit Karten-Icon; Arena-Rotation/Gewichtung pro Kit.
 - Bot-Szenarien in der CI (Paper-Server im Container, Mineflayer) statt nur lokal.
+- Bot-Tests auf der neuesten Version über ViaVersion/ViaBackwards (nur lokal), bis Mineflayer 26.x kann.
+- Lasttest „100 parallele Matches“ mit Bot-Schwarm und spark-Profil.
+- Zuschauer-Menü (laufende Matches zum Anklicken) und Zuschauer-Hotbar (M4).
