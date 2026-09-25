@@ -360,8 +360,11 @@ async function kitRoomAndTrims() {
   await newbie.click(room, 54 + 27 + 2);
   await newbie.click(room, 53);
   check('items put into the kit room are thrown away', !!(await newbie.waitFor(/Thrown away/, mark, 3000)));
-  const back = await newbie.click(room, 49);
-  check('back to the editor', !!back && /Edit layout/.test(plainText(safeJson(back.title))));
+  // Closing the kit room (Esc) leads back to the editor; the trim menu below uses its back button.
+  const reopened = newbie.nextWindow();
+  newbie.bot.closeWindow(room);
+  const back = await reopened;
+  check('closing the kit room returns to the editor', !!back && /Edit layout/.test(plainText(safeJson(back.title))));
   const editor2 = back ?? editor;
 
   const trims = await newbie.click(editor2, 14);
