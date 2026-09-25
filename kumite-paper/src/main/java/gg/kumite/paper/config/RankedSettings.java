@@ -19,6 +19,7 @@ import org.bukkit.configuration.ConfigurationSection;
  * @param belts              belts and Dan ranks
  * @param window             matchmaking search window
  * @param rematchCooldown    time before the same two players can meet again in ranked
+ * @param uncertaintyShare   share of a player's extra rating deviation added to their search range
  * @param repeatWindow       how long games count for the repeated-opponent factor
  * @param repeatFactors      share of the rating change per repeated game
  * @param firstSeasonName    name of the automatically created first season
@@ -28,7 +29,8 @@ import org.bukkit.configuration.ConfigurationSection;
  * @param leaderboardSize    entries kept per kit and season
  */
 public record RankedSettings(RatingRules rules, BeltLadder belts, SearchWindow window, Duration rematchCooldown,
-                             Duration repeatWindow, List<Double> repeatFactors, String firstSeasonName,
+                             double uncertaintyShare, Duration repeatWindow, List<Double> repeatFactors,
+                             String firstSeasonName,
                              SoftReset softReset, List<SeasonReward> rewards, Duration leaderboardRefresh,
                              int leaderboardSize) {
 
@@ -52,7 +54,7 @@ public record RankedSettings(RatingRules rules, BeltLadder belts, SearchWindow w
             new Belt("Black", "#52525B", 2100));
 
     public static final RankedSettings DEFAULT = new RankedSettings(RatingRules.DEFAULT,
-            new BeltLadder(DEFAULT_BELTS, 10), SearchWindow.DEFAULT, Duration.ofMinutes(2), Duration.ofHours(24),
+            new BeltLadder(DEFAULT_BELTS, 10), SearchWindow.DEFAULT, Duration.ofMinutes(2), 1.0, Duration.ofHours(24),
             List.of(1.0, 0.75, 0.5, 0.25), "Season 1", SoftReset.DEFAULT, List.of(), Duration.ofSeconds(60), 100);
 
     /** Reads ranked.yml; problems are reported in {@code warnings} and replaced by defaults. */
@@ -144,6 +146,7 @@ public record RankedSettings(RatingRules rules, BeltLadder belts, SearchWindow w
         String firstSeason = yaml.getString("seasons.first-season-name", "Season 1").strip();
         return new RankedSettings(rules, ladder, window,
                 in.duration("matchmaking.rematch-cooldown", Duration.ofMinutes(2)),
+                in.number("matchmaking.uncertainty-share", 1.0, 0, 3),
                 in.duration("repeat-opponents.window", Duration.ofHours(24)), List.copyOf(factors),
                 firstSeason.isEmpty() || firstSeason.length() > 64 ? "Season 1" : firstSeason, reset,
                 List.copyOf(rewards), in.duration("leaderboards.refresh", Duration.ofSeconds(60)),

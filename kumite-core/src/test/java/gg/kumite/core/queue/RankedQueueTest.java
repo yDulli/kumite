@@ -93,6 +93,22 @@ class RankedQueueTest {
     }
 
     @Test
+    void uncertainPlayersSearchWider() {
+        UUID fresh = UUID.randomUUID();
+        UUID veteran = UUID.randomUUID();
+        // 300 apart: the fresh player accepts 100 + 240, the veteran 100 + 250 – both cover it at once.
+        queue.join(fresh, "sumo", 1650, 240, 0);
+        queue.join(veteran, "sumo", 1350, 250, 0);
+
+        assertThat(queue.match(0, ANYONE)).hasSize(1);
+
+        queue.join(fresh, "sumo", 1650, 240, 0);
+        queue.join(veteran, "sumo", 1350, 0, 0);
+        // The veteran's own range (100) still has to cover the difference.
+        assertThat(queue.match(0, ANYONE)).isEmpty();
+    }
+
+    @Test
     void joiningTwiceAndLeaving() {
         UUID a = UUID.randomUUID();
 

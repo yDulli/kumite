@@ -48,6 +48,9 @@ matchmaking:
   widen-every: 5s
   # Largest range.
   max-range: 500
+  # Players whose rating is still uncertain (new players, placements) also accept opponents this share of their
+  # extra uncertainty further away (rating deviation above min-deviation). 0 = off, 1 = the full deviation.
+  uncertainty-share: 1.0
   # The same two players can't be paired in ranked again within this time. 0s = off.
   rematch-cooldown: 2m
 

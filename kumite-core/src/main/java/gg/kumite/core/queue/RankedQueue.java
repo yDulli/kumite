@@ -20,12 +20,13 @@ public final class RankedQueue {
     /**
      * A waiting player.
      *
-     * @param player   player id
-     * @param kit      kit id
-     * @param rating   rating at joining
-     * @param joinedAt epoch millis
+     * @param player     player id
+     * @param kit        kit id
+     * @param rating     rating at joining
+     * @param extraRange added to the search range, e.g. for players whose rating is still uncertain
+     * @param joinedAt   epoch millis
      */
-    public record Entry(UUID player, String kit, int rating, long joinedAt) {
+    public record Entry(UUID player, String kit, int rating, int extraRange, long joinedAt) {
     }
 
     /** Two players to put into a match; {@code first} waited longer. */
@@ -60,7 +61,16 @@ public final class RankedQueue {
      * @return {@code false} if the player is queued already
      */
     public boolean join(UUID player, String kit, int rating, long now) {
-        return entries.putIfAbsent(player, new Entry(player, kit, rating, now)) == null;
+        return join(player, kit, rating, 0, now);
+    }
+
+    /**
+     * Joins the queue with a wider search range (see {@link Entry#extraRange()}).
+     *
+     * @return {@code false} if the player is queued already
+     */
+    public boolean join(UUID player, String kit, int rating, int extraRange, long now) {
+        return entries.putIfAbsent(player, new Entry(player, kit, rating, Math.max(0, extraRange), now)) == null;
     }
 
     public boolean leave(UUID player) {
@@ -87,7 +97,7 @@ public final class RankedQueue {
 
     /** The rating range the player accepts right now. */
     public int range(Entry entry, long now) {
-        return window.range(now - entry.joinedAt());
+        return window.range(now - entry.joinedAt()) + entry.extraRange();
     }
 
     /** Pairs everyone who can be paired and removes them from the queue. */

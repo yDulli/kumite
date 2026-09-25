@@ -7,7 +7,7 @@ Stand pro Milestone, offene Punkte, Entscheidungen mit Begründung und Ideen fü
 | M0 – Fundament | ✅ fertig (2026-09-23), abgenommen |
 | M1 – Kits und Arenen | ✅ fertig (2026-09-23), abgenommen |
 | M2 – Matches und Warteschlangen | ✅ fertig (2026-09-24), abgenommen |
-| M3 – Ranked, Stats und Saisons | ✅ fertig (2026-09-24), wartet auf OK |
+| M3 – Ranked, Stats und Saisons | ✅ fertig (2026-09-24), abgenommen |
 | M4 – Lobby, Menüs, Scoreboard, Kosmetik | ⏳ offen |
 | M5 – Partys und 2v2 | ⏳ offen |
 | M6 – Web-Profile und Match-Seiten | ⏳ offen |

@@ -9,6 +9,7 @@ import gg.kumite.core.log.DebugCategory;
 import gg.kumite.core.log.KumiteLogger;
 import gg.kumite.core.queue.RankedQueue;
 import gg.kumite.core.queue.UnrankedQueue;
+import gg.kumite.core.rating.PlayerRating;
 import gg.kumite.core.scheduler.TaskHandle;
 import gg.kumite.paper.Permissions;
 import gg.kumite.paper.config.MatchSettings;
@@ -188,7 +189,11 @@ public final class QueueService {
         states.enter(player, Activity.QUEUE);
         long now = System.currentTimeMillis();
         if (rankedQueue) {
-            ranked.join(id, kit.id(), ratings.rating(id, kit.id()).displayRating(), now);
+            PlayerRating rating = ratings.rating(id, kit.id());
+            RankedSettings rankedConfig = rankedSettings.get();
+            int extraRange = (int) Math.round(Math.max(0, rating.deviation() - rankedConfig.rules().minDeviation())
+                    * rankedConfig.uncertaintyShare());
+            ranked.join(id, kit.id(), rating.displayRating(), extraRange, now);
             messages.send(player, Message.QUEUE_RANKED_JOINED, formatted("kit", kit.kit().displayName()));
         } else {
             Optional<UnrankedQueue.Pair> pair = unranked.join(id, kit.id(), now);
@@ -283,7 +288,7 @@ public final class QueueService {
             if (first == null || second == null || kit == null) {
                 for (RankedQueue.Entry entry : List.of(pair.first(), pair.second())) {
                     if (Bukkit.getPlayer(entry.player()) != null && kit != null) {
-                        ranked.join(entry.player(), entry.kit(), entry.rating(), entry.joinedAt());
+                        ranked.join(entry.player(), entry.kit(), entry.rating(), entry.extraRange(), entry.joinedAt());
                     } else {
                         states.exit(entry.player(), Activity.QUEUE);
                     }
