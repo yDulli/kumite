@@ -81,6 +81,8 @@ public final class ArenaService {
     private final Map<String, LoadedArena> arenas = new TreeMap<>();
     private World world;
     private TaskHandle tickTask;
+    /** Set on shutdown: unfinished jobs are cancelled on purpose (the arena world is rebuilt on the next start). */
+    private boolean stopping;
 
     public ArenaService(Plugin plugin, ArenaSettings settings, Path dataFolder, Executor io, PaperScheduler scheduler,
                         KumiteLogger log) {
@@ -212,6 +214,7 @@ public final class ArenaService {
         if (tickTask != null) {
             tickTask.cancel();
         }
+        stopping = true;
         budget.cancelAll();
         if (world != null) {
             World fallback = Bukkit.getWorlds().getFirst();
@@ -449,7 +452,11 @@ public final class ArenaService {
             instance.stopRecording();
             if (error != null) {
                 pool.markBroken(slot);
-                log.error("Resetting arena slot #" + slot.index() + " failed; the slot is disabled until restart", error);
+                if (stopping) {
+                    log.debug(DebugCategory.ARENAS, () -> "Reset of slot #" + slot.index() + " cancelled by the shutdown");
+                } else {
+                    log.error("Resetting arena slot #" + slot.index() + " failed; the slot is disabled until restart", error);
+                }
                 throw new CompletionException(error);
             }
             if (differences > 0) {
