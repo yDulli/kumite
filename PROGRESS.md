@@ -342,7 +342,7 @@ Test-Plugin im Log nachgewiesen. PlaceholderAPI 2.12.3: `%kumite_rating_sumo%`, 
 | Jemand, der Kumite nicht kennt, startet ohne Erklärung in unter 30 s ein Ranked-Match | ✅ (Bot) | Neuer Spieler (`KumiteNew…`, nie auf dem Server gewesen): Hotbar-Item „Ranked · right-click“ → Menü zeigt Sumo mit „Placement 0/5 … Click to search an opponent“ → Klick. **6,2 s bzw. 6,5 s** vom Betreten bis „Opponent found“, 2 Klicks, kein Befehl. Ein Test mit einem echten Menschen steht noch aus |
 | Alles lässt sich über Config und Nachrichten-Dateien umgestalten | ✅ | Menüs: `menus.yml` (Bot: Warteschlangen-Menü auf 3 Reihen, Füll-Item und Plätze 10–16 umgestellt → nach `/kumite reload` so angezeigt). Hotbar: `hotbar.yml` (Item, Platz, Befehl pro Zustand). Scoreboard-Zeilen, Tab-Liste, Hologramm-Texte, Hotbar- und Menütexte: Nachrichten-Dateien (en/de). Schalter in `config.yml` (`scoreboard`, `tablist`, `lobby.protect`, `lobby.void-y`, Standardwerte der Einstellungen) |
 
-Zusätzlich: 204 Tests grün (2 übersprungen: MySQL/MariaDB-Migrationstests ohne Docker, laufen in der CI).
+Zusätzlich: 204 Tests grün (lokal 2 übersprungen: MySQL/MariaDB-Migrationen ohne Docker – in der CI grün, inkl. V7).
 Bot-Kette auf frischem Plugin-Ordner (1.21.4): **M2 47/47 + 2/2, M3 29/29 + 2/2, M4 49/49**, keine `WARN`/`ERROR`
 von Kumite im Log. 26.2 (Java 25) per Konsole: Upgrade v6 → v7, `kumite version`, `reload`, `hologram list`, keine
 Warnungen. Kompilieren gegen die neueste API: nur die bekannte `GameRule.getByName`-Warnung (D27).
@@ -390,7 +390,6 @@ Warnungen. Kompilieren gegen die neueste API: nur die bekannte `GameRule.getByNa
 ### Offene Punkte
 
 - Test des 30-Sekunden-Kriteriums mit einem echten Menschen, der Kumite nicht kennt (Bot: 6,5 s).
-- MySQL/MariaDB-Migration V7 lief lokal nicht (Docker aus) – wird in der CI geprüft.
 - Beim Void-Test loggt der Server bei Bots 2× „moved too quickly“ (Paper-Warnung, nicht Kumite; die Rettung klappt).
 - Lasttest für Scoreboards mit vielen Spielern steht aus (Ziel „100 parallele Matches“, siehe M3).
 - Kit-Raum ohne Mengenlimit pro Pool-Item (ganzes Inventar mit Tränken füllen ist gewollt); Limits pro Item wären eine Erweiterung.
