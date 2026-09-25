@@ -25,6 +25,7 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
@@ -149,8 +150,14 @@ public final class KitEditor {
             }
             if (menu != editor && reason != InventoryCloseEvent.Reason.OPEN_NEW) {
                 scheduler.runForEntity(player, () -> {
-                    if (!finished && player.getOpenInventory().getTopInventory().getHolder(false) == null) {
+                    if (finished) {
+                        return;
+                    }
+                    // Nothing open (only the own inventory): back to the editor; something else opened meanwhile: end.
+                    if (player.getOpenInventory().getType() == InventoryType.CRAFTING) {
                         show(editor);
+                    } else if (!(player.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu)) {
+                        finish(Message.KIT_EDITOR_CANCELLED);
                     }
                 }, null);
                 return;
