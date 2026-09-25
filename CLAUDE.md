@@ -16,7 +16,7 @@ Bericht (Vorlage in `SPEC.md` §10) → auf OK warten.
 | Testserver (niedrigste Version, 1.21.4, Java 21) | `./gradlew runServer` |
 | Testserver (neueste stabile Version, 26.2, Java 25) | `./gradlew runServerLatest` |
 | Nur der Kompatibilitäts-Check gegen die neueste Paper-API | `./gradlew :kumite-paper:compileAgainstLatestPaperApi` |
-| Bot-Abnahme im Spiel (lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && npm install && npm run m1` bzw. `m2`, `m3` |
+| Bot-Abnahme im Spiel (lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && npm install && npm run m1` bzw. `m2`, `m3`, `m4` |
 | Abhängigkeits-Updates prüfen | Versionen stehen zentral in `gradle/libs.versions.toml` |
 
 - Das **einzige Plugin-JAR** liegt nach dem Build unter `kumite-paper/build/libs/Kumite-<version>.jar`.
@@ -58,28 +58,30 @@ kumite-core/        Reines Java, keine Bukkit-Imports, voll unit-getestet
 kumite-paper/       Paper-Plugin
   src/main/java/gg/kumite/paper/
     arena/     Vorlagen, Aufnahme, Instanz-Pool, Jobs, Journal-Listener, Entwurf, Test-Sitzungen, Befehle
-    kit/       Kits (inkl. Standard-Kits), Layouts, Editor, Menüs, Befehle
-    lobby/     Lobby-Position (lobby.yml), Lobby-Zustand, /kumite setlobby
+    kit/       Kits (inkl. Standard-Kits), Layouts, Kit-Raum, Trims, Loadouts, Editor, Menüs, Befehle
+    lobby/     Lobby-Position (lobby.yml), Hotbar je Zustand, Lobby-Schutz, Spieler ausblenden, /kumite setlobby
+    display/   Scoreboard (Seitenleiste, Leben unter dem Namen), Tab-Liste, Bestenlisten-Hologramme
     match/     Match-Ablauf (MatchService), Regeln/Stats (MatchListener), Zusammenfassung, Inventar-Ansicht, Spielerbefehle
     queue/     Warteschlangen (unranked + ranked) + Menü
     ranked/    Ratings (Cache), Saisons, Bestenlisten, Anzeige von Gurt/Dan, /stats, /leaderboard, /kumite season
     duel/      Duell-Anfragen + Kit-Auswahl
     hook/      Optionale Integrationen (PlaceholderAPI-Expansion; Klasse nur laden, wenn das Plugin da ist)
     menu/      Menü-Framework (Menu, MenuListener, Items)
-    player/    Spielerzustand (Aktivitäten, Snapshots), Legacy-Kampf, Join/Quit
+    player/    Spielerzustand (Aktivitäten, Snapshots), Einstellungen (/settings), Legacy-Kampf, Join/Quit
     storage/   JDBC ohne Bukkit-Imports: Database, Migrationen, Repositories
     config/ message/ command/ scheduler/ util/
   src/main/resources/
     plugin.yml              Versionen/Libraries werden beim Build eingesetzt
-    config.yml, knockback.yml   Jede Option mit Kommentar
+    config.yml, knockback.yml, ranked.yml, menus.yml, hotbar.yml   Jede Option mit Kommentar
     messages/en.yml, de.yml Alle Texte (MiniMessage)
     db/migration/<dialect>/V<n>__<name>.sql   dialect = sqlite | mysql
 tools/bot/          Mineflayer-Abnahmeszenarien (Node, nur lokal)
 .github/workflows/  CI (Build bei jedem Push)
 ```
 
-Daten im Plugin-Ordner: `config.yml`, `knockback.yml`, `ranked.yml`, `messages/`, `kits/<id>.yml` + `.items`,
-`arenas/<id>.yml` + `.blocks`, `lobby.yml`, `kumite.db`. Fehlt `kits/` bzw. `arenas/` beim Start, werden die
+Daten im Plugin-Ordner: `config.yml`, `knockback.yml`, `ranked.yml`, `menus.yml`, `hotbar.yml`, `messages/`,
+`kits/<id>.yml` + `.items` (+ `.room` = Kit-Raum-Pool), `arenas/<id>.yml` + `.blocks`, `lobby.yml`, `holograms.yml`,
+`kumite.db`. Fehlt `kits/` bzw. `arenas/` beim Start, werden die
 Standard-Kits (`DefaultKits`) bzw. -Arenen (`DefaultArenas`) installiert; `/kumite kit|arena defaults` ergänzt fehlende. Die Welt `kumite_arenas` gehört Kumite und wird bei jedem Start neu erzeugt.
 
 Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich>`.
@@ -115,6 +117,16 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
 - **Arena-Welt:** jede Blockänderung dort muss entweder durch `ArenaListener` ins Journal einer aufzeichnenden Instanz
   laufen oder abgebrochen werden. Neue Blockänderungs-Events dort ergänzen.
 - **Menüs:** von `Menu` ableiten; Klicks sind standardmäßig abgebrochen. Eigenes Inventar nur mit `allowsOwnInventory()`.
+  Layout immer aus `menus.yml` über `MenuLayouts#get("name")`: `layout.rows(…)`, `layout.content(…)` für Listen,
+  `button/item(layout, "slot-name", fallback, …)` für Einzelknöpfe, am Ende `fill(layout)`. Neues Menü = Eintrag in
+  `menus.yml` **und** in der Liste von `MenuAndHotbarConfigTest`.
+- **Hotbar:** Items kommen aus `hotbar.yml` (Texte `hotbar.<zustand>.<id>` in allen Sprachen, Test prüft das). Nach
+  Zustandswechseln setzt `LobbyService#refreshHotbar` die passende Hotbar (läuft über `PlayerStateService#onChange`).
+  Inventare, die zu Kits werden, nie ohne `HotbarService.isHotbarItem`-Filter übernehmen.
+- **Was ein Spieler für ein Kit bekommt**, immer über `Loadouts#items` (Layout bzw. Kit-Raum-Anordnung + Trim) –
+  Match-Ausrüstung und Vorschau nutzen denselben Weg.
+- **Anzeige-Listener** (`PlayerStateService#onChange`, `SettingsService#onChange`) laufen mitten in Match- und
+  Warteschlangen-Übergängen: nur Anzeige aktualisieren, Fehler abfangen (`KumiteRuntime#guarded`).
 - **Spielerzustand:** Abstecher aus der Lobby (Kit-Editor, Arena-Test) nutzen `PlayerStateService.begin/end`
   (Snapshot, Wiederherstellung bei Quit/Stopp). Spielaktivitäten (Warteschlange, Match, Zuschauen) nutzen
   `enter/transfer/exit` ohne Snapshot und enden immer über `LobbyService.send` in der Lobby.
@@ -168,3 +180,16 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
   Bots `KUMITE_PORT` mitgeben – fremde Prozesse nie beenden.
 - PlaceholderAPI ruft Platzhalter teils von fremden Threads ab: Caches dafür sind `ConcurrentHashMap`s bzw. Schnappschüsse
   (`QueueService#counts`).
+- `Material#isItem()`/`#isAir()` brauchen die Server-Registries (Unit-Tests und Config-Lesen haben keine) – dort nur nach
+  Namen prüfen (`HotbarSettings.isAir`), `isItem()` erst zur Laufzeit.
+- YAML 1.1: Schlüssel wie `on`, `off`, `yes`, `no` werden zu Booleans – nie als Pfad in Nachrichten-/Config-Dateien.
+- Scores von Health-Objectives sind schreibgeschützt und erscheinen erst nach der ersten Lebensänderung → Leben unter
+  dem Namen ist ein Dummy-Objective, das Kumite selbst füllt.
+- `Scoreboard#clearSlot` entfernt das Objective beim Client komplett; der Bot sieht dann `scoreboard_objective` mit
+  `action 1`, kein leeres Anzeige-Paket.
+- Im Zuschauermodus zeigt der Client keine Hotbar – Hotbar-Items für Zuschauer wirken dort nicht.
+- Void-Rettung per `PlayerMoveEvent#setTo(lobby)`, nicht per zusätzlichem Teleport im Move-Event.
+- Hologramm-Entities sind nicht persistent (`setPersistent(false)`): Sie verschwinden beim Chunk-Entladen und werden
+  vom `HologramService` neu gespawnt – nie auf ihre dauerhafte Existenz verlassen.
+- Beim Schreiben von Skripten über das Bash-Tool können `\n`-Escapes in Heredocs zu echten Zeilenumbrüchen werden – Skripte mit
+  Backslashes per Write-Tool als Datei anlegen.

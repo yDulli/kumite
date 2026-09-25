@@ -8,7 +8,7 @@ Stand pro Milestone, offene Punkte, Entscheidungen mit Begründung und Ideen fü
 | M1 – Kits und Arenen | ✅ fertig (2026-09-23), abgenommen |
 | M2 – Matches und Warteschlangen | ✅ fertig (2026-09-24), abgenommen |
 | M3 – Ranked, Stats und Saisons | ✅ fertig (2026-09-24), abgenommen |
-| M4 – Lobby, Menüs, Scoreboard, Kosmetik | ⏳ offen |
+| M4 – Lobby, Menüs, Scoreboard, Kosmetik | ✅ fertig (2026-09-25), Abnahme ausstehend |
 | M5 – Partys und 2v2 | ⏳ offen |
 | M6 – Web-Profile und Match-Seiten | ⏳ offen |
 
@@ -236,8 +236,8 @@ Config und `de.yml` ergänzt, V3 angewendet, vorhandenes Kit/Arena unverändert,
 
 ### Offene Punkte
 
-- **Lobby-Schutz** (kein Schaden, keine Mobs, Void-Teleport) kommt laut Spec mit M4 – bis dahin können sich Spieler in der Lobby schlagen und Mobs spawnen (Testserver: `difficulty peaceful`).
-- Match-Scoreboard, Leben unter dem Namen und Hotbar-Items folgen mit M4.
+- ~~Lobby-Schutz kommt mit M4~~ – erledigt (D64). Mobs spawnen weiter nach den Welt-Einstellungen, richten in der Lobby aber keinen Schaden an.
+- ~~Match-Scoreboard, Leben unter dem Namen und Hotbar-Items folgen mit M4~~ – erledigt (D62–D67).
 - API-Events (`MatchStartEvent`, `MatchEndEvent`, `QueueJoinEvent`, `QueueLeaveEvent`) sind noch nicht gefeuert – Vorschlag: mit M3 zusammen mit `RatingChangeEvent`.
 - Die Warteschlange ist unranked für alle Kits; `ranked: true` wirkt ab M3.
 - Wer in der Warteschlange steht, kann den Kit-Editor nicht öffnen (erst `/leave`).
@@ -312,11 +312,89 @@ Test-Plugin im Log nachgewiesen. PlaceholderAPI 2.12.3: `%kumite_rating_sumo%`, 
 
 ### Offene Punkte
 
-- **Matchmaking beachtet die Unsicherheit (RD) noch nicht:** Nach einem Platzierungsspiel liegen zwei neue Spieler ~320 Punkte auseinander; mit ±75, +25/5 s und max. 500 warten sie bis ~50 s. Vorschlag: Suchfenster um die Unsicherheit erweitern (für den Bot-Test wurde `search-range: 1000` gesetzt).
+- ~~Matchmaking beachtet die Unsicherheit (RD) noch nicht~~ – erledigt in M4 (D60).
 - Deutsche Gürtelnamen: `ranked.yml` enthält englische Namen; deutsche Server benennen sie um (Weiß, Gelb, …) – `de.yml` zeigt „<Name>-Gurt“.
 - Belohnungen für Spieler, die nie online kommen, hängen vom Befehl ab (Name statt UUID) – `{uuid}` steht zur Verfügung.
 - Aufstiegs-Titel innerhalb einer Saison (ohne Platzierung) im Spiel nicht ausgelöst (gleicher Codeweg wie „Platziert“).
 - Performance-Ziel „100 parallele Matches“ weiter offen (Lasttest).
+
+---
+
+## M4 – Lobby, Menüs, Scoreboard, Kosmetik
+
+### Aufgaben
+
+- [x] Nachtrag M3: Suchfenster berücksichtigt die Rating-Unsicherheit (`ranked.yml` → `matchmaking.uncertainty-share`)
+- [x] Hotbar je nach Zustand aus `hotbar.yml` (Lobby, Warteschlange); Aktionen sind Befehle, Items geschützt
+- [x] Alle Menüs über `menus.yml` (Reihen, Füll-Item, Plätze inkl. Bereichen); Texte weiter in den Nachrichten-Dateien
+- [x] Scoreboard je Zustand (Lobby, Warteschlange, Match, Zuschauer), flackerfrei; Tab-Liste; Leben unter dem Namen
+- [x] `/settings`: Duell-Anfragen, Zuschauer erlauben, Scoreboard, Spieler in der Lobby (Spalte `players.settings`)
+- [x] Lobby-Schutz (`lobby.protect`): kein Schaden/Hunger, keine Block- und Inventaränderungen, Void-Rettung (`lobby.void-y`)
+- [x] Kit-Raum: Regel `kit-room`, Pool pro Kit (`/kumite kit room <kit> edit|save|clear`), Anordnung der Spieler mit Prüfung (V7 `kit_layouts.items`)
+- [x] Rüstungs-Trims pro Spieler und Kit (Kit-Editor → Trim-Menü), nur Optik
+- [x] Bestenlisten-Hologramme (Text-Displays, `/kumite hologram create|move|delete|list`, `holograms.yml`)
+- [x] Bot-Szenario `tools/bot/m4-acceptance.mjs`; M2/M3-Szenarien an die Lobby-Hotbar angepasst
+
+### Abnahme
+
+| Kriterium | Ergebnis | Nachweis |
+|---|---|---|
+| Jemand, der Kumite nicht kennt, startet ohne Erklärung in unter 30 s ein Ranked-Match | ✅ (Bot) | Neuer Spieler (`KumiteNew…`, nie auf dem Server gewesen): Hotbar-Item „Ranked · right-click“ → Menü zeigt Sumo mit „Placement 0/5 … Click to search an opponent“ → Klick. **6,2 s bzw. 6,5 s** vom Betreten bis „Opponent found“, 2 Klicks, kein Befehl. Ein Test mit einem echten Menschen steht noch aus |
+| Alles lässt sich über Config und Nachrichten-Dateien umgestalten | ✅ | Menüs: `menus.yml` (Bot: Warteschlangen-Menü auf 3 Reihen, Füll-Item und Plätze 10–16 umgestellt → nach `/kumite reload` so angezeigt). Hotbar: `hotbar.yml` (Item, Platz, Befehl pro Zustand). Scoreboard-Zeilen, Tab-Liste, Hologramm-Texte, Hotbar- und Menütexte: Nachrichten-Dateien (en/de). Schalter in `config.yml` (`scoreboard`, `tablist`, `lobby.protect`, `lobby.void-y`, Standardwerte der Einstellungen) |
+
+Zusätzlich: 204 Tests grün (2 übersprungen: MySQL/MariaDB-Migrationstests ohne Docker, laufen in der CI).
+Bot-Kette auf frischem Plugin-Ordner (1.21.4): **M2 47/47 + 2/2, M3 29/29 + 2/2, M4 49/49**, keine `WARN`/`ERROR`
+von Kumite im Log. 26.2 (Java 25) per Konsole: Upgrade v6 → v7, `kumite version`, `reload`, `hologram list`, keine
+Warnungen. Kompilieren gegen die neueste API: nur die bekannte `GameRule.getByName`-Warnung (D27).
+
+### Messwerte
+
+| Messung | Wert |
+|---|---|
+| Neuer Spieler → Ranked-Match über Hotbar und Menü (Bot) | 6,2–6,5 s, 2 Klicks |
+| Seitenleiste | 1× pro Sekunde, nur geänderte Zeilen werden gesendet |
+| Leben unter dem Namen | alle 2 Ticks, nur geänderte Werte |
+| Plugin-Start (1.21.4, Upgrade v6 → v7) · (26.2) | 2.214 ms · 1.068 ms |
+| Plugin-JAR | 726 KB |
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| D60 | **Suchfenster + Unsicherheit:** zusätzliche Reichweite = (RD − min. RD) × `uncertainty-share` (Standard 1,0) | Offener Punkt aus M3: zwei neue Spieler lagen nach einem Platzierungsspiel ~320 Punkte auseinander und warteten bis ~50 s |
+| D61 | **Einstellungen** als JSON in der vorhandenen Spalte `players.settings`; Standardwerte aus `config.yml` (`player-settings`); Trims gehören dazu | Keine Migration nötig, ein Lese-/Schreibvorgang pro Spieler; Server wählen die Voreinstellungen |
+| D62 | **Hotbar nur für Lobby und Warteschlange.** Keine Zuschauer-Hotbar: Im Zuschauermodus zeigt Minecraft keine Hotbar. Zuschauer verlassen mit `/leave` (steht im Chat und in der Seitenleiste). Party-Hotbar kommt mit M5 | Zuschauen im Abenteuermodus bräuchte geprüfte Garantien (Pfeile, Tränke, Blöcke gegen versteckte Spieler) – der Zuschauermodus liefert sie von Haus aus |
+| D63 | Hotbar-Items tragen die Markierung `kumite:hotbar`; Aktion = beliebiger Befehl; nicht verschieb-/droppbar, fallen beim Tod nicht, landen nie in Kits (`kit create/save/room save` filtern sie) | Server hängen eigene Befehle an (`spawn`, `warp …`); Admins müssen ihr Inventar vor dem Kit-Speichern nicht leeren |
+| D64 | **Lobby-Schutz** gilt für alle ohne Aktivität (und in der Warteschlange); Ausnahme: Kreativmodus + `kumite.admin` (Bauen). Void: die Bewegung endet per `PlayerMoveEvent#setTo` in der Lobby, Void-Schaden als Rückfall | Kein separater Teleport, der mit der Bewegung konkurriert |
+| D65 | **Spieler ausblenden** nur Lobby ↔ Lobby; Kumite hebt nur auf, was es selbst versteckt hat | Zuschauer, die ein Match vor den Kämpfern versteckt, werden nie versehentlich sichtbar |
+| D66 | **Scoreboard:** eigenes Scoreboard pro Spieler, feste Einträge mit `customName`, leeres Zahlenformat, nur geänderte Zeilen; Zeilen mit Platzhalter ohne Wert (Tränke bei Kits ohne Wurftränke, Bereich bei Unranked, Stand bei einer Runde) fallen weg | Flackerfrei, Texte frei in den Nachrichten-Dateien, keine leeren Zeilen |
+| D67 | **Leben unter dem Namen** über ein eigenes Dummy-Objective, alle 2 Ticks gefüllt (nur Änderungen), für Kämpfer und Zuschauer | Das Health-Kriterium des Servers ist schreibgeschützt und zeigt bis zum ersten Schaden 0 |
+| D68 | `menus.yml`: pro Menü `rows` (0 = automatisch), `filler` (Tooltip ausgeblendet) und benannte `slots` (Zahl, Bereich „10-16“, Liste, −1 blendet aus). Unbekannte Menüs füllen ab Platz 0 | Umgestalten ohne Code; Texte bleiben übersetzbar in den Nachrichten-Dateien |
+| D69 | **Kit-Raum:** Pool pro Kit in `kits/<id>.room`; Spieler dürfen Kit-Items höchstens in Kit-Menge behalten und Pool-Items beliebig oft nehmen; Rüstung und Zweithand kommen immer aus dem Kit. Gespeichert als Items in `kit_layouts` (V7) mit Kit-Revision; ungültige Anordnungen (Pool verkleinert) fallen aufs Kit zurück. Identität eines Items = Hash ohne Menge | Keine Duplikate über den Kit-Raum hinaus; eine Admin-Änderung macht keine gespeicherten Kits kaputt |
+| D70 | **Trims** pro Spieler und Kit (`muster|material`, Registry-Schlüssel), aus den Registries des Servers (Datapack-Trims funktionieren), angelegt auf Rüstungsteile beim Ausrüsten und in Vorschauen | Reine Kosmetik, keine Kampfwirkung; neue Minecraft-Trims ohne Update |
+| D71 | **Hologramme:** ein Text-Display pro Hologramm, **nicht persistent** (nie mit der Welt gespeichert), gespawnt, solange der Chunk geladen ist (Prüfung alle 2 s); Positionen in `holograms.yml`; Inhalt aus dem Bestenlisten-Cache | Keine verwaisten Entities nach Absturz oder Deinstallation; keine DB-Abfragen pro Update |
+| D72 | Kit-Editor als Sitzung: Kit-Raum und Trim-Menü führen zurück zum Editor, Schließen des Editors bricht ab, ein Item auf dem Cursor wird zurückgelegt (nie gedroppt) | Kit-Items können den Editor nicht verlassen |
+| D73 | Anzeige-Listener (Hotbar, Sichtbarkeit, Scoreboard) laufen abgesichert: Fehler werden geloggt, Match- und Warteschlangen-Übergänge laufen weiter | Ein Anzeigefehler hat im Test einen Match-Start abgebrochen |
+| D74 | Duell-Anfragen aus: Herausforderungen werden abgelehnt, außer der Spieler hat selbst herausgefordert. Zuschauer aus: gesperrt, wenn **ein** Kämpfer es nicht erlaubt; Admins dürfen immer | Wer selbst fordert, will antworten können; Privatsphäre beider Kämpfer |
+
+### Abweichungen Spec ↔ echte API
+
+- `Material#isItem()`/`#isAir()` brauchen in der 1.21.4-API die Server-Registries – beim Config-Lesen (auch in Tests)
+  wird deshalb nur nach Namen geprüft, ob es ein Item ist, erst zur Laufzeit.
+- YAML 1.1 liest die Schlüssel `on`/`off` als Boolean – die Texte heißen `settings.enabled`/`settings.disabled`.
+- `Scoreboard#clearSlot` entfernt das Objective beim Client (kein leeres Anzeige-Paket); beim Wiedereinschalten schickt
+  der Server alles neu.
+- Scores eines Health-Objectives lassen sich nicht setzen („Cannot modify read-only score“) – siehe D67.
+- Spec nennt eine Zuschauer- und eine Party-Hotbar – siehe D62.
+
+### Offene Punkte
+
+- Test des 30-Sekunden-Kriteriums mit einem echten Menschen, der Kumite nicht kennt (Bot: 6,5 s).
+- MySQL/MariaDB-Migration V7 lief lokal nicht (Docker aus) – wird in der CI geprüft.
+- Beim Void-Test loggt der Server bei Bots 2× „moved too quickly“ (Paper-Warnung, nicht Kumite; die Rettung klappt).
+- Lasttest für Scoreboards mit vielen Spielern steht aus (Ziel „100 parallele Matches“, siehe M3).
+- Kit-Raum ohne Mengenlimit pro Pool-Item (ganzes Inventar mit Tränken füllen ist gewollt); Limits pro Item wären eine Erweiterung.
+- Datapack-Trims zeigen im Menü ein Papier-Icon (kein Schmiedevorlagen-Item bekannt).
 
 ---
 
@@ -335,6 +413,6 @@ Test-Plugin im Log nachgewiesen. PlaceholderAPI 2.12.3: `%kumite_rating_sumo%`, 
 - Bot-Szenarien in der CI (Paper-Server im Container, Mineflayer) statt nur lokal.
 - Bot-Tests auf der neuesten Version über ViaVersion/ViaBackwards (nur lokal), bis Mineflayer 26.x kann.
 - Lasttest „100 parallele Matches“ mit Bot-Schwarm und spark-Profil.
-- Zuschauer-Menü (laufende Matches zum Anklicken) und Zuschauer-Hotbar (M4).
-- Suchfenster abhängig von der Rating-Unsicherheit; Warteschlangen-Schätzung („~20 s“) im Menü.
+- Zuschauer-Menü (laufende Matches zum Anklicken); Zuschauer-Hotbar über Abenteuermodus, sobald Kollisionen mit versteckten Spielern geprüft sind (D62).
+- Warteschlangen-Schätzung („~20 s“) im Menü.
 - Web-Profil zeigt Rating-Verlauf pro Saison (Daten sind da: `match_players.rating_before/after`).
