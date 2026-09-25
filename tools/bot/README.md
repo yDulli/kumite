@@ -25,6 +25,7 @@ In-game acceptance tests played by [Mineflayer](https://github.com/PrismarineJS/
 | `npm run m2:after-restart` | Run after restarting the server: the players of the stopped match join into the lobby |
 | `npm run m3` | Ranked menu, 5 placement games with progress, placement title, rating line with the repeated-opponent factor, forfeit in the countdown costs rating, leaderboard with Dan rank, `/stats` of another player, PlaceholderAPI values, new season with soft reset and browsable old season |
 | `npm run m3:after-restart` | Run after restarting the server: active season and all-time stats are still there |
+| `npm run m4` | A brand-new player reaches a ranked match with the hotbar and menu alone (time from joining), queue hotbar and leave item, sidebar per state (lobby, queue, match, spectator), tab list, health below the name, lobby protection (drop, fall damage, void), `/settings` (scoreboard, hide players, duel requests, spectators), kit room (take, throw away, saved arrangement in a match), armor trims, leaderboard hologram, and – with `KUMITE_PLUGIN_DIR` – a `menus.yml` change applied by `/kumite reload` |
 
 ### Extra setup for `m2`
 
@@ -44,3 +45,10 @@ console smoke tests.
 - `KumiteBot` (operator) and `KumiteRival`; the scenario can run on the data of `m2`.
 - `plugins/Kumite/ranked.yml` with `matchmaking: { rematch-cooldown: 0s }` – the two bots have to meet repeatedly.
 - [PlaceholderAPI](https://repo.extendedclip.com/releases/me/clip/placeholderapi/) in `plugins/` (for `%kumite_…%`).
+
+### Extra setup for `m4`
+
+- `KumiteBot` (operator), `KumiteRival` and a new `KumiteNew…` player every run – `max-players` at least 3.
+- The same `ranked.yml` as for `m3`; the scenario starts a season if none is running. It can run on the data of `m3`.
+- Optional: `KUMITE_PLUGIN_DIR=<server>/plugins/Kumite` – the scenario then edits `menus.yml`, reloads, checks the
+  queue menu and restores the file.

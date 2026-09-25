@@ -152,6 +152,8 @@ function ratingLine(summary, name) {
 
 const admin = new Player('KumiteBot');
 const rival = new Player('KumiteRival');
+/** KumiteRival's all-time Sumo wins before this run (earlier scenarios, e.g. m2, may have added some). */
+let baseWins = 0;
 
 /** One ranked Sumo match that KumiteBot loses by walking off the ring. Returns both players' summaries. */
 async function rankedSumoLoss(label) {
@@ -245,7 +247,8 @@ async function menus(rivalRating) {
   await sleep(500);
   const items = stats ? stats.containerItems() : [];
   const sumo = items.map(itemText).find((text) => text.startsWith('Sumo'));
-  check('/stats of another player shows the kit stats', !!sumo && /Wins 7 · Losses 0/.test(sumo), sumo?.replace(/\n/g, ' | '));
+  check('/stats of another player shows the kit stats', !!sumo && new RegExp(`Wins ${baseWins + 7} · Losses 0`).test(sumo),
+      sumo?.replace(/\n/g, ' | '));
   const history = items.filter((item) => item.name === 'lime_dye');
   check('/stats shows the latest matches', history.length === 7, `${history.length} wins listed`);
   if (stats) admin.bot.closeWindow(stats);
@@ -254,7 +257,7 @@ async function menus(rivalRating) {
 async function placeholders(rivalRating) {
   const parsed = await admin.command('papi parse KumiteRival R=%kumite_rating_sumo% W=%kumite_wins_sumo% D=%kumite_dan_sumo% T=%kumite_top_sumo_1_name% S=%kumite_season%',
       /R=(\S*) W=(\S*) D=(\S*) T=(\S*) S=(.*)/, 5000);
-  check('PlaceholderAPI placeholders', !!parsed && Number(parsed[1]) === rivalRating && parsed[2] === '7'
+  check('PlaceholderAPI placeholders', !!parsed && Number(parsed[1]) === rivalRating && parsed[2] === String(baseWins + 7)
       && parsed[3] === '10' && parsed[4] === 'KumiteRival' && parsed[5] === 'Season 1', parsed?.[0] ?? 'no reply');
 }
 
@@ -295,13 +298,17 @@ async function afterRestart() {
   const stats = await admin.openWindow('stats KumiteRival');
   await sleep(500);
   const sumo = stats?.containerItems().map(itemText).find((text) => text.startsWith('Sumo'));
-  check('after restart: all-time stats are kept', !!sumo && /Wins 7 · Losses 0/.test(sumo), sumo?.replace(/\n/g, ' | '));
+  const wins = await admin.command('papi parse KumiteRival W=%kumite_wins_sumo%', /W=(\d+)/, 5000);
+  check('after restart: all-time stats are kept', !!sumo && !!wins && Number(wins[1]) >= 7
+      && new RegExp(`Wins ${wins[1]} · Losses 0`).test(sumo), sumo?.replace(/\n/g, ' | '));
   if (stats) admin.bot.closeWindow(stats);
 }
 
 async function main() {
   await admin.connect();
   await rival.connect();
+  const before = await admin.command('papi parse KumiteRival W=%kumite_wins_sumo%', /W=(\d+)/, 5000);
+  baseWins = before ? Number(before[1]) : 0;
   let steps;
   if (process.argv.includes('--after-restart')) {
     steps = [afterRestart];

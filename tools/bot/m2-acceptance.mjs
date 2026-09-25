@@ -182,9 +182,23 @@ async function waitUntil(condition, timeout = 10000) {
   return false;
 }
 
+/** Nothing but the lobby hotbar (M4): every item sits in the hotbar and is a "right-click" item. */
+function onlyLobbyHotbar(player) {
+  const name = (item) => {
+    if (typeof item.customName !== 'string') return plainText(item.customName);
+    try {
+      return plainText(JSON.parse(item.customName));
+    } catch {
+      return item.customName;
+    }
+  };
+  return player.bot.inventory.items().every((item) => item.slot >= 36 && item.slot <= 44
+      && /right-click/.test(name(item)));
+}
+
 async function backInLobby(player, timeout = 8000) {
-  return waitUntil(() => !player.inArena() && player.bot.game.gameMode === 'adventure'
-      && player.bot.inventory.items().length === 0, timeout);
+  return waitUntil(() => !player.inArena() && player.bot.game.gameMode === 'adventure' && onlyLobbyHotbar(player),
+      timeout);
 }
 
 const admin = new Player('KumiteBot');
@@ -283,7 +297,7 @@ async function queueFight() {
   // The inventory button of the summary.
   const button = admin.clickCommand(/\/matchinv [0-9A-Z]{26} [0-9a-f-]{36}/);
   check('summary has inventory buttons', !!button, button ?? '');
-  check('both back in the lobby with an empty inventory', await backInLobby(admin) && await backInLobby(rival));
+  check('both back in the lobby with only the lobby hotbar', await backInLobby(admin) && await backInLobby(rival));
   if (button) {
     const opened = new Promise((resolve) => admin.bot.once('windowOpen', resolve));
     admin.bot.chat(button);
@@ -340,7 +354,7 @@ async function duelQuit() {
   check('disconnect: the other player wins by forfeit', !!(await rival.waitFor(/Victory \(forfeit\)/, mark, 5000)));
   check('disconnect: winner back in the lobby', await backInLobby(rival));
   await admin.connect();
-  check('rejoin: back in the lobby with an empty inventory', await backInLobby(admin));
+  check('rejoin: back in the lobby with only the lobby hotbar', await backInLobby(admin));
 }
 
 async function leaveCountsAsLoss() {
