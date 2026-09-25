@@ -56,6 +56,20 @@ public enum Message {
     KIT_LIST_EMPTY("admin.kit.list-empty"),
     KIT_DEFAULTS_INSTALLED("admin.kit.defaults-installed", "count", "kits"),
     KIT_DEFAULTS_NONE("admin.kit.defaults-none"),
+    KIT_ROOM_SAVED("admin.kit.room-saved", "kit", "count"),
+    KIT_ROOM_LOADED("admin.kit.room-loaded", "kit", "count"),
+    KIT_ROOM_CLEARED("admin.kit.room-cleared", "kit"),
+    KIT_ROOM_EMPTY("admin.kit.room-empty", "kit"),
+    KIT_ROOM_RULE_OFF("admin.kit.room-rule-off", "kit"),
+    HOLOGRAM_CREATED("admin.hologram.created", "id", "kit", "size"),
+    HOLOGRAM_EXISTS("admin.hologram.exists", "id"),
+    HOLOGRAM_INVALID_ID("admin.hologram.invalid-id", "id"),
+    HOLOGRAM_UNKNOWN("admin.hologram.unknown", "id", "holograms"),
+    HOLOGRAM_MOVED("admin.hologram.moved", "id"),
+    HOLOGRAM_DELETED("admin.hologram.deleted", "id"),
+    HOLOGRAM_LIST_HEADER("admin.hologram.list-header", "count"),
+    HOLOGRAM_LIST_ENTRY("admin.hologram.list-entry", "id", "kit", "size", "world", "x", "y", "z"),
+    HOLOGRAM_LIST_EMPTY("admin.hologram.list-empty"),
     KIT_RULES_TITLE("admin.kit.rules.title", "kit"),
     KIT_RULES_ENTRY("admin.kit.rules.entry", "rule", "value"),
     KIT_RULES_HINT_TOGGLE("admin.kit.rules.hint-toggle"),
@@ -78,6 +92,23 @@ public enum Message {
     KIT_EDITOR_CANCELLED("kit.editor.cancelled"),
     KIT_EDITOR_INVALID("kit.editor.invalid"),
     KIT_EDITOR_OUTDATED("kit.editor.outdated", "kit"),
+    KIT_EDITOR_INFO_ROOM_ICON("kit.editor.info-room-icon", "kit"),
+    KIT_EDITOR_ROOM_ICON("kit.editor.room-icon"),
+    KIT_EDITOR_TRIMS_ICON("kit.editor.trims-icon", "trim"),
+    KIT_ROOM_TITLE("kit.room.title", "kit"),
+    KIT_ROOM_INFO_ICON("kit.room.info-icon"),
+    KIT_ROOM_TRASH_ICON("kit.room.trash-icon"),
+    KIT_ROOM_TAKEN("kit.room.taken"),
+    KIT_ROOM_FULL("kit.room.full"),
+    KIT_ROOM_TRASHED("kit.room.trashed"),
+    KIT_TRIM_TITLE("kit.trim.title", "kit"),
+    KIT_TRIM_PATTERN("kit.trim.pattern", "pattern"),
+    KIT_TRIM_PATTERN_SELECTED("kit.trim.pattern-selected", "pattern"),
+    KIT_TRIM_MATERIAL("kit.trim.material", "material"),
+    KIT_TRIM_MATERIAL_SELECTED("kit.trim.material-selected", "material"),
+    KIT_TRIM_CLEAR_ICON("kit.trim.clear-icon"),
+    KIT_TRIM_NAME("kit.trim.name", "pattern", "material"),
+    KIT_TRIM_NONE("kit.trim.none"),
     KIT_PREVIEW_TITLE("kit.preview.title", "kit"),
     KIT_PREVIEW_BACK_ICON("kit.preview.back-icon"),
 
@@ -200,6 +231,7 @@ public enum Message {
     DUEL_EXPIRED("duel.expired", "player"),
     DUEL_NO_REQUEST("duel.no-request", "player"),
     DUEL_SELF("duel.self"),
+    DUEL_DISABLED("duel.disabled", "player"),
     DUEL_TARGET_BUSY("duel.target-busy", "player"),
     DUEL_MENU_TITLE("duel.menu.title", "player"),
     DUEL_MENU_KIT("duel.menu.kit", "kit"),
@@ -207,6 +239,7 @@ public enum Message {
     SPECTATE_STARTED("spectate.started", "player", "kit"),
     SPECTATE_ENDED("spectate.ended"),
     SPECTATE_NOT_IN_MATCH("spectate.not-in-match", "player"),
+    SPECTATE_NOT_ALLOWED("spectate.not-allowed", "player"),
     LEAVE_NOTHING("leave.nothing"),
 
     STATS_TITLE("stats.title", "player"),
@@ -232,7 +265,44 @@ public enum Message {
     LEADERBOARD_BACK("leaderboard.back"),
     LEADERBOARD_PREVIOUS_SEASON("leaderboard.previous-season", "season"),
     LEADERBOARD_NEXT_SEASON("leaderboard.next-season", "season"),
-    LEADERBOARD_NOTHING("leaderboard.nothing");
+    LEADERBOARD_NOTHING("leaderboard.nothing"),
+
+    SETTINGS_TITLE("settings.title"),
+    SETTINGS_ON("settings.enabled"),
+    SETTINGS_OFF("settings.disabled"),
+    SETTINGS_DUEL_REQUESTS("settings.duel-requests"),
+    SETTINGS_ALLOW_SPECTATORS("settings.allow-spectators"),
+    SETTINGS_SCOREBOARD("settings.scoreboard"),
+    SETTINGS_SHOW_PLAYERS("settings.show-players"),
+
+    SCOREBOARD_TITLE("scoreboard.title", Placeholders.SCOREBOARD),
+    SCOREBOARD_LOBBY("scoreboard.lobby", Placeholders.SCOREBOARD),
+    SCOREBOARD_QUEUE("scoreboard.queue", Placeholders.scoreboard("kit", "mode", "time", "range")),
+    SCOREBOARD_MATCH("scoreboard.match", Placeholders.scoreboard("kit", "opponent", "opponent_ping", "hits", "combo",
+            "timer", "remaining", "score", "round", "potions")),
+    SCOREBOARD_SPECTATOR("scoreboard.spectator", Placeholders.scoreboard("kit", "first", "first_health", "second",
+            "second_health", "timer")),
+    SCOREBOARD_HEALTH("scoreboard.health"),
+    TABLIST_HEADER("tablist.header", Placeholders.SCOREBOARD),
+    TABLIST_FOOTER("tablist.footer", Placeholders.SCOREBOARD),
+
+    HOLOGRAM_TITLE("hologram.title", "kit", "season"),
+    HOLOGRAM_ENTRY("hologram.entry", "position", "player", "standing", "wins", "losses"),
+    HOLOGRAM_LOADING("hologram.loading"),
+    HOLOGRAM_EMPTY("hologram.empty");
+
+    /** Placeholder lists shared by several messages. */
+    private static final class Placeholders {
+
+        /** Values the sidebar and the tab list offer everywhere. */
+        static final String[] SCOREBOARD = {"online", "fighting", "queued", "season", "player", "ping"};
+
+        static String[] scoreboard(String... more) {
+            String[] all = java.util.Arrays.copyOf(SCOREBOARD, SCOREBOARD.length + more.length);
+            System.arraycopy(more, 0, all, SCOREBOARD.length, more.length);
+            return all;
+        }
+    }
 
     private final String path;
     private final List<String> placeholders;

@@ -21,19 +21,21 @@ import gg.kumite.core.stats.KitStats;
 import gg.kumite.core.scheduler.Scheduler;
 import gg.kumite.core.scheduler.TaskHandle;
 import gg.kumite.core.util.Ulid;
+import gg.kumite.paper.Permissions;
 import gg.kumite.paper.arena.ArenaInstance;
 import gg.kumite.paper.arena.ArenaService;
 import gg.kumite.paper.arena.LoadedArena;
 import gg.kumite.paper.config.MatchSettings;
-import gg.kumite.paper.kit.KitLayoutService;
 import gg.kumite.paper.kit.KitService;
 import gg.kumite.paper.kit.LoadedKit;
+import gg.kumite.paper.kit.Loadouts;
 import gg.kumite.paper.lobby.LobbyService;
 import gg.kumite.paper.message.Message;
 import gg.kumite.paper.message.MessageService;
 import gg.kumite.paper.player.LegacyCombat;
 import gg.kumite.paper.player.PlayerStateService;
 import gg.kumite.paper.player.PlayerStateService.Activity;
+import gg.kumite.paper.player.SettingsService;
 import gg.kumite.paper.ranked.LeaderboardService;
 import gg.kumite.paper.ranked.RankedDisplay;
 import gg.kumite.paper.ranked.RatingService;
@@ -86,6 +88,8 @@ public final class MatchService {
     public enum SpectateResult {
         STARTED,
         NOT_IN_MATCH,
+        /** A fighter turned off "allow spectators". */
+        NOT_ALLOWED,
         BUSY
     }
 
@@ -95,7 +99,8 @@ public final class MatchService {
     private final Plugin plugin;
     private final ArenaService arenas;
     private final KitService kits;
-    private final KitLayoutService layouts;
+    private final Loadouts loadouts;
+    private final SettingsService playerSettings;
     private final PlayerStateService states;
     private final LobbyService lobby;
     private final MessageService messages;
@@ -122,15 +127,16 @@ public final class MatchService {
     private TaskHandle ticker;
     private boolean shuttingDown;
 
-    public MatchService(Plugin plugin, ArenaService arenas, KitService kits, KitLayoutService layouts,
-                        PlayerStateService states, LobbyService lobby, MessageService messages,
+    public MatchService(Plugin plugin, ArenaService arenas, KitService kits, Loadouts loadouts,
+                        SettingsService playerSettings, PlayerStateService states, LobbyService lobby, MessageService messages,
                         MatchRepository repository, RatingService ratings, SeasonService seasons,
                         LeaderboardService leaderboards, RankedDisplay display, PaperScheduler scheduler,
                         Supplier<MatchSettings> settings, KumiteLogger log) {
         this.plugin = plugin;
         this.arenas = arenas;
         this.kits = kits;
-        this.layouts = layouts;
+        this.loadouts = loadouts;
+        this.playerSettings = playerSettings;
         this.states = states;
         this.lobby = lobby;
         this.messages = messages;
@@ -349,7 +355,7 @@ public final class MatchService {
         player.setAllowFlight(false);
         player.setFlying(false);
         player.setSaturation(20f);
-        ItemStack[] items = layouts.layout(player.getUniqueId(), kit).map(kit::arranged).orElseGet(kit::contents);
+        ItemStack[] items = loadouts.items(player.getUniqueId(), kit);
         player.getInventory().setContents(items);
         if (kit.kit().rules().legacyCombat()) {
             LegacyCombat.enable(player);
@@ -716,11 +722,19 @@ public final class MatchService {
 
     // ─── Spectators ───────────────────────────────────────────────────────────
 
-    /** Lets a player watch the match of {@code target}: invisible to the fighters, no interaction. */
+    /**
+     * Lets a player watch the match of {@code target}: invisible to the fighters, no interaction. Only if every
+     * fighter allows spectators (admins may always watch).
+     */
     public SpectateResult spectate(Player spectator, Player target) {
         Match match = byPlayer.get(target.getUniqueId());
         if (match == null || match.arena() == null || match.state() == MatchState.CLEANUP) {
             return SpectateResult.NOT_IN_MATCH;
+        }
+        boolean allowed = spectator.hasPermission(Permissions.ADMIN) || match.participants().stream()
+                .allMatch(participant -> playerSettings.get(participant.uuid()).allowSpectators());
+        if (!allowed) {
+            return SpectateResult.NOT_ALLOWED;
         }
         if (!states.enter(spectator, Activity.SPECTATE)) {
             return SpectateResult.BUSY;

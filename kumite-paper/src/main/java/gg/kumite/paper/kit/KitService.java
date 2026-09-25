@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +32,7 @@ public final class KitService {
     private final PaperScheduler scheduler;
     private final KumiteLogger log;
     private final Map<String, LoadedKit> kits = new TreeMap<>();
+    private final Map<String, List<ItemStack>> rooms = new TreeMap<>();
     private Map<String, KnockbackProfile> knockback = Map.of("default", KnockbackProfile.VANILLA);
 
     public KitService(Path dataFolder, Executor io, PaperScheduler scheduler, KumiteLogger log) {
@@ -103,8 +105,17 @@ public final class KitService {
 
     private List<String> apply(LoadResult result) {
         Map<String, LoadedKit> loaded = new TreeMap<>();
+        Map<String, List<ItemStack>> loadedRooms = new TreeMap<>();
         List<String> warnings = new ArrayList<>(result.warnings());
         for (KitStore.RawKit raw : result.kits()) {
+            if (raw.room() != null) {
+                try {
+                    loadedRooms.put(raw.kit().id(), Arrays.stream(ItemStack.deserializeItemsFromBytes(raw.room()))
+                            .filter(item -> item != null && !item.isEmpty()).toList());
+                } catch (RuntimeException e) {
+                    warnings.add("kits/" + raw.kit().id() + ".room could not be read (" + e.getMessage() + "), skipped");
+                }
+            }
             try {
                 loaded.put(raw.kit().id(), raw.items() == null
                         ? LoadedKit.of(raw.kit(), new ItemStack[LoadedKit.SIZE])
@@ -115,6 +126,8 @@ public final class KitService {
         }
         kits.clear();
         kits.putAll(loaded);
+        rooms.clear();
+        rooms.putAll(loadedRooms);
         warnings.addAll(checkKnockbackReferences());
         log.debug(DebugCategory.KITS, () -> "Loaded " + kits.size() + " kit(s): " + String.join(", ", kits.keySet()));
         return warnings;
@@ -180,9 +193,28 @@ public final class KitService {
         return write(() -> store.saveSettings(kit), "save kit " + kit.id()).thenApply(ignored -> updated);
     }
 
+    /** The kit room's item pool (copies); empty if the kit has none. */
+    public List<ItemStack> room(String id) {
+        return rooms.getOrDefault(id, List.of()).stream().map(ItemStack::clone).toList();
+    }
+
+    /** Replaces the kit room's item pool; an empty list removes it. */
+    public CompletableFuture<Void> setRoom(String id, List<ItemStack> items) {
+        require(id);
+        List<ItemStack> pool = items.stream().filter(item -> item != null && !item.isEmpty()).map(ItemStack::clone).toList();
+        byte[] bytes = pool.isEmpty() ? null : ItemStack.serializeItemsAsBytes(pool.toArray(ItemStack[]::new));
+        if (pool.isEmpty()) {
+            rooms.remove(id);
+        } else {
+            rooms.put(id, pool);
+        }
+        return write(() -> store.saveRoom(id, bytes), "save the kit room of " + id);
+    }
+
     public CompletableFuture<Void> delete(String id) {
         require(id);
         kits.remove(id);
+        rooms.remove(id);
         return write(() -> store.delete(id), "delete kit " + id);
     }
 

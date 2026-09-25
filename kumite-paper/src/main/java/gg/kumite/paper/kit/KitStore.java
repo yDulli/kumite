@@ -25,8 +25,12 @@ final class KitStore {
         this.folder = folder;
     }
 
-    /** A kit file as read from disk, before its items are deserialized (which needs the server). */
-    record RawKit(Kit kit, byte[] items) {
+    /**
+     * A kit file as read from disk, before its items are deserialized (which needs the server).
+     *
+     * @param room the kit room's item pool, or {@code null}
+     */
+    record RawKit(Kit kit, byte[] items, byte[] room) {
     }
 
     List<RawKit> loadAll(List<String> warnings) throws IOException {
@@ -49,11 +53,13 @@ final class KitStore {
                 }
                 Kit kit = KitYaml.read(yaml, id, warnings);
                 Path items = folder.resolve(id + ".items");
+                Path room = folder.resolve(id + ".room");
+                byte[] roomBytes = Files.exists(room) ? Files.readAllBytes(room) : null;
                 if (Files.notExists(items)) {
                     warnings.add("kits/" + id + ".items is missing, the kit has no items");
-                    kits.add(new RawKit(kit, null));
+                    kits.add(new RawKit(kit, null, roomBytes));
                 } else {
-                    kits.add(new RawKit(kit, Files.readAllBytes(items)));
+                    kits.add(new RawKit(kit, Files.readAllBytes(items), roomBytes));
                 }
             }
         }
@@ -71,8 +77,19 @@ final class KitStore {
         Files2.writeAtomically(folder.resolve(kit.id() + ".yml"), KitYaml.write(kit).getBytes(StandardCharsets.UTF_8));
     }
 
+    /** Stores the kit room's item pool; {@code null} deletes it. */
+    void saveRoom(String id, byte[] items) throws IOException {
+        Files.createDirectories(folder);
+        if (items == null) {
+            Files.deleteIfExists(folder.resolve(id + ".room"));
+        } else {
+            Files2.writeAtomically(folder.resolve(id + ".room"), items);
+        }
+    }
+
     void delete(String id) throws IOException {
         Files.deleteIfExists(folder.resolve(id + ".yml"));
         Files.deleteIfExists(folder.resolve(id + ".items"));
+        Files.deleteIfExists(folder.resolve(id + ".room"));
     }
 }

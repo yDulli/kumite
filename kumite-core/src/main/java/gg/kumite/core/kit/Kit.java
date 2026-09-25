@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
  * @param winCondition how a round is won
  * @param rounds       best of how many rounds (odd, 1–9)
  * @param rules        gameplay rules
+ * @param kitRoom      players may add extra items from the kit's item pool in the kit editor
  */
 public record Kit(
         String id,
@@ -24,7 +25,8 @@ public record Kit(
         Set<String> arenaTags,
         WinCondition winCondition,
         int rounds,
-        KitRules rules
+        KitRules rules,
+        boolean kitRoom
 ) {
 
     public static final int MAX_ROUNDS = 9;
@@ -40,6 +42,12 @@ public record Kit(
         arenaTags = Set.copyOf(arenaTags);
     }
 
+    /** A kit without kit room. */
+    public Kit(String id, String displayName, String icon, boolean ranked, Set<String> arenaTags,
+               WinCondition winCondition, int rounds, KitRules rules) {
+        this(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules, false);
+    }
+
     /** A new kit with default settings. */
     public static Kit create(String id, String icon) {
         String name = id.substring(0, 1).toUpperCase(Locale.ROOT) + id.substring(1);
@@ -51,30 +59,34 @@ public record Kit(
     }
 
     public Kit withRules(KitRules rules) {
-        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules);
+        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules, kitRoom);
     }
 
     public Kit withIcon(String icon) {
-        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules);
+        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules, kitRoom);
     }
 
     public Kit withRanked(boolean ranked) {
-        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules);
+        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules, kitRoom);
     }
 
     public Kit withArenaTags(Set<String> arenaTags) {
-        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules);
+        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules, kitRoom);
     }
 
     public Kit withWinCondition(WinCondition winCondition) {
-        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules);
+        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules, kitRoom);
     }
 
     public Kit withRounds(int rounds) {
-        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules);
+        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules, kitRoom);
     }
 
     public Kit withDisplayName(String displayName) {
-        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules);
+        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules, kitRoom);
+    }
+
+    public Kit withKitRoom(boolean kitRoom) {
+        return new Kit(id, displayName, icon, ranked, arenaTags, winCondition, rounds, rules, kitRoom);
     }
 }

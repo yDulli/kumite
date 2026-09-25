@@ -33,6 +33,24 @@ general:
   player-not-found: "<prefix><error>Nobody called</error> <accent><player></accent> <error>is online.</error>"
 
 admin:
+  hologram:
+    # Placeholders: <id> <kit> <size>
+    created: "<prefix><success>Hologram</success> <accent><id></accent> <success>created</success> <muted>· top <size> of <kit></muted>"
+    # Placeholders: <id>
+    exists: "<prefix><error>Hologram</error> <accent><id></accent> <error>already exists.</error> <muted>Delete it first or pick another name.</muted>"
+    # Placeholders: <id>
+    invalid-id: "<prefix><error>Invalid name</error> <accent><id></accent><error>:</error> <muted>a-z, 0-9, _ and -, at most 32 characters.</muted>"
+    # Placeholders: <id> <holograms>
+    unknown: "<prefix><error>No hologram</error> <accent><id></accent><error>.</error> <muted>Holograms: <holograms></muted>"
+    # Placeholders: <id>
+    moved: "<prefix><success>Hologram</success> <accent><id></accent> <success>moved here.</success>"
+    # Placeholders: <id>
+    deleted: "<prefix><text>Hologram</text> <accent><id></accent> <text>deleted.</text>"
+    # Placeholders: <count>
+    list-header: "<prefix><text>Leaderboard holograms</text> <muted>(<count>)</muted>"
+    # Placeholders: <id> <kit> <size> <world> <x> <y> <z>
+    list-entry: "<muted> •</muted> <accent><id></accent> <text><kit></text> <muted>· top <size> · <world> <x> <y> <z></muted>"
+    list-empty: "<prefix><muted>There are no holograms yet. Create one with [/kumite hologram create].</muted>"
   # /kumite without arguments.
   help: |-
     <primary><bold>KUMITE</bold></primary> <muted>· admin</muted>
@@ -40,11 +58,13 @@ admin:
     <accent>/kumite reload</accent> <muted>– reload config, messages, kits and arenas</muted>
     <accent>/kumite debug</accent> <muted>[category] – toggle debug output</muted>
     <accent>/kumite kit</accent> <muted>create · edit · save · rule · icon · preview · list · delete</muted>
+    <accent>/kumite kit room</accent> <muted>[kit] edit · save · clear – extra items of the kit room</muted>
     <accent>/kumite arena</accent> <muted>create · pos1 · pos2 · spawn · bounds · buildlimit · tag · save</muted>
     <accent>/kumite arena</accent> <muted>list · info · pool · try · verify · delete</muted>
     <accent>/kumite kit defaults</accent> <muted>·</muted> <accent>/kumite arena defaults</accent> <muted>– add missing premade kits / arenas</muted>
     <accent>/kumite setlobby</accent> <muted>– the lobby is where you stand</muted>
     <accent>/kumite season</accent> <muted>info · start [name] · end – ranked seasons</muted>
+    <accent>/kumite hologram</accent> <muted>create [id] [kit] [size] · move · delete · list – leaderboard holograms</muted>
   # /kumite version. Placeholders: <version> <commit> <server> <java> <storage> <language>
   version: |-
     <primary><bold>KUMITE</bold></primary> <text><version></text> <muted>(<commit>)</muted>
@@ -54,7 +74,7 @@ admin:
   reload:
     # Placeholders: <time> (milliseconds)
     success:
-      chat: "<prefix><success>Reloaded</success> <text>config, messages, kits and arenas in</text> <accent><time> ms</accent><text>.</text>"
+      chat: "<prefix><success>Reloaded</success> <text>all files in</text> <accent><time> ms</accent><text>.</text>"
       sound: "block.note_block.pling:0.7:1.6"
     # Placeholders: <count>
     warnings: "<prefix><accent><count></accent> <text>warning(s) while reloading – details are in the console.</text>"
@@ -113,6 +133,16 @@ admin:
       sound: "ui.toast.challenge_complete:0.6:1"
 
   kit:
+    # Placeholders: <kit> <count>
+    room-saved: "<prefix><success>Kit room of</success> <accent><kit></accent> <success>saved</success> <muted>· <count> item(s) to choose from</muted>"
+    # Placeholders: <kit> <count>
+    room-loaded: "<prefix><text>The kit room of</text> <accent><kit></accent> <text>is in your inventory</text> <muted>(<count> items). Change it, then [/kumite kit room <kit> save].</muted>"
+    # Placeholders: <kit>
+    room-cleared: "<prefix><text>Kit room of</text> <accent><kit></accent> <text>cleared.</text>"
+    # Placeholders: <kit>
+    room-empty: "<prefix><muted>The kit</muted> <accent><kit></accent> <muted>has no kit room yet. Put the items in your inventory and use [/kumite kit room <kit> save].</muted>"
+    # Placeholders: <kit>
+    room-rule-off: "<prefix><muted>Players only see it once the rule is on:</muted> <accent>/kumite kit rule <kit> kit-room true</accent>"
     # Placeholders: <kit>
     created:
       chat: |-
@@ -305,6 +335,54 @@ admin:
     unknown-slot: "<prefix><error>Instance</error> <accent>#<slot></accent> <error>is not ready.</error>"
 
 kit:
+  room:
+    # Menu title. Placeholders: <kit>
+    title: "<primary>Kit room</primary> <muted>·</muted> <kit>"
+    # Info item (name + lore).
+    info-icon: |-
+      <accent>Kit room</accent>
+      <accent>Click</accent> <muted>an item to take it</muted>
+      <accent>Shift-click</accent> <muted>to fill every free slot</muted>
+      <muted>Put an item here to throw it away</muted>
+    # Menu button (name + lore).
+    trash-icon: |-
+      <error><bold>Trash</bold></error>
+      <muted>Put an item here to throw it away</muted>
+    taken:
+      actionbar: "<success>Added to your inventory</success>"
+      sound: "entity.item.pickup:0.5:1.2"
+    full:
+      actionbar: "<error>Your inventory is full</error>"
+      sound: "block.note_block.bass:0.6:0.8"
+    trashed:
+      actionbar: "<muted>Thrown away</muted>"
+      sound: "block.lava.extinguish:0.3:1.6"
+  trim:
+    # Menu title. Placeholders: <kit>
+    title: "<primary>Armor trim</primary> <muted>·</muted> <kit>"
+    # Pattern icon (name + lore). Placeholders: <pattern>
+    pattern: |-
+      <text><pattern></text>
+      <accent>Click</accent> <muted>to choose this pattern</muted>
+    # Placeholders: <pattern>
+    pattern-selected: |-
+      <success><pattern></success>
+      <success>Selected</success>
+    # Material icon (name + lore). Placeholders: <material>
+    material: |-
+      <text><material></text>
+      <accent>Click</accent> <muted>to choose this material</muted>
+    # Placeholders: <material>
+    material-selected: |-
+      <success><material></success>
+      <success>Selected</success>
+    # Menu button (name + lore).
+    clear-icon: |-
+      <error><bold>No trim</bold></error>
+      <muted>Plain armor for this kit</muted>
+    # Name of a trim. Placeholders: <pattern> <material>
+    name: "<pattern> <muted>·</muted> <material>"
+    none: "none"
   select:
     # Menu title of /kiteditor.
     title: "<primary>Kit editor</primary> <muted>· choose a kit</muted>"
@@ -323,6 +401,21 @@ kit:
     # No kits exist.
     empty: "<prefix><muted>There are no kits yet.</muted>"
   editor:
+    # Info item of a kit with a kit room (name + lore). Placeholders: <kit>
+    info-room-icon: |-
+      <kit>
+      <muted>Move items within your inventory.</muted>
+      <muted>Take extra items from the kit room,</muted>
+      <muted>drop items there to throw them away.</muted>
+    # Menu button (name + lore).
+    room-icon: |-
+      <accent><bold>Kit room</bold></accent>
+      <muted>Choose extra items for this kit</muted>
+    # Menu button (name + lore). Placeholders: <trim>
+    trims-icon: |-
+      <accent><bold>Armor trim</bold></accent>
+      <muted>Current:</muted> <text><trim></text>
+      <muted>Only looks, no effect in fights</muted>
     # Menu title. Placeholders: <kit>
     title: "<primary>Edit layout</primary> <muted>·</muted> <kit>"
     # Placeholders: <kit>
@@ -558,6 +651,8 @@ match:
     unknown: "<prefix><error>That match is not available.</error>"
 
 duel:
+  # The other player turned off duel requests. Placeholders: <player>
+  disabled: "<prefix><accent><player></accent> <muted>doesn't accept duel requests.</muted>"
   # Placeholders: <player> <kit> <seconds>
   sent:
     chat: "<prefix><text>Challenged</text> <accent><player></accent> <text>to</text> <kit><text>.</text> <muted>Open for <seconds>s.</muted>"
@@ -589,6 +684,8 @@ duel:
       <accent>Click</accent> <muted>to send the challenge</muted>
 
 spectate:
+  # A fighter turned off spectators. Placeholders: <player>
+  not-allowed: "<prefix><muted>The match of</muted> <accent><player></accent> <muted>can't be watched.</muted>"
   # Placeholders: <player> <kit>
   started:
     chat: "<prefix><text>Watching</text> <accent><player></accent> <muted>·</muted> <kit> <muted>– /leave to stop.</muted>"
@@ -717,3 +814,123 @@ leaderboard:
     <text>Next season</text>
     <muted><season></muted>
   nothing: "<prefix><muted>There is no leaderboard yet.</muted>"
+
+settings:
+  # Menu title of /settings.
+  title: "<primary>Settings</primary>"
+  # Added below the description of a setting that is on / off.
+  enabled: |-
+
+    <success>On</success> <muted>· click to turn off</muted>
+  disabled: |-
+
+    <error>Off</error> <muted>· click to turn on</muted>
+  # Setting (name + description).
+  duel-requests: |-
+    <text>Duel requests</text>
+    <muted>Other players may challenge you</muted>
+  allow-spectators: |-
+    <text>Spectators</text>
+    <muted>Other players may watch your matches</muted>
+  scoreboard: |-
+    <text>Scoreboard</text>
+    <muted>Show the scoreboard on the right</muted>
+  show-players: |-
+    <text>Players in the lobby</text>
+    <muted>See the other players in the lobby</muted>
+
+# The sidebar. One line per row, at most 15. A line whose placeholder has no value right now is left out
+# (e.g. <potions> in kits without splash potions, <range> in unranked queues, <score> in single-round matches).
+# Available everywhere: <online> <fighting> <queued> <season> <player> <ping>
+scoreboard:
+  title: "<primary><bold>KUMITE</bold></primary>"
+  lobby: |-
+    <muted>────────────────</muted>
+    <text>Online:</text> <accent><online></accent>
+    <text>Fighting:</text> <accent><fighting></accent>
+    <text>Queued:</text> <accent><queued></accent>
+
+    <text>Season:</text> <accent><season></accent>
+    <muted>────────────────</muted>
+  # Additionally: <kit> <mode> <time> <range>
+  queue: |-
+    <muted>────────────────</muted>
+    <text>Searching</text> <kit>
+    <muted><mode></muted>
+    <text>Time:</text> <accent><time></accent>
+    <text>Range:</text> <accent>±<range></accent>
+
+    <text>Online:</text> <accent><online></accent>
+    <muted>────────────────</muted>
+  # Additionally: <kit> <opponent> <opponent_ping> <hits> <combo> <timer> <remaining> <score> <round> <potions>
+  match: |-
+    <muted>────────────────</muted>
+    <text>Opponent:</text> <accent><opponent></accent>
+    <muted>Ping:</muted> <text><ping></text> <muted>vs</muted> <text><opponent_ping></text>
+
+    <text>Hits:</text> <accent><hits></accent>
+    <text>Combo:</text> <accent><combo></accent>
+    <text>Potions:</text> <accent><potions></accent>
+    <text>Score:</text> <accent><score></accent>
+
+    <text>Time:</text> <accent><timer></accent>
+    <muted>────────────────</muted>
+  # Additionally: <kit> <first> <first_health> <second> <second_health> <timer>
+  spectator: |-
+    <muted>────────────────</muted>
+    <text>Watching</text> <kit>
+    <accent><first></accent> <error><first_health>❤</error>
+    <accent><second></accent> <error><second_health>❤</error>
+    <text>Time:</text> <accent><timer></accent>
+
+    <muted>/leave to stop</muted>
+    <muted>────────────────</muted>
+  # Shown below the name of the other players during matches (next to their health).
+  health: "<error>❤</error>"
+
+# The tab list. Placeholders: <online> <fighting> <queued> <season> <player> <ping>
+tablist:
+  header: |-
+
+    <primary><bold>KUMITE</bold></primary>
+    <muted>Practice, perfected.</muted>
+
+  footer: |-
+
+    <text>Online</text> <accent><online></accent> <muted>·</muted> <text>Fighting</text> <accent><fighting></accent> <muted>·</muted> <text>Ping</text> <accent><ping> ms</accent>
+
+# Leaderboard holograms (/kumite hologram).
+hologram:
+  # Placeholders: <kit> <season>
+  title: |-
+    <primary><bold>TOP</bold></primary> <kit>
+    <muted>Season <season></muted>
+  # One line per player. Placeholders: <position> <player> <standing> <wins> <losses>
+  entry: "<accent>#<position></accent> <text><player></text> <muted>·</muted> <standing>"
+  loading: "<muted>Loading…</muted>"
+  empty: "<muted>No one is placed yet</muted>"
+
+# Hotbar items (hotbar.yml): first line = name, further lines = description.
+hotbar:
+  lobby:
+    unranked: |-
+      <primary>Unranked</primary> <muted>· right-click</muted>
+      <muted>Fight for fun, no rating at stake</muted>
+    ranked: |-
+      <accent>Ranked</accent> <muted>· right-click</muted>
+      <muted>Fight for rating and your belt</muted>
+    kit-editor: |-
+      <text>Kit editor</text> <muted>· right-click</muted>
+      <muted>Arrange your kits</muted>
+    stats: |-
+      <text>Statistics</text> <muted>· right-click</muted>
+      <muted>Your stats and latest matches</muted>
+    leaderboard: |-
+      <text>Leaderboards</text> <muted>· right-click</muted>
+      <muted>The best players of every kit</muted>
+    settings: |-
+      <text>Settings</text> <muted>· right-click</muted>
+      <muted>Duel requests, spectators, scoreboard</muted>
+  queue:
+    leave: |-
+      <error>Leave the queue</error> <muted>· right-click</muted>

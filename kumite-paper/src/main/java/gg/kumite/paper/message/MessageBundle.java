@@ -2,6 +2,7 @@ package gg.kumite.paper.message;
 
 import gg.kumite.paper.config.Theme;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.kyori.adventure.text.Component;
@@ -21,13 +22,15 @@ public final class MessageBundle {
     private final MiniMessage miniMessage;
     private final TagResolver prefix;
     private final Map<Message, MessageTemplate> templates;
+    private final Map<String, String> texts;
 
     private MessageBundle(String language, MiniMessage miniMessage, TagResolver prefix,
-                          Map<Message, MessageTemplate> templates) {
+                          Map<Message, MessageTemplate> templates, Map<String, String> texts) {
         this.language = language;
         this.miniMessage = miniMessage;
         this.prefix = prefix;
         this.templates = templates;
+        this.texts = texts;
     }
 
     /**
@@ -45,7 +48,16 @@ public final class MessageBundle {
         for (Message message : Message.values()) {
             templates.put(message, MessageTemplate.read(yaml, message.path(), warnings, fileName));
         }
-        return new MessageBundle(language, miniMessage, Placeholder.component("prefix", prefix), templates);
+        Map<String, String> texts = new HashMap<>();
+        for (String path : yaml.getKeys(true)) {
+            if (yaml.isString(path)) {
+                texts.put(path, yaml.getString(path));
+            } else if (yaml.isList(path)) {
+                texts.put(path, String.join("\n", yaml.getStringList(path)));
+            }
+        }
+        return new MessageBundle(language, miniMessage, Placeholder.component("prefix", prefix), templates,
+                Map.copyOf(texts));
     }
 
     /** Resolvers for {@code <primary>}, {@code <accent>}, {@code <text>}, {@code <muted>}, {@code <success>}, {@code <error>}. */
@@ -61,6 +73,14 @@ public final class MessageBundle {
 
     public String language() {
         return language;
+    }
+
+    /**
+     * The text at any path of the message file, for texts that belong to configurable things (e.g. hotbar items
+     * defined in hotbar.yml); {@code null} if there is none.
+     */
+    String text(String path) {
+        return texts.get(path);
     }
 
     MessageTemplate template(Message message) {

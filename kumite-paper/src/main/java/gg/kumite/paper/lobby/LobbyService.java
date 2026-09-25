@@ -1,14 +1,18 @@
 package gg.kumite.paper.lobby;
 
 import gg.kumite.core.log.KumiteLogger;
+import gg.kumite.paper.config.HotbarSettings;
 import gg.kumite.paper.config.LobbySettings;
 import gg.kumite.paper.player.LegacyCombat;
+import gg.kumite.paper.player.PlayerStateService;
+import gg.kumite.paper.player.PlayerStateService.Activity;
 import gg.kumite.paper.util.Files2;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
@@ -36,14 +40,36 @@ public final class LobbyService {
     private final Path file;
     private final Executor io;
     private final Supplier<LobbySettings> settings;
+    private final PlayerStateService states;
+    private final HotbarService hotbar;
+    private final Supplier<World> arenaWorld;
     private final KumiteLogger log;
     private StoredLocation stored;
 
-    public LobbyService(Path dataFolder, Executor io, Supplier<LobbySettings> settings, KumiteLogger log) {
+    /**
+     * @param arenaWorld the arena world (players there are never in the lobby)
+     */
+    public LobbyService(Path dataFolder, Executor io, Supplier<LobbySettings> settings, PlayerStateService states,
+                        HotbarService hotbar, Supplier<World> arenaWorld, KumiteLogger log) {
         this.file = dataFolder.resolve("lobby.yml");
         this.io = io;
         this.settings = settings;
+        this.states = states;
+        this.hotbar = hotbar;
+        this.arenaWorld = arenaWorld;
         this.log = log;
+    }
+
+    /** Whether the player is in the lobby: idle or queued, and not in the arena world. */
+    public boolean isInLobby(Player player) {
+        if (player.getWorld() == arenaWorld.get()) {
+            return false;
+        }
+        return states.activity(player).map(activity -> activity == Activity.QUEUE).orElse(true);
+    }
+
+    public LobbySettings settings() {
+        return settings.get();
     }
 
     /** Reads lobby.yml. Startup only (blocking). */
@@ -111,16 +137,38 @@ public final class LobbyService {
         }, io);
     }
 
-    /** Resets the player and teleports them to the lobby. */
+    /** Resets the player, gives them the lobby hotbar and teleports them to the lobby. */
     public void send(Player player) {
         reset(player);
+        hotbar.give(player, HotbarSettings.State.LOBBY);
         player.teleportAsync(location());
+    }
+
+    /**
+     * Gives the hotbar of the player's current state: the queue items while queued, the lobby items when they are in
+     * the lobby without an activity. Other activities (matches, the kit editor) manage their own inventory.
+     */
+    public void refreshHotbar(Player player) {
+        Optional<Activity> activity = states.activity(player);
+        if (activity.isPresent() && activity.get() == Activity.QUEUE) {
+            hotbar.give(player, HotbarSettings.State.QUEUE);
+        } else if (activity.isEmpty() && isInLobby(player)) {
+            hotbar.give(player, HotbarSettings.State.LOBBY);
+        }
     }
 
     /** Like {@link #send} but teleports immediately (for players who are quitting or a stopping server). */
     public void sendNow(Player player) {
         reset(player);
+        hotbar.give(player, HotbarSettings.State.LOBBY);
         player.teleport(location());
+    }
+
+    /** Brings a player back to the lobby position without changing anything else (e.g. after falling). */
+    public void rescue(Player player) {
+        player.setFallDistance(0);
+        player.setVelocity(new Vector());
+        player.teleportAsync(location());
     }
 
     /** The lobby state: empty inventory, full health and food, no effects, lobby game mode. */

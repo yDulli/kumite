@@ -12,6 +12,7 @@ import gg.kumite.paper.kit.LoadedKit;
 import gg.kumite.paper.match.MatchSummary;
 import gg.kumite.paper.menu.Items;
 import gg.kumite.paper.menu.Menu;
+import gg.kumite.paper.menu.MenuLayout;
 import gg.kumite.paper.message.Message;
 import gg.kumite.paper.message.MessageService;
 import gg.kumite.paper.storage.MatchRepository.HistoryEntry;
@@ -28,21 +29,21 @@ import org.bukkit.entity.Player;
  */
 final class StatsMenu extends Menu {
 
-    private static final int[] KIT_SLOTS = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25};
-    private static final int[] HISTORY_SLOTS = {37, 38, 39, 40, 41, 42, 43};
-
     private final PlayerProfile profile;
     private final KitService kits;
     private final MessageService messages;
+    private final MenuLayout layout;
     private final RankedDisplay display;
     private final LeaderboardService leaderboards;
 
-    StatsMenu(PlayerProfile profile, KitService kits, MessageService messages, RankedDisplay display,
+    StatsMenu(PlayerProfile profile, KitService kits, MessageService messages, MenuLayout layout, RankedDisplay display,
               LeaderboardService leaderboards) {
-        super(6, messages.render(Message.STATS_TITLE, placeholder("player", profile.name())));
+        super(layout.rows(kits.kits().size(), "kits"), messages.render(Message.STATS_TITLE,
+                placeholder("player", profile.name())));
         this.profile = profile;
         this.kits = kits;
         this.messages = messages;
+        this.layout = layout;
         this.display = display;
         this.leaderboards = leaderboards;
     }
@@ -51,7 +52,7 @@ final class StatsMenu extends Menu {
     protected void render() {
         clear();
         KitStats total = profile.total();
-        item(4, Items.head(profile.uuid(), profile.name()).text(messages.lines(Message.STATS_OVERVIEW,
+        item(layout, "overview", 4, Items.head(profile.uuid(), profile.name()).text(messages.lines(Message.STATS_OVERVIEW,
                 placeholder("player", profile.name()), placeholder("matches", total.matches()),
                 placeholder("wins", total.wins()), placeholder("losses", total.losses()),
                 placeholder("draws", total.draws()), placeholder("winrate", total.winRate()),
@@ -59,10 +60,11 @@ final class StatsMenu extends Menu {
                 placeholder("best", total.bestStreak()))).build());
 
         List<LoadedKit> all = List.copyOf(kits.kits());
-        for (int i = 0; i < all.size() && i < KIT_SLOTS.length; i++) {
+        List<Integer> kitSlots = layout.content("kits", all.size(), size());
+        for (int i = 0; i < kitSlots.size(); i++) {
             LoadedKit kit = all.get(i);
             KitStats stats = profile.stats().getOrDefault(kit.id(), KitStats.EMPTY);
-            item(KIT_SLOTS[i], Items.from(kit.icon()).text(messages.lines(Message.STATS_KIT,
+            item(kitSlots.get(i), Items.from(kit.icon()).text(messages.lines(Message.STATS_KIT,
                     formatted("kit", kit.kit().displayName()),
                     placeholder("wins", stats.wins()), placeholder("losses", stats.losses()),
                     placeholder("draws", stats.draws()), placeholder("winrate", stats.winRate()),
@@ -72,10 +74,12 @@ final class StatsMenu extends Menu {
         }
 
         if (profile.history().isEmpty()) {
-            item(40, Items.of(Material.PAPER).text(messages.lines(Message.STATS_HISTORY_EMPTY)).build());
+            item(layout, "history-empty", 40, Items.of(Material.PAPER).text(messages.lines(Message.STATS_HISTORY_EMPTY))
+                    .build());
         }
         long now = System.currentTimeMillis();
-        for (int i = 0; i < profile.history().size() && i < HISTORY_SLOTS.length; i++) {
+        List<Integer> historySlots = layout.content("history", profile.history().size(), size());
+        for (int i = 0; i < historySlots.size(); i++) {
             HistoryEntry entry = profile.history().get(i);
             Material icon = switch (entry.result()) {
                 case "win" -> Material.LIME_DYE;
@@ -86,7 +90,7 @@ final class StatsMenu extends Menu {
             Component rating = entry.ratingBefore() == null || entry.ratingAfter() == null ? Component.empty()
                     : messages.render(Message.STATS_HISTORY_RATING, placeholder("before", entry.ratingBefore()),
                     placeholder("after", entry.ratingAfter()), placeholder("change", signed(entry.ratingAfter() - entry.ratingBefore())));
-            button(HISTORY_SLOTS[i], Items.of(icon).text(messages.lines(Message.STATS_HISTORY,
+            button(historySlots.get(i), Items.of(icon).text(messages.lines(Message.STATS_HISTORY,
                     component("result", messages.render(result(entry.result()))),
                     placeholder("opponent", String.join(", ", entry.opponents())),
                     formatted("kit", kitName),
@@ -96,6 +100,7 @@ final class StatsMenu extends Menu {
                     placeholder("duration", MatchSummary.duration(entry.durationMillis())))).build(),
                     click -> click.player().performCommand("matchinv " + entry.matchId() + " " + profile.uuid()));
         }
+        fill(layout);
     }
 
     private Component standing(LoadedKit kit) {

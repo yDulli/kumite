@@ -1,6 +1,7 @@
 package gg.kumite.paper.config;
 
 import gg.kumite.core.log.DebugCategory;
+import gg.kumite.core.player.PlayerSettings;
 import gg.kumite.core.util.Durations;
 import gg.kumite.paper.storage.StorageSettings;
 import gg.kumite.paper.storage.StorageType;
@@ -30,10 +31,13 @@ import org.bukkit.configuration.ConfigurationSection;
  * @param arenas        arena instance settings
  * @param lobby         lobby settings
  * @param matches       match, queue and duel settings
+ * @param playerSettings defaults of the personal settings
+ * @param display       scoreboard and tab list
  * @param debug         debug output settings
  */
 public record KumiteConfig(int configVersion, String language, Theme theme, StorageSettings storage,
-                           ArenaSettings arenas, LobbySettings lobby, MatchSettings matches, DebugSettings debug) {
+                           ArenaSettings arenas, LobbySettings lobby, MatchSettings matches,
+                           PlayerSettings playerSettings, DisplaySettings display, DebugSettings debug) {
 
     /** User-owned sections of config.yml whose entries are never re-added. */
     public static final Set<String> OPAQUE_PATHS = Set.of("storage.properties");
@@ -68,7 +72,10 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
 
         return new KumiteConfig(yaml.getInt("config-version", 1), language, theme,
                 parseStorage(yaml, values, dataFolder), parseArenas(values), parseLobby(yaml, warnings),
-                parseMatches(yaml, values), parseDebug(yaml, warnings));
+                parseMatches(yaml, values), parsePlayerSettings(values),
+                new DisplaySettings(values.bool("scoreboard.enabled", true), values.bool("scoreboard.health-below-name", true),
+                        values.bool("tablist.enabled", true)),
+                parseDebug(yaml, warnings));
     }
 
     private static LobbySettings parseLobby(ConfigurationSection yaml, List<String> warnings) {
@@ -81,7 +88,16 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
                     + "' is not adventure, survival, creative or spectator, using adventure");
             gameMode = GameMode.ADVENTURE;
         }
-        return new LobbySettings(gameMode, yaml.getBoolean("lobby.teleport-on-join", true));
+        return new LobbySettings(gameMode, yaml.getBoolean("lobby.teleport-on-join", true),
+                yaml.getBoolean("lobby.protect", true), yaml.getInt("lobby.void-y", -80));
+    }
+
+    private static PlayerSettings parsePlayerSettings(Values values) {
+        PlayerSettings settings = PlayerSettings.DEFAULT;
+        for (PlayerSettings.Toggle toggle : PlayerSettings.Toggle.values()) {
+            settings = settings.with(toggle, values.bool("player-settings." + toggle.id(), true));
+        }
+        return settings;
     }
 
     private static MatchSettings parseMatches(ConfigurationSection yaml, Values values) {

@@ -12,9 +12,11 @@ import gg.kumite.paper.kit.KitService;
 import gg.kumite.paper.kit.LoadedKit;
 import gg.kumite.paper.match.Match;
 import gg.kumite.paper.match.MatchService;
+import gg.kumite.paper.menu.MenuLayouts;
 import gg.kumite.paper.message.Message;
 import gg.kumite.paper.message.MessageService;
 import gg.kumite.paper.player.PlayerStateService;
+import gg.kumite.paper.player.SettingsService;
 import gg.kumite.paper.scheduler.PaperScheduler;
 import java.util.List;
 import java.util.UUID;
@@ -36,18 +38,23 @@ public final class DuelService implements Listener {
     private final KitService kits;
     private final MatchService matches;
     private final PlayerStateService states;
+    private final SettingsService playerSettings;
     private final MessageService messages;
+    private final MenuLayouts menus;
     private final PaperScheduler scheduler;
     private final Supplier<MatchSettings> settings;
     private final KumiteLogger log;
     private TaskHandle ticker;
 
-    public DuelService(KitService kits, MatchService matches, PlayerStateService states, MessageService messages,
-                       PaperScheduler scheduler, Supplier<MatchSettings> settings, KumiteLogger log) {
+    public DuelService(KitService kits, MatchService matches, PlayerStateService states, SettingsService playerSettings,
+                       MessageService messages, MenuLayouts menus, PaperScheduler scheduler,
+                       Supplier<MatchSettings> settings, KumiteLogger log) {
         this.kits = kits;
         this.matches = matches;
         this.states = states;
+        this.playerSettings = playerSettings;
         this.messages = messages;
+        this.menus = menus;
         this.scheduler = scheduler;
         this.settings = settings;
         this.log = log;
@@ -74,7 +81,7 @@ public final class DuelService implements Listener {
             messages.send(sender, Message.QUEUE_NO_KITS);
             return;
         }
-        new DuelKitMenu(all, messages, target.getName(), kit -> {
+        new DuelKitMenu(all, messages, menus.get("duel"), target.getName(), kit -> {
             Player current = Bukkit.getPlayer(target.getUniqueId());
             if (current == null) {
                 messages.send(sender, Message.GENERAL_PLAYER_NOT_FOUND, placeholder("player", target.getName()));
@@ -107,7 +114,10 @@ public final class DuelService implements Listener {
                 runCommand("deny", "/duel deny " + sender.getName()));
     }
 
-    /** Players whose match already ended may challenge and be challenged (the rematch button). */
+    /**
+     * Players whose match already ended may challenge and be challenged (the rematch button). Players who turned off
+     * duel requests can't be challenged.
+     */
     private boolean canChallenge(Player sender, Player target) {
         if (sender.equals(target)) {
             messages.send(sender, Message.DUEL_SELF);
@@ -119,6 +129,12 @@ public final class DuelService implements Listener {
         }
         if (states.isBusy(target) && !matches.isFinishing(target.getUniqueId())) {
             messages.send(sender, Message.DUEL_TARGET_BUSY, placeholder("player", target.getName()));
+            return false;
+        }
+        // Players who turned off duel requests can still be answered: their own challenge is open.
+        if (!playerSettings.get(target.getUniqueId()).duelRequests()
+                && requests.find(target.getUniqueId(), sender.getUniqueId(), System.currentTimeMillis()).isEmpty()) {
+            messages.send(sender, Message.DUEL_DISABLED, placeholder("player", target.getName()));
             return false;
         }
         return true;

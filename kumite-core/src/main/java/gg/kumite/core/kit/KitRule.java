@@ -26,7 +26,8 @@ public enum KitRule {
     RANKED("ranked", Type.BOOLEAN),
     WIN_CONDITION("win-condition", Type.WIN_CONDITION),
     ROUNDS("rounds", Type.ROUNDS),
-    ARENA_TAGS("arena-tags", Type.TAGS);
+    ARENA_TAGS("arena-tags", Type.TAGS),
+    KIT_ROOM("kit-room", Type.BOOLEAN);
 
     /** Value type of a rule, decides parsing, suggestions and the menu control. */
     public enum Type {
@@ -76,6 +77,7 @@ public enum KitRule {
             case WIN_CONDITION -> kit.winCondition().id();
             case ROUNDS -> String.valueOf(kit.rounds());
             case ARENA_TAGS -> String.join(",", kit.arenaTags().stream().sorted().toList());
+            case KIT_ROOM -> String.valueOf(kit.kitRoom());
         };
     }
 
@@ -109,6 +111,7 @@ public enum KitRule {
                             .map(WinCondition::id).collect(Collectors.joining(" or ")))));
             case ROUNDS -> kit.withRounds(rounds(value));
             case ARENA_TAGS -> kit.withArenaTags(tags(value));
+            case KIT_ROOM -> kit.withKitRoom(bool(value));
         };
     }
 

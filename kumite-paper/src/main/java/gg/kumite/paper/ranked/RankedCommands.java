@@ -16,6 +16,7 @@ import gg.kumite.paper.command.CommandRegistration;
 import gg.kumite.paper.command.CommandSupport;
 import gg.kumite.paper.kit.KitService;
 import gg.kumite.paper.kit.LoadedKit;
+import gg.kumite.paper.menu.MenuLayouts;
 import gg.kumite.paper.message.Message;
 import gg.kumite.paper.message.MessageService;
 import gg.kumite.paper.scheduler.PaperScheduler;
@@ -62,6 +63,7 @@ public final class RankedCommands {
     private final RatingRepository ratingRepository;
     private final MatchRepository matches;
     private final MessageService messages;
+    private final MenuLayouts menus;
     private final PaperScheduler scheduler;
     private final KumiteLogger log;
     private final CommandSupport support;
@@ -70,7 +72,7 @@ public final class RankedCommands {
     public RankedCommands(RatingService ratings, SeasonService seasons, LeaderboardService leaderboards,
                           RankedDisplay display, KitService kits, PlayerRepository players, StatsRepository stats,
                           RatingRepository ratingRepository, MatchRepository matches, MessageService messages,
-                          PaperScheduler scheduler, KumiteLogger log) {
+                          MenuLayouts menus, PaperScheduler scheduler, KumiteLogger log) {
         this.ratings = ratings;
         this.seasons = seasons;
         this.leaderboards = leaderboards;
@@ -81,6 +83,7 @@ public final class RankedCommands {
         this.ratingRepository = ratingRepository;
         this.matches = matches;
         this.messages = messages;
+        this.menus = menus;
         this.scheduler = scheduler;
         this.log = log;
         this.support = new CommandSupport(messages);
@@ -160,7 +163,7 @@ public final class RankedCommands {
                         return;
                     }
                     if (viewer.isOnline()) {
-                        StatsMenu menu = new StatsMenu(profile, kits, messages, display, leaderboards);
+                        StatsMenu menu = new StatsMenu(profile, kits, messages, menus.get("stats"), display, leaderboards);
                         menu.open(viewer);
                         // Leaderboard positions arrive shortly after; show them when they do.
                         scheduler.runForEntityLater(viewer, () -> menu.refresh(viewer), null, 10);
@@ -178,7 +181,7 @@ public final class RankedCommands {
             return;
         }
         LeaderboardMenus.Context context = new LeaderboardMenus.Context(ranked, seasons, leaderboards, ratings,
-                display, messages);
+                display, messages, menus);
         if (kitId == null) {
             new LeaderboardMenus.Kits(context, season, viewer).open(viewer);
             return;

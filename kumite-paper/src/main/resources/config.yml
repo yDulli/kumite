@@ -93,6 +93,32 @@ lobby:
   game-mode: adventure
   # Send players to the lobby with a fresh state when they join the server.
   teleport-on-join: true
+  # Players in the lobby take no damage, don't get hungry, can't break or place blocks and can't move or drop
+  # their hotbar items. Admins (kumite.admin) in creative mode are not affected, so they can build the lobby.
+  protect: true
+  # Players who fall below this height are brought back to the lobby.
+  void-y: -80
+
+# Defaults of the personal settings (/settings) for players who never changed them.
+player-settings:
+  # Others may challenge the player to duels.
+  duel-requests: true
+  # Others may watch the player's matches.
+  allow-spectators: true
+  # Show the sidebar scoreboard.
+  scoreboard: true
+  # See other players in the lobby.
+  show-players: true
+
+# Sidebar scoreboard and tab list. Their texts are in messages/<language>.yml (scoreboard.*, tablist.*).
+scoreboard:
+  # Show Kumite's sidebar scoreboard (players can still switch it off in /settings).
+  enabled: true
+  # Show the health of the other players below their name during matches.
+  health-below-name: true
+tablist:
+  # Show Kumite's header and footer in the tab list.
+  enabled: true
 
 # Matches, queues and duels.
 matches:

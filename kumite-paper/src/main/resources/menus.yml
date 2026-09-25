@@ -1,0 +1,117 @@
+# ──────────────────────────────────────────────────────────────────────────────
+#  KUMITE · Practice, perfected.
+#  Menu layouts
+#
+#  Texts (titles, item names, lore) are in messages/<language>.yml. Here you choose where things go:
+#    rows:    height in rows (1–6); 0 = as many as the content needs
+#    filler:  item for all empty slots, e.g. black_stained_glass_pane; "" = leave them empty
+#    slots:   where the buttons and entries go. Slots are counted from 0 (top left) to 53 (bottom right).
+#             A number, a list, or ranges like "10-16". Lists of entries are filled in order;
+#             an empty list [] means "one after another from the first slot". -1 hides a button.
+#  New options are added automatically.
+# ──────────────────────────────────────────────────────────────────────────────
+
+# /queue – unranked queue.
+queue:
+  rows: 0
+  filler: ""
+  slots:
+    kits: []
+
+# /ranked – ranked queue.
+ranked:
+  rows: 0
+  filler: ""
+  slots:
+    kits: []
+
+# /duel [player] – choose the kit of a challenge.
+duel:
+  rows: 0
+  filler: ""
+  slots:
+    kits: []
+
+# /kiteditor – choose the kit to arrange.
+kit-editor:
+  rows: 0
+  filler: ""
+  slots:
+    kits: []
+
+# /settings – personal settings.
+settings:
+  rows: 3
+  filler: gray_stained_glass_pane
+  slots:
+    duel-requests: 10
+    allow-spectators: 12
+    scoreboard: 14
+    show-players: 16
+
+# /stats [player].
+stats:
+  rows: 6
+  filler: ""
+  slots:
+    overview: 4
+    kits: ["10-16", "19-25"]
+    history: ["37-43"]
+    history-empty: 40
+
+# /leaderboard – choose a kit.
+leaderboard-kits:
+  rows: 0
+  filler: ""
+  slots:
+    kits: []
+
+# /leaderboard [kit] – the best players of a kit.
+leaderboard:
+  rows: 6
+  filler: ""
+  slots:
+    entries: ["10-16", "19-25", "28-34"]
+    status: 22
+    back: 45
+    previous-season: 48
+    self: 49
+    next-season: 50
+
+# The kit editor, shown above the inventory while arranging a kit.
+editor:
+  rows: 3
+  filler: ""
+  slots:
+    helmet: 0
+    chestplate: 1
+    leggings: 2
+    boots: 3
+    off-hand: 4
+    info: 8
+    kit-room: 12
+    trims: 14
+    save: 20
+    reset: 22
+    cancel: 24
+
+# Kit room: extra items for kits with the kit-room rule (opened from the kit editor).
+kit-room:
+  rows: 6
+  filler: ""
+  slots:
+    items: ["0-44"]
+    info: 45
+    back: 49
+    trash: 53
+
+# Armor trims (opened from the kit editor).
+trims:
+  rows: 6
+  filler: ""
+  slots:
+    patterns: ["0-26"]
+    materials: ["27-44"]
+    preview: 45
+    back: 49
+    clear: 53

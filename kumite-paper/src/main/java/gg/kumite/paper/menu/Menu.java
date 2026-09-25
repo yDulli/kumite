@@ -71,9 +71,50 @@ public abstract class Menu implements InventoryHolder {
         buttons.clear();
     }
 
+    /** Fills every empty slot with the layout's filler item (call at the end of {@link #render()}). */
+    protected final void fill(MenuLayout layout) {
+        if (layout.filler() == null || !layout.filler().isItem()) {
+            return;
+        }
+        ItemStack filler = Items.of(layout.filler()).name(Component.space()).build();
+        filler.editMeta(meta -> meta.setHideTooltip(true));
+        Inventory inventory = getInventory();
+        for (int slot = 0; slot < inventory.getSize(); slot++) {
+            ItemStack current = inventory.getItem(slot);
+            if (current == null || current.isEmpty()) {
+                inventory.setItem(slot, filler);
+            }
+        }
+    }
+
+    /** Places a button if the layout gives it a slot inside the menu. */
+    protected final void button(MenuLayout layout, String name, int fallback, ItemStack icon, Consumer<Click> action) {
+        int slot = layout.slot(name, fallback);
+        if (slot >= 0 && slot < size) {
+            button(slot, icon, action);
+        }
+    }
+
+    /** Places a decoration if the layout gives it a slot inside the menu. */
+    protected final void item(MenuLayout layout, String name, int fallback, ItemStack icon) {
+        int slot = layout.slot(name, fallback);
+        if (slot >= 0 && slot < size) {
+            item(slot, icon);
+        }
+    }
+
+    /** Number of slots. */
+    protected final int size() {
+        return size;
+    }
+
     /** Whether the player may move items inside their own inventory while this menu is open. */
     protected boolean allowsOwnInventory() {
         return false;
+    }
+
+    /** Called for a click on a slot of this menu that holds no button. */
+    protected void onBlankClick(Player player) {
     }
 
     /** Called when the menu was closed (also when the player quits, reason {@code DISCONNECT}). */
@@ -97,10 +138,15 @@ public abstract class Menu implements InventoryHolder {
         if (!top) {
             return;
         }
+        if (!(event.getWhoClicked() instanceof Player player)) {
+            return;
+        }
         Consumer<Click> action = buttons.get(event.getSlot());
-        if (action != null && event.getWhoClicked() instanceof Player player) {
+        if (action != null) {
             player.playSound(CLICK);
             action.accept(new Click(player, event.getClick()));
+        } else {
+            onBlankClick(player);
         }
     }
 

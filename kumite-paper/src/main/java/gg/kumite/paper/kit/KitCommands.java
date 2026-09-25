@@ -17,12 +17,14 @@ import gg.kumite.core.kit.KitRule;
 import gg.kumite.core.log.KumiteLogger;
 import gg.kumite.paper.Permissions;
 import gg.kumite.paper.command.CommandSupport;
+import gg.kumite.paper.lobby.HotbarService;
 import gg.kumite.paper.message.Message;
 import gg.kumite.paper.message.MessageService;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -87,7 +89,52 @@ public final class KitCommands {
                                         .executes(this::setRule)))))
                 .then(Commands.literal("icon").then(kitArgument().executes(this::icon)))
                 .then(Commands.literal("preview").then(kitArgument().executes(context -> support.withPlayer(context,
-                        player -> withKit(context, kit -> editor.preview(player, kit, null))))));
+                        player -> withKit(context, kit -> editor.preview(player, kit, null))))))
+                .then(Commands.literal("room").then(kitArgument()
+                        .then(Commands.literal("edit").executes(this::editRoom))
+                        .then(Commands.literal("save").executes(this::saveRoom))
+                        .then(Commands.literal("clear").executes(this::clearRoom))));
+    }
+
+    /** Puts the kit room's pool into the admin's inventory to change it. */
+    private int editRoom(CommandContext<CommandSourceStack> context) {
+        return support.withPlayer(context, player -> withKit(context, kit -> {
+            List<ItemStack> pool = kits.room(kit.id());
+            if (pool.isEmpty()) {
+                messages.send(player, Message.KIT_ROOM_EMPTY, placeholder("kit", kit.id()));
+                return;
+            }
+            player.getInventory().clear();
+            pool.stream().limit(36).forEach(item -> player.getInventory().addItem(item));
+            messages.send(player, Message.KIT_ROOM_LOADED, placeholder("kit", kit.id()), placeholder("count", pool.size()));
+        }));
+    }
+
+    /** Every item in the admin's inventory becomes part of the kit room's pool. */
+    private int saveRoom(CommandContext<CommandSourceStack> context) {
+        return support.withPlayer(context, player -> withKit(context, kit -> {
+            List<ItemStack> pool = Arrays.stream(inventory(player))
+                    .filter(item -> item != null && !item.isEmpty()).toList();
+            if (pool.isEmpty()) {
+                messages.send(player, Message.KIT_EMPTY_INVENTORY);
+                return;
+            }
+            kits.setRoom(kit.id(), pool);
+            log.info(player.getName() + " saved the kit room of " + kit.id() + " (" + pool.size() + " items)");
+            messages.send(player, Message.KIT_ROOM_SAVED, placeholder("kit", kit.id()), placeholder("count", pool.size()));
+            if (!kit.kit().kitRoom()) {
+                messages.send(player, Message.KIT_ROOM_RULE_OFF, placeholder("kit", kit.id()));
+            }
+        }));
+    }
+
+    private int clearRoom(CommandContext<CommandSourceStack> context) {
+        CommandSender sender = context.getSource().getSender();
+        return withKit(context, kit -> {
+            kits.setRoom(kit.id(), List.of());
+            log.info(sender.getName() + " cleared the kit room of " + kit.id());
+            messages.send(sender, Message.KIT_ROOM_CLEARED, placeholder("kit", kit.id()));
+        });
     }
 
     private RequiredArgumentBuilder<CommandSourceStack, String> kitArgument() {
@@ -105,7 +152,7 @@ public final class KitCommands {
                 messages.send(player, Message.KIT_EXISTS, placeholder("kit", id));
                 return;
             }
-            ItemStack[] contents = player.getInventory().getContents();
+            ItemStack[] contents = inventory(player);
             if (Arrays.stream(contents).allMatch(item -> item == null || item.isEmpty())) {
                 messages.send(player, Message.KIT_EMPTY_INVENTORY);
                 return;
@@ -125,7 +172,7 @@ public final class KitCommands {
 
     private int save(CommandContext<CommandSourceStack> context) {
         return support.withPlayer(context, player -> withKit(context, kit -> {
-            ItemStack[] contents = player.getInventory().getContents();
+            ItemStack[] contents = inventory(player);
             if (Arrays.stream(contents).allMatch(item -> item == null || item.isEmpty())) {
                 messages.send(player, Message.KIT_EMPTY_INVENTORY);
                 return;
@@ -229,6 +276,17 @@ public final class KitCommands {
             kits.updateSettings(kit.kit().withIcon(icon));
             messages.send(player, Message.KIT_ICON_SET, placeholder("kit", kit.id()), placeholder("icon", icon));
         }));
+    }
+
+    /** The admin's inventory without Kumite's hotbar items (an admin in the lobby still holds them). */
+    private static ItemStack[] inventory(Player player) {
+        ItemStack[] contents = player.getInventory().getContents();
+        for (int slot = 0; slot < contents.length; slot++) {
+            if (HotbarService.isHotbarItem(contents[slot])) {
+                contents[slot] = null;
+            }
+        }
+        return contents;
     }
 
     private static String iconOf(Player player, ItemStack[] contents) {

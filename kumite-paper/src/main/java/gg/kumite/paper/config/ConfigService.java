@@ -2,6 +2,7 @@ package gg.kumite.paper.config;
 
 import gg.kumite.core.kit.KnockbackProfile;
 import gg.kumite.core.log.KumiteLogger;
+import gg.kumite.paper.menu.MenuLayout;
 import gg.kumite.paper.message.MessageBundle;
 import gg.kumite.paper.util.BundledResources;
 import java.io.IOException;
@@ -51,7 +52,11 @@ public final class ConfigService {
         Map<String, KnockbackProfile> knockback = loadKnockback(warnings);
         RankedSettings ranked = RankedSettings.parse(YamlFile.load(dataFolder.resolve("ranked.yml"), "ranked.yml",
                 bundled("ranked.yml"), Set.of(), log), warnings);
-        return new LoadedConfig(config, messages, knockback, ranked, warnings);
+        Map<String, MenuLayout> menus = MenuConfig.parse(YamlFile.load(dataFolder.resolve("menus.yml"), "menus.yml",
+                bundled("menus.yml"), Set.of(), log), warnings);
+        HotbarSettings hotbar = HotbarSettings.parse(YamlFile.load(dataFolder.resolve("hotbar.yml"), "hotbar.yml",
+                bundled("hotbar.yml"), Set.of("lobby", "queue"), log), warnings);
+        return new LoadedConfig(config, messages, knockback, ranked, menus, hotbar, warnings);
     }
 
     private Map<String, KnockbackProfile> loadKnockback(List<String> warnings) throws ConfigException {

@@ -1,9 +1,12 @@
 package gg.kumite.paper.player;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -38,6 +41,23 @@ public final class PlayerStateService {
 
     private final Map<UUID, Session> sessions = new HashMap<>();
     private final Map<Activity, InterruptHandler> interruptHandlers = new HashMap<>();
+    private final List<Consumer<Player>> changeListeners = new ArrayList<>();
+
+    /** Runs after a player's activity changed (not when they quit). */
+    public void onChange(Consumer<Player> listener) {
+        changeListeners.add(listener);
+    }
+
+    private void changed(Player player) {
+        changeListeners.forEach(listener -> listener.accept(player));
+    }
+
+    private void changed(UUID player) {
+        Player online = Bukkit.getPlayer(player);
+        if (online != null) {
+            changed(online);
+        }
+    }
 
     /** Registers cleanup for an activity (e.g. releasing an arena instance). */
     public void onInterrupt(Activity activity, InterruptHandler handler) {
@@ -67,6 +87,7 @@ public final class PlayerStateService {
             return false;
         }
         sessions.put(player.getUniqueId(), new Session(activity, PlayerSnapshot.capture(player)));
+        changed(player);
         return true;
     }
 
@@ -78,6 +99,7 @@ public final class PlayerStateService {
             if (session.snapshot() != null) {
                 session.snapshot().restore(player, true);
             }
+            changed(player);
         }
     }
 
@@ -91,6 +113,7 @@ public final class PlayerStateService {
             return false;
         }
         sessions.put(player.getUniqueId(), new Session(activity, null));
+        changed(player);
         return true;
     }
 
@@ -105,6 +128,7 @@ public final class PlayerStateService {
             return false;
         }
         sessions.put(player.getUniqueId(), new Session(to, session.snapshot()));
+        changed(player);
         return true;
     }
 
@@ -113,6 +137,7 @@ public final class PlayerStateService {
         Session session = sessions.get(player);
         if (session != null && session.activity() == activity) {
             sessions.remove(player);
+            changed(player);
         }
     }
 

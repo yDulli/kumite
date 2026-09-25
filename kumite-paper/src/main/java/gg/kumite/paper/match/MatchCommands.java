@@ -126,6 +126,8 @@ public final class MatchCommands {
                                 }
                                 case NOT_IN_MATCH -> messages.send(player, Message.SPECTATE_NOT_IN_MATCH,
                                         placeholder("player", target.getName()));
+                                case NOT_ALLOWED -> messages.send(player, Message.SPECTATE_NOT_ALLOWED,
+                                        placeholder("player", target.getName()));
                                 case BUSY -> messages.send(player, Message.GENERAL_BUSY);
                             }
                         })))

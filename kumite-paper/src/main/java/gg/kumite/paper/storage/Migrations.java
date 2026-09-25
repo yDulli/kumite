@@ -14,7 +14,8 @@ public final class Migrations {
             new Migration(3, "create_matches"),
             new Migration(4, "create_seasons"),
             new Migration(5, "create_ratings"),
-            new Migration(6, "create_player_kit_stats"));
+            new Migration(6, "create_player_kit_stats"),
+            new Migration(7, "add_kit_layout_items"));
 
     private Migrations() {
     }

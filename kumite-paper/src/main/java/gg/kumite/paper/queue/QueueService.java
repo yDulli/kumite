@@ -18,6 +18,7 @@ import gg.kumite.paper.kit.KitService;
 import gg.kumite.paper.kit.LoadedKit;
 import gg.kumite.paper.match.Match;
 import gg.kumite.paper.match.MatchService;
+import gg.kumite.paper.menu.MenuLayouts;
 import gg.kumite.paper.message.Message;
 import gg.kumite.paper.message.MessageService;
 import gg.kumite.paper.player.PlayerStateService;
@@ -61,6 +62,7 @@ public final class QueueService {
     private final RankedDisplay display;
     private final PlayerStateService states;
     private final MessageService messages;
+    private final MenuLayouts menus;
     private final PaperScheduler scheduler;
     private final Supplier<MatchSettings> settings;
     private final Supplier<RankedSettings> rankedSettings;
@@ -72,7 +74,7 @@ public final class QueueService {
     private TaskHandle matchmaker;
 
     public QueueService(KitService kits, MatchService matches, RatingService ratings, SeasonService seasons,
-                        RankedDisplay display, PlayerStateService states, MessageService messages,
+                        RankedDisplay display, PlayerStateService states, MessageService messages, MenuLayouts menus,
                         PaperScheduler scheduler, Supplier<MatchSettings> settings,
                         Supplier<RankedSettings> rankedSettings, KumiteLogger log) {
         this.kits = kits;
@@ -82,6 +84,7 @@ public final class QueueService {
         this.display = display;
         this.states = states;
         this.messages = messages;
+        this.menus = menus;
         this.scheduler = scheduler;
         this.settings = settings;
         this.rankedSettings = rankedSettings;
@@ -126,7 +129,8 @@ public final class QueueService {
         if (rankedMenu && !ratings.isLoaded(player.getUniqueId())) {
             ratings.load(player.getUniqueId());
         }
-        new QueueMenu(this, shown, messages, display, ratings, player, rankedMenu).open(player);
+        new QueueMenu(this, shown, messages, menus.get(rankedMenu ? "ranked" : "queue"), display, ratings, player,
+                rankedMenu).open(player);
     }
 
     void menuOpened(QueueMenu menu) {
@@ -334,6 +338,20 @@ public final class QueueService {
             return Optional.of(new Queued(entry.get().kit(), false, entry.get().joinedAt()));
         }
         return ranked.entry(player).map(rankedEntry -> new Queued(rankedEntry.kit(), true, rankedEntry.joinedAt()));
+    }
+
+    /** Players in all queues. */
+    public int totalQueued() {
+        int total = 0;
+        for (LoadedKit kit : kits.kits()) {
+            total += queued(kit.id(), false) + queued(kit.id(), true);
+        }
+        return total;
+    }
+
+    /** The rating range a ranked player accepts right now (0 if not in the ranked queue). */
+    public int range(UUID player) {
+        return ranked.entry(player).map(entry -> ranked.range(entry, System.currentTimeMillis())).orElse(0);
     }
 
     public int queued(String kitId, boolean rankedQueue) {

@@ -1,0 +1,27 @@
+# ──────────────────────────────────────────────────────────────────────────────
+#  KUMITE · Practice, perfected.
+#  Hotbar items
+#
+#  The items players get in each state. Their names and descriptions are in messages/<language>.yml under
+#  hotbar.<state>.<item> (first line = name, further lines = description).
+#    slot:     0–8
+#    material: the item, e.g. diamond_sword; player_head shows the player's own head
+#    action:   what a right-click does – the name of a Kumite command without "/":
+#              queue, ranked, kiteditor, stats, leaderboard, settings, leave – or any other command,
+#              e.g. "spawn" or "warp arena".
+#  A state without items (e.g. "queue: {}") gives an empty hotbar. Items you delete stay deleted; states that
+#  later versions add appear automatically.
+# ──────────────────────────────────────────────────────────────────────────────
+
+# In the lobby (not queued, fighting or watching).
+lobby:
+  unranked: { slot: 0, material: iron_sword, action: queue }
+  ranked: { slot: 1, material: diamond_sword, action: ranked }
+  kit-editor: { slot: 4, material: book, action: kiteditor }
+  stats: { slot: 6, material: player_head, action: stats }
+  leaderboard: { slot: 7, material: gold_ingot, action: leaderboard }
+  settings: { slot: 8, material: comparator, action: settings }
+
+# While searching an opponent.
+queue:
+  leave: { slot: 8, material: red_dye, action: leave }

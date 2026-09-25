@@ -5,12 +5,14 @@ import gg.kumite.core.log.DebugCategory;
 import gg.kumite.core.log.KumiteLogger;
 import gg.kumite.paper.storage.KitLayoutRepository;
 import gg.kumite.paper.storage.KitLayoutRepository.StoredLayout;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 
 /**
  * Players' kit layouts: loaded when they join, cached while online, written through to the database.
@@ -45,7 +47,7 @@ public final class KitLayoutService {
     /** The player's layout for a kit, if they saved one for the kit's current items. */
     public Optional<KitLayout> layout(UUID player, LoadedKit kit) {
         StoredLayout stored = stored(player, kit.id());
-        if (stored == null || !stored.revision().equals(kit.revision())) {
+        if (stored == null || stored.items() != null || !stored.revision().equals(kit.revision())) {
             return Optional.empty();
         }
         try {
@@ -54,6 +56,52 @@ public final class KitLayoutService {
         } catch (IllegalArgumentException e) {
             return Optional.empty();
         }
+    }
+
+    /**
+     * The player's own arrangement of a kit-room kit (all 41 slots), if they saved one for the kit's current items
+     * and it still only holds what the room allows (an admin may have shrunk the pool since).
+     */
+    public Optional<ItemStack[]> roomItems(UUID player, LoadedKit kit, List<ItemStack> pool) {
+        StoredLayout stored = stored(player, kit.id());
+        if (stored == null || stored.items() == null || !stored.revision().equals(kit.revision())) {
+            return Optional.empty();
+        }
+        try {
+            ItemStack[] storage = ItemStack.deserializeItemsFromBytes(stored.items());
+            return KitRooms.allows(kit, pool, storage) ? Optional.of(KitRooms.withStorage(kit, storage)) : Optional.empty();
+        } catch (RuntimeException e) {
+            return Optional.empty();
+        }
+    }
+
+    /** What the player gets for a kit: their room arrangement, their layout, or the kit as it is. */
+    public ItemStack[] itemsFor(UUID player, LoadedKit kit, List<ItemStack> pool) {
+        if (kit.kit().kitRoom()) {
+            Optional<ItemStack[]> room = roomItems(player, kit, pool);
+            if (room.isPresent()) {
+                return room.get();
+            }
+        }
+        return layout(player, kit).map(kit::arranged).orElseGet(kit::contents);
+    }
+
+    /** Saves the arrangement of a kit-room kit (36 storage slots, checked by the caller). */
+    public CompletableFuture<Void> saveRoom(Player player, LoadedKit kit, ItemStack[] storage) {
+        ItemStack[] serializable = new ItemStack[KitLayout.STORAGE_SLOTS];
+        for (int slot = 0; slot < serializable.length; slot++) {
+            ItemStack item = slot < storage.length ? storage[slot] : null;
+            serializable[slot] = item == null || item.isEmpty() ? ItemStack.empty() : item;
+        }
+        StoredLayout stored = new StoredLayout("room", kit.revision(), ItemStack.serializeItemsAsBytes(serializable));
+        cache.computeIfAbsent(player.getUniqueId(), id -> new ConcurrentHashMap<>()).put(kit.id(), stored);
+        return repository.save(player.getUniqueId(), player.getName(), kit.id(), stored);
+    }
+
+    /** Whether the player saved their own layout or kit-room arrangement for the kit's current items. */
+    public boolean hasCustomLayout(UUID player, LoadedKit kit) {
+        StoredLayout stored = stored(player, kit.id());
+        return stored != null && stored.revision().equals(kit.revision());
     }
 
     /** Whether the player has a layout that no longer matches the kit (an admin changed its items). */

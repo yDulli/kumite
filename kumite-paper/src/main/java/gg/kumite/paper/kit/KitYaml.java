@@ -39,6 +39,8 @@ final class KitYaml {
                 win-condition: %6$s
                 # Best of how many rounds (1, 3, 5, …).
                 rounds: %15$d
+                # Players may add extra items from the kit room in the kit editor (items: /kumite kit room %1$s).
+                kit-room: %16$s
                 rules:
                   # Players may place and break blocks.
                   build: %7$s
@@ -71,7 +73,8 @@ final class KitYaml {
                 Durations.format(rules.pearlCooldown()),
                 Durations.format(rules.maxDuration()),
                 rules.knockback(),
-                kit.rounds());
+                kit.rounds(),
+                kit.kitRoom());
     }
 
     /**
@@ -123,7 +126,7 @@ final class KitYaml {
                 yaml.getString("display-name", defaults.displayName()),
                 yaml.getString("icon", defaults.icon()).toLowerCase(Locale.ROOT),
                 yaml.getBoolean("ranked", false),
-                tags, win, rounds, rules);
+                tags, win, rounds, rules, yaml.getBoolean("kit-room", false));
     }
 
     private static Duration duration(ConfigurationSection yaml, String path, Duration fallback, boolean positive,

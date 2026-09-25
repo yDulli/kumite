@@ -97,9 +97,29 @@ public final class MessageService {
         return lines;
     }
 
+    /**
+     * Renders every line of the text at a free path of the message file (first line = item name, the rest = lore),
+     * or of {@code fallback} if the file has no such text.
+     */
+    public List<Component> lines(String path, String fallback, TagResolver... placeholders) {
+        MessageBundle current = bundle;
+        String text = current.text(path);
+        TagResolver resolver = TagResolver.resolver(placeholders);
+        List<Component> lines = new ArrayList<>();
+        for (String line : (text == null ? fallback : text).split("\n", -1)) {
+            lines.add(current.render(line, resolver));
+        }
+        return lines;
+    }
+
     /** The chat text of a message as MiniMessage, to embed it into another message with {@link #formatted}. */
     public String raw(Message message) {
         return bundle.template(message).chat();
+    }
+
+    /** Renders MiniMessage from a message file (e.g. one scoreboard line) with the theme tags and placeholders. */
+    public Component format(String miniMessage, TagResolver placeholders) {
+        return bundle.render(miniMessage, placeholders);
     }
 
     /** Renders admin-written MiniMessage (e.g. a kit's display name) with the theme tags. */

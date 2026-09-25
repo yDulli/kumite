@@ -2,6 +2,8 @@ package gg.kumite.paper.storage;
 
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.Types;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,8 +20,30 @@ public final class KitLayoutRepository {
      *
      * @param layout   encoded layout
      * @param revision kit content hash at save time
+     * @param items    the whole arrangement as Paper item bytes (kit room kits only), or {@code null}
      */
-    public record StoredLayout(String layout, String revision) {
+    public record StoredLayout(String layout, String revision, byte[] items) {
+
+        /** An ordinary layout (order of the kit's items). */
+        public StoredLayout(String layout, String revision) {
+            this(layout, revision, null);
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof StoredLayout stored && layout.equals(stored.layout)
+                    && revision.equals(stored.revision) && Arrays.equals(items, stored.items);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * (31 * layout.hashCode() + revision.hashCode()) + Arrays.hashCode(items);
+        }
+
+        @Override
+        public String toString() {
+            return "StoredLayout[" + layout + "@" + revision + (items == null ? "" : ", " + items.length + " bytes") + "]";
+        }
     }
 
     private final Database database;
@@ -31,8 +55,8 @@ public final class KitLayoutRepository {
         this.database = database;
         this.players = players;
         this.table = database.table("kit_layouts");
-        this.upsert = database.dialect().upsert(table, List.of("player", "kit", "layout", "revision", "updated_at"),
-                List.of("player", "kit"), List.of("layout", "revision", "updated_at"));
+        this.upsert = database.dialect().upsert(table, List.of("player", "kit", "layout", "revision", "items", "updated_at"),
+                List.of("player", "kit"), List.of("layout", "revision", "items", "updated_at"));
     }
 
     /** All layouts of a player, keyed by kit id. */
@@ -40,11 +64,12 @@ public final class KitLayoutRepository {
         return database.supplyAsync(connection -> {
             Map<String, StoredLayout> layouts = new HashMap<>();
             try (PreparedStatement statement = connection.prepareStatement(
-                    "SELECT kit, layout, revision FROM " + table + " WHERE player = ?")) {
+                    "SELECT kit, layout, revision, items FROM " + table + " WHERE player = ?")) {
                 statement.setString(1, player.toString());
                 try (ResultSet rows = statement.executeQuery()) {
                     while (rows.next()) {
-                        layouts.put(rows.getString(1), new StoredLayout(rows.getString(2), rows.getString(3)));
+                        layouts.put(rows.getString(1), new StoredLayout(rows.getString(2), rows.getString(3),
+                                rows.getBytes(4)));
                     }
                 }
             }
@@ -62,7 +87,12 @@ public final class KitLayoutRepository {
                 statement.setString(2, kit);
                 statement.setString(3, layout.layout());
                 statement.setString(4, layout.revision());
-                statement.setLong(5, now);
+                if (layout.items() == null) {
+                    statement.setNull(5, Types.BLOB);
+                } else {
+                    statement.setBytes(5, layout.items());
+                }
+                statement.setLong(6, now);
                 statement.executeUpdate();
             }
             return null;

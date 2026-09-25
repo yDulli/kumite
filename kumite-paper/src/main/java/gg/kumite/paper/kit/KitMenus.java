@@ -4,6 +4,7 @@ import static gg.kumite.paper.message.MessageService.formatted;
 
 import gg.kumite.paper.menu.Items;
 import gg.kumite.paper.menu.Menu;
+import gg.kumite.paper.menu.MenuLayout;
 import gg.kumite.paper.message.Message;
 import gg.kumite.paper.message.MessageService;
 import java.util.List;
@@ -26,16 +27,18 @@ final class KitMenus {
 
         private final List<LoadedKit> kits;
         private final MessageService messages;
+        private final MenuLayout layout;
         private final KitLayoutService layouts;
         private final Player viewer;
         private final Consumer<LoadedKit> edit;
         private final Consumer<LoadedKit> preview;
 
-        Select(List<LoadedKit> kits, MessageService messages, KitLayoutService layouts, Player viewer,
+        Select(List<LoadedKit> kits, MessageService messages, MenuLayout layout, KitLayoutService layouts, Player viewer,
                Consumer<LoadedKit> edit, Consumer<LoadedKit> preview) {
-            super(Math.clamp((kits.size() + 8) / 9, 1, 6), messages.render(Message.KIT_SELECT_TITLE));
+            super(layout.rows(kits.size(), "kits"), messages.render(Message.KIT_SELECT_TITLE));
             this.kits = kits;
             this.messages = messages;
+            this.layout = layout;
             this.layouts = layouts;
             this.viewer = viewer;
             this.edit = edit;
@@ -45,16 +48,17 @@ final class KitMenus {
         @Override
         protected void render() {
             clear();
-            for (int slot = 0; slot < kits.size() && slot < 54; slot++) {
-                LoadedKit kit = kits.get(slot);
-                boolean custom = layouts.layout(viewer.getUniqueId(), kit).isPresent();
+            List<Integer> slots = layout.content("kits", kits.size(), size());
+            for (int i = 0; i < slots.size(); i++) {
+                LoadedKit kit = kits.get(i);
+                boolean custom = layouts.hasCustomLayout(viewer.getUniqueId(), kit);
                 List<Component> lore = messages.lines(custom ? Message.KIT_SELECT_LORE_CUSTOM : Message.KIT_SELECT_LORE_DEFAULT);
                 ItemStack icon = Items.from(kit.icon())
                         .name(messages.format(kit.kit().displayName()))
                         .loreLines(lore)
                         .glow(custom)
                         .build();
-                button(slot, icon, click -> {
+                button(slots.get(i), icon, click -> {
                     if (click.isRight()) {
                         preview.accept(kit);
                     } else {
@@ -62,6 +66,7 @@ final class KitMenus {
                     }
                 });
             }
+            fill(layout);
         }
     }
 
