@@ -15,7 +15,9 @@ public enum MatchMode {
     /** A party split into two teams. */
     SPLIT("split"),
     /** A party where everyone fights everyone. */
-    FFA("ffa");
+    FFA("ffa"),
+    /** Against a practice bot (never stored). */
+    BOT("bot");
 
     private final String id;
 
