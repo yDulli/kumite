@@ -545,6 +545,34 @@ Tick-Kosten der Bots sind nicht gemessen (ein Bot = ein Richtungs-/Abstands-Upda
 - Tick-Kosten vieler gleichzeitiger Bot-Kämpfe (spark) offen.
 - Rang im Chat braucht LuckPerms + PlaceholderAPI-Erweiterung (`/papi ecloud download LuckPerms`).
 
+### Nachtrag: aufgeräumte Hotbar und große Menüs (2026-09-26)
+
+Nutzerwunsch: Die Lobby-Hotbar war zu voll, die kleinen 3-Reihen-Menüs passten nicht zu den großen.
+
+- [x] Lobby-Hotbar 9 → 6 Items, gruppiert: `0 Unranked · 1 Ranked · 2 Bot` | `4 Party` | `7 Kit-Editor · 8 Profil`;
+  Party-Hotbars mit Party auf 4 und Kit-Editor auf 7
+- [x] Profil = eigene Statistiken mit Knöpfen zu Bestenlisten (48) und Einstellungen (50); Einstellungen und
+  Bestenlisten führen zurück zum Profil
+- [x] Reiter unten in den Spiel-Menüs (`PlayTabs`: Unranked 46, Ranked 48, 2v2 50, Bot 52) – 2v2 ist nicht mehr in der
+  Hotbar, aber von jedem Spiel-Menü einen Klick entfernt
+- [x] Alle 20 Menüs 6 Reihen (Test prüft das); `center: true` in `menus.yml` zentriert Listen (`MenuLayout#content`:
+  mittlere Reihen, kurze Reihe mittig, gerade Anzahl lässt die Mitte frei) + `MenuLayoutTest`
+- [x] Einstellungen mit Kopf-Icon und farbiger An/Aus-Scheibe unter jeder Einstellung (schaltet ebenfalls)
+- [x] Szenarien angepasst; frische Kette (1.21.4): **M2 47/47 + 2/2, M3 29/29 + 2/2, M4 54/54, M5 51/51**,
+  m6 **51/51** auf 1.21.4 und 1.21.11 (neu: Hotbar-Anordnung, 6-Reihen-Menü, Schwierigkeiten mittig, Reiter
+  Bot → Unranked → 2v2, sechs Kits zentriert `19,20,21,23,24,25`, Profil → Einstellungen, rote/grüne Scheiben)
+- [x] Public-Test-Server: alte `menus.yml`, `hotbar.yml`, `messages/` (unverändert gegenüber den alten Standards) nach
+  `backups\kumite-before-big-menus-20260926-1929` verschoben, neue Standards beim Start geschrieben; Konsolen-Start ok
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| D97 | **Lobby-Hotbar mit 6 Items in drei Gruppen**; Statistiken, Bestenlisten und Einstellungen hinter dem Profil-Kopf, 2v2 als Reiter | Weniger Items, feste Orte; nichts ist mehr als einen Klick weiter weg |
+| D98 | **Alle Menüs 6 Reihen**, Listen per `center: true` mittig | Einheitliches Bild; wenige Einträge wirken nicht verloren |
+| D99 | **Reiter und Profil-Knöpfe öffnen Menüs über deren Befehl** (`performCommand`) | Menüs bleiben unabhängig voneinander; Prüfungen der Befehle (Party, Bots aus) greifen automatisch |
+
+Hinweis für bestehende Installationen: Der YamlMerger ergänzt nur fehlende Schlüssel – alte `menus.yml`/`hotbar.yml`
+behalten ihre kleinen Layouts und die volle Hotbar. Zum Umstellen beide Dateien löschen (werden neu geschrieben).
+
 ---
 
 ## Ideen für später

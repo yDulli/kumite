@@ -125,10 +125,14 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
 - **Menüs:** von `Menu` ableiten; Klicks sind standardmäßig abgebrochen. Eigenes Inventar nur mit `allowsOwnInventory()`.
   Layout immer aus `menus.yml` über `MenuLayouts#get("name")`: `layout.rows(…)`, `layout.content(…)` für Listen,
   `button/item(layout, "slot-name", fallback, …)` für Einzelknöpfe, am Ende `fill(layout)` (Rahmen + Füllung). Neues
-  Menü = Eintrag in `menus.yml` **und** in der Liste von `MenuAndHotbarConfigTest`. Jeder Knopf gibt Feedback über
+  Menü = Eintrag in `menus.yml` **und** in der Liste von `MenuAndHotbarConfigTest`. Alle Menüs sind **6 Reihen** hoch
+  (Test prüft das): Kopf-Icon auf 4, Inhalt in den Reihen 1–4 mit `center: true` (Listen mittig), Navigation unten
+  (zurück auf 49). Die Spiel-Menüs (Unranked, Ranked, 2v2, Bot) tragen unten die Reiter von `PlayTabs`; Reiter und
+  Profil-Knöpfe öffnen andere Menüs über deren Befehl (`performCommand`), nicht über direkte Verweise. Jeder Knopf gibt Feedback über
   `Click`: `feedback(Feedback.SUCCESS|ERROR|NAVIGATE|TOGGLE_ON|TOGGLE_OFF)`, `pulse()`, `deny(text)`; `quiet()`, wenn eine
   Nachricht mit eigenem Sound folgt. Ohne Angabe spielt der normale Klick-Sound.
-- **Hotbar:** Items kommen aus `hotbar.yml` (Texte `hotbar.<zustand>.<id>` in allen Sprachen, Test prüft das). Nach
+- **Hotbar:** Lobby-Hotbar bewusst luftig: Kämpfe links (0–2), Party Mitte (4), Eigenes rechts (Kit-Editor 7,
+  Profil 8); Party-Hotbars halten Party auf 4 und Kit-Editor auf 7. Items kommen aus `hotbar.yml` (Texte `hotbar.<zustand>.<id>` in allen Sprachen, Test prüft das). Nach
   Zustandswechseln setzt `LobbyService#refreshHotbar` die passende Hotbar (läuft über `PlayerStateService#onChange`).
   Inventare, die zu Kits werden, nie ohne `HotbarService.isHotbarItem`-Filter übernehmen.
 - **Was ein Spieler für ein Kit bekommt**, immer über `Loadouts#items` (Layout bzw. Kit-Raum-Anordnung + Trim) –
