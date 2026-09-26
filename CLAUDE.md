@@ -102,7 +102,10 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
 - **Texte nur über `MessageService`** und das `Message`-Enum. Keine hartkodierten Strings an Spieler.
   Neuer Text = Eintrag im Enum (mit Platzhalter-Namen) + in `messages/en.yml` **und** `messages/de.yml` (Test prüft das).
   Menü-Icons nutzen `MessageService#lines` (Zeile 1 = Name, Rest = Lore). Befehlshinweise im Text als `[name]`, nie `<name>`.
-- **Theme-Tags** in Nachrichten statt Hex-Farben: `<primary>`, `<accent>`, `<text>`, `<muted>`, `<success>`, `<error>`.
+- **Theme-Tags** in Nachrichten statt Hex-Farben: `<primary>`, `<accent>`, `<text>`, `<muted>`, `<success>`, `<error>`,
+  Verläufe über `<brand>`, `<shine>`, `<victory>`, `<defeat>`, `<frost>` (`theme.gradients`). Texte **normal schreiben**:
+  die Small-Caps-Schrift macht der Renderer (`TextStyle`, `theme.small-caps`); `admin.*`-Meldungen, Platzhalter-Werte
+  und `/befehle` bleiben normal. Design der Menü-Items: Name, Trennlinie, `▪`-Werte, `▸ Klick …`-Hinweise.
 - **Configs:** Jede Option in der YAML kommentieren. Neue Keys einfach in die Default-Datei im JAR schreiben –
   `YamlMerger` ergänzt sie beim Nutzer. Umbenennungen brauchen eine Config-Migration (`config-version`).
   Nutzerdefinierte Sammlungen (z. B. Knockback-Profile) als *opaque* markieren, damit gelöschte Einträge nicht zurückkommen.
@@ -118,8 +121,10 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
   laufen oder abgebrochen werden. Neue Blockänderungs-Events dort ergänzen.
 - **Menüs:** von `Menu` ableiten; Klicks sind standardmäßig abgebrochen. Eigenes Inventar nur mit `allowsOwnInventory()`.
   Layout immer aus `menus.yml` über `MenuLayouts#get("name")`: `layout.rows(…)`, `layout.content(…)` für Listen,
-  `button/item(layout, "slot-name", fallback, …)` für Einzelknöpfe, am Ende `fill(layout)`. Neues Menü = Eintrag in
-  `menus.yml` **und** in der Liste von `MenuAndHotbarConfigTest`.
+  `button/item(layout, "slot-name", fallback, …)` für Einzelknöpfe, am Ende `fill(layout)` (Rahmen + Füllung). Neues
+  Menü = Eintrag in `menus.yml` **und** in der Liste von `MenuAndHotbarConfigTest`. Jeder Knopf gibt Feedback über
+  `Click`: `feedback(Feedback.SUCCESS|ERROR|NAVIGATE|TOGGLE_ON|TOGGLE_OFF)`, `pulse()`, `deny(text)`; `quiet()`, wenn eine
+  Nachricht mit eigenem Sound folgt. Ohne Angabe spielt der normale Klick-Sound.
 - **Hotbar:** Items kommen aus `hotbar.yml` (Texte `hotbar.<zustand>.<id>` in allen Sprachen, Test prüft das). Nach
   Zustandswechseln setzt `LobbyService#refreshHotbar` die passende Hotbar (läuft über `PlayerStateService#onChange`).
   Inventare, die zu Kits werden, nie ohne `HotbarService.isHotbarItem`-Filter übernehmen.
@@ -191,5 +196,9 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
 - Void-Rettung per `PlayerMoveEvent#setTo(lobby)`, nicht per zusätzlichem Teleport im Move-Event.
 - Hologramm-Entities sind nicht persistent (`setPersistent(false)`): Sie verschwinden beim Chunk-Entladen und werden
   vom `HologramService` neu gespawnt – nie auf ihre dauerhafte Existenz verlassen.
+- Verläufe zerlegen Text in eine Komponente pro Buchstabe – Tests und Bots vergleichen deshalb den Klartext
+  (`PlainTextComponentSerializer` bzw. `plainText` im Bot), nie das rohe JSON. Bots laufen mit `theme.small-caps: false`.
+- Der YamlMerger ergänzt nur fehlende Schlüssel: geänderte Standardtexte oder Layouts erreichen bestehende
+  Installationen nicht (siehe PROGRESS M4, offene Punkte).
 - Beim Schreiben von Skripten über das Bash-Tool können `\n`-Escapes in Heredocs zu echten Zeilenumbrüchen werden – Skripte mit
   Backslashes per Write-Tool als Datei anlegen.

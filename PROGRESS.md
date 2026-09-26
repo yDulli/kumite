@@ -334,6 +334,8 @@ Test-Plugin im Log nachgewiesen. PlaceholderAPI 2.12.3: `%kumite_rating_sumo%`, 
 - [x] Rüstungs-Trims pro Spieler und Kit (Kit-Editor → Trim-Menü), nur Optik
 - [x] Bestenlisten-Hologramme (Text-Displays, `/kumite hologram create|move|delete|list`, `holograms.yml`)
 - [x] Bot-Szenario `tools/bot/m4-acceptance.mjs`; M2/M3-Szenarien an die Lobby-Hotbar angepasst
+- [x] Nachtrag Look & Feel (Wunsch nach der M4-Vorstellung): Small-Caps-Schrift, Verlaufs-Tags, neues Design für
+  Menüs, Scoreboard, Tab-Liste, Hologramme und Hotbar, Klick-Feedback in allen Menüs
 
 ### Abnahme
 
@@ -344,7 +346,8 @@ Test-Plugin im Log nachgewiesen. PlaceholderAPI 2.12.3: `%kumite_rating_sumo%`, 
 
 Zusätzlich: 204 Tests grün (lokal 2 übersprungen: MySQL/MariaDB-Migrationen ohne Docker – in der CI grün, inkl. V7).
 Bot-Kette auf frischem Plugin-Ordner (1.21.4): **M2 47/47 + 2/2, M3 29/29 + 2/2, M4 49/49**, keine `WARN`/`ERROR`
-von Kumite im Log. 26.2 (Java 25) per Konsole: Upgrade v6 → v7, `kumite version`, `reload`, `hologram list`, keine
+von Kumite im Log. Nach dem Look-&-Feel-Nachtrag erneut: **M2 47/47 + 2/2, M3 29/29 + 2/2, M4 52/52** (mit Check der
+Small-Caps-Schrift: Hotbar „ʀᴀɴᴋᴇᴅ · ʀɪɢʜᴛ-ᴄʟɪᴄᴋ“, Chat „ᴄʜᴀʟʟᴇɴɢᴇᴅ KumiteRival ᴛᴏ ꜱᴜᴍᴏ“, Admin-Meldungen normal), 215 Tests. 26.2 (Java 25) per Konsole: Upgrade v6 → v7, `kumite version`, `reload`, `hologram list`, keine
 Warnungen. Kompilieren gegen die neueste API: nur die bekannte `GameRule.getByName`-Warnung (D27).
 
 ### Messwerte
@@ -355,7 +358,7 @@ Warnungen. Kompilieren gegen die neueste API: nur die bekannte `GameRule.getByNa
 | Seitenleiste | 1× pro Sekunde, nur geänderte Zeilen werden gesendet |
 | Leben unter dem Namen | alle 2 Ticks, nur geänderte Werte |
 | Plugin-Start (1.21.4, Upgrade v6 → v7) · (26.2) | 2.214 ms · 1.068 ms |
-| Plugin-JAR | 726 KB |
+| Plugin-JAR | 726 KB (mit Look-&-Feel-Nachtrag 745 KB) |
 
 ### Entscheidungen
 
@@ -376,6 +379,10 @@ Warnungen. Kompilieren gegen die neueste API: nur die bekannte `GameRule.getByNa
 | D72 | Kit-Editor als Sitzung: Kit-Raum und Trim-Menü führen zurück zum Editor, Schließen des Editors bricht ab, ein Item auf dem Cursor wird zurückgelegt (nie gedroppt) | Kit-Items können den Editor nicht verlassen |
 | D73 | Anzeige-Listener (Hotbar, Sichtbarkeit, Scoreboard) laufen abgesichert: Fehler werden geloggt, Match- und Warteschlangen-Übergänge laufen weiter | Ein Anzeigefehler hat im Test einen Match-Start abgebrochen |
 | D74 | Duell-Anfragen aus: Herausforderungen werden abgelehnt, außer der Spieler hat selbst herausgefordert. Zuschauer aus: gesperrt, wenn **ein** Kämpfer es nicht erlaubt; Admins dürfen immer | Wer selbst fordert, will antworten können; Privatsphäre beider Kämpfer |
+| D75 | **Small Caps beim Rendern** statt in den Dateien: Texte stehen normal in den Nachrichten-Dateien, `theme.small-caps` (Standard an) wandelt sie beim Anzeigen um. Ausgenommen: Text in Tags, Platzhalter-Werte (Spielernamen, Zahlen), Wörter mit `/` (Befehle) und `admin.*`-Meldungen; das Präfix gehört zum Branding. Kit-Namen (Admin-MiniMessage) werden mit umgewandelt | Übersetzbar und lesbar in den Dateien, abschaltbar; Befehle bleiben abtippbar, die Konsole lesbar |
+| D76 | **Verlaufs-Tags** (`<brand>`, `<shine>`, `<victory>`, `<defeat>`, `<frost>`) aus `config.yml` → `theme.gradients` (eigene erweiterbar, *opaque*), werden vor dem Parsen zu `<gradient:…>`; Namen von MiniMessage-Tags sind gesperrt | Einheitliche Verläufe an einer Stelle änderbar; kein Nachbau der Gradient-Logik |
+| D77 | **Menü-Rahmen:** `border` (äußerer Ring) zusätzlich zu `filler`; bei automatischer Höhe bekommt ein gerahmtes Menü eine Reihe unter dem Inhalt; Kit-Menüs zentriert (Plätze 10–16, 19–25 …) mit Info-Item oben | Aufgeräumter Look ohne Code-Änderung |
+| D78 | **Klick-Feedback** über `Menu.Click`: Sound je Art (Klick, Navigieren, Erfolg, Fehler, An/Aus; in `menus.yml` → `sounds`), kurzes Aufleuchten des Items (`pulse`), Barriere mit Grund bei Fehlern (`deny`), Actionbar-Bestätigung bei Einstellungen. Folgt eine Nachricht mit eigenem Sound, bleibt der Menü-Sound weg (`quiet`) | Jede Aktion gibt sofort Feedback (Spec 1.1), ohne doppelte Sounds |
 
 ### Abweichungen Spec ↔ echte API
 
@@ -394,6 +401,12 @@ Warnungen. Kompilieren gegen die neueste API: nur die bekannte `GameRule.getByNa
 - Lasttest für Scoreboards mit vielen Spielern steht aus (Ziel „100 parallele Matches“, siehe M3).
 - Kit-Raum ohne Mengenlimit pro Pool-Item (ganzes Inventar mit Tränken füllen ist gewollt); Limits pro Item wären eine Erweiterung.
 - Datapack-Trims zeigen im Menü ein Papier-Icon (kein Schmiedevorlagen-Item bekannt).
+- **Bestehende Installationen behalten ihre alten Texte und Menü-Layouts** (der Merger ergänzt nur fehlende Schlüssel).
+  Für das neue Design `plugins/Kumite/messages/` und `menus.yml` löschen – Kumite legt sie neu an. Vor dem ersten
+  Release ohne Nutzer unkritisch; danach bräuchte es eine Text-Migration, die nur unveränderte Texte ersetzt.
+- Das Aussehen im echten Client ist nicht automatisiert geprüft (Bots lesen Texte und Plätze, keine Farben) –
+  Sichtprüfung im Spiel steht aus.
+- Umlaute (ä, ö, ü, ß) haben keine Small-Caps-Form und bleiben normal.
 
 ---
 
