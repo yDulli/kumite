@@ -198,6 +198,25 @@ party-duel:
     empty: 22
     back: 49
 
+# /bot – choose how hard the bot fights (own difficulties from config.yml get the next free slots).
+bot:
+  rows: 0
+  border: black_stained_glass_pane
+  filler: gray_stained_glass_pane
+  slots:
+    info: 4
+    difficulties: [10, 12, 14, 16, 19, 21, 23, 25]
+
+# /bot – choose the kit for the bot fight.
+bot-kits:
+  rows: 6
+  border: black_stained_glass_pane
+  filler: ""
+  slots:
+    info: 4
+    kits: ["10-16", "19-25", "28-34", "37-43"]
+    back: 49
+
 # /leaderboard – choose a kit.
 leaderboard-kits:
   rows: 0

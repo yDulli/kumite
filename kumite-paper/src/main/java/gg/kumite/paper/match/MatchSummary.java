@@ -86,7 +86,8 @@ public final class MatchSummary {
             match.players().stream().filter(player -> !player.uuid().equals(viewer)).findFirst().ifPresent(opponent ->
                     lines.add(messages.render(Message.MATCH_SUMMARY_REMATCH,
                             placeholder("opponent", opponent.name()),
-                            runCommand("rematch", "/duel " + opponent.name() + " " + match.kitId()))));
+                            runCommand("rematch", match.rematchCommand() != null ? match.rematchCommand()
+                                    : "/duel " + opponent.name() + " " + match.kitId()))));
         }
         lines.add(messages.render(Message.MATCH_SUMMARY_FOOTER));
         lines.removeIf(line -> line.equals(Component.empty()));

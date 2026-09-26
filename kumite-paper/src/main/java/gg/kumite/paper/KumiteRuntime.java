@@ -8,6 +8,10 @@ import gg.kumite.paper.arena.ArenaDraftService;
 import gg.kumite.paper.arena.ArenaListener;
 import gg.kumite.paper.arena.ArenaService;
 import gg.kumite.paper.arena.ArenaTestService;
+import gg.kumite.paper.bot.BotCommands;
+import gg.kumite.paper.bot.BotMenus;
+import gg.kumite.paper.bot.BotService;
+import gg.kumite.paper.chat.ChatListener;
 import gg.kumite.paper.command.CommandRegistration;
 import gg.kumite.paper.command.KumiteCommand;
 import gg.kumite.paper.config.ConfigException;
@@ -21,6 +25,7 @@ import gg.kumite.paper.display.HologramService;
 import gg.kumite.paper.display.ScoreboardService;
 import gg.kumite.paper.duel.DuelService;
 import gg.kumite.paper.hook.KumiteExpansion;
+import gg.kumite.paper.hook.PlaceholderText;
 import gg.kumite.paper.kit.KitCommands;
 import gg.kumite.paper.kit.KitEditor;
 import gg.kumite.paper.kit.KitLayoutService;
@@ -79,6 +84,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiFunction;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
@@ -95,7 +101,7 @@ public final class KumiteRuntime {
                             ArenaDraftService arenaDrafts, LobbyService lobby, MatchService matches,
                             QueueService queues, DuelService duels, RatingService ratings,
                             ScoreboardService scoreboards, HologramService holograms, PartyService parties,
-                            MenuLayouts menus, AtomicReference<HotbarSettings> hotbar,
+                            BotService bots, MenuLayouts menus, AtomicReference<HotbarSettings> hotbar,
                             AtomicReference<Runnable> placeholders) {
     }
 
@@ -228,6 +234,10 @@ public final class KumiteRuntime {
         PartyFights partyFights = new PartyFights(parties, matches, states, messages, log);
         PartyMenus partyMenus = new PartyMenus(parties, partyFights, queues, duels, kits, messages, menus);
         PartyCommands partyCommands = new PartyCommands(parties, partyFights, partyMenus, kits, messages);
+        BotService bots = new BotService(matches, kits, states, parties, messages, scheduler, () -> config.get().bots(),
+                log);
+        bots.start();
+        BotCommands botCommands = new BotCommands(bots, new BotMenus(bots, messages, menus), kits, messages);
 
         ScoreboardService scoreboards = new ScoreboardService(settings, matches, queues, seasons, kits, parties,
                 messages, () -> config.get().display(), scheduler);
@@ -258,14 +268,16 @@ public final class KumiteRuntime {
             }
         }));
         AtomicReference<Runnable> placeholders = new AtomicReference<>();
+        BiFunction<Player, String, String> placeholderText = (player, text) -> text;
         if (plugin.getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             placeholders.set(KumiteExpansion.install(buildInfo.version(), ratings, seasons, leaderboards, queues));
+            placeholderText = PlaceholderText::apply;
             log.info("PlaceholderAPI found: %kumite_...% placeholders are available");
         }
 
         KumiteRuntime runtime = new KumiteRuntime(plugin, log, buildInfo, configService, messages, database, io,
                 scheduler, new Services(states, kits, arenas, arenaDrafts, lobby, matches, queues, duels, ratings,
-                scoreboards, holograms, parties, menus, hotbarSettings, placeholders), config, ranked);
+                scoreboards, holograms, parties, bots, menus, hotbarSettings, placeholders), config, ranked);
         runtime.registerListeners(
                 new MenuListener(scheduler, menus),
                 new PlayerListener(players, layouts, ratings, settings, states, lobby, () -> config.get().lobby(),
@@ -274,9 +286,11 @@ public final class KumiteRuntime {
                 visibility,
                 new ArenaListener(arenas, messages),
                 arenaDrafts,
-                new MatchListener(matches, messages, scheduler),
+                new MatchListener(matches, messages, scheduler, bots::participantOf),
+                bots,
                 duels,
-                new PartyListener(parties, scheduler));
+                new PartyListener(parties, scheduler),
+                new ChatListener(messages, scheduler, () -> config.get().chat(), placeholderText));
         KumiteCommand kumite = new KumiteCommand(runtime,
                 List.of(kitCommands.admin(), arenaCommands.admin(), lobbyCommands.admin(), rankedCommands.admin(),
                         hologramCommands.admin()));
@@ -289,7 +303,8 @@ public final class KumiteRuntime {
             for (CommandRegistration command : rankedCommands.commands()) {
                 event.registrar().register(command.node(), command.description(), List.of());
             }
-            for (CommandRegistration command : List.of(settingsCommand.command(), partyCommands.command())) {
+            for (CommandRegistration command : List.of(settingsCommand.command(), partyCommands.command(),
+                    botCommands.command())) {
                 event.registrar().register(command.node(), command.description(), List.of());
             }
         });
@@ -410,6 +425,7 @@ public final class KumiteRuntime {
         services.menus().apply(loaded.menus());
         services.hotbar().set(loaded.hotbar());
         Bukkit.getOnlinePlayers().forEach(services.lobby()::refreshHotbar);
+        services.lobby().applyWorldRules();
         services.kits().setKnockbackProfiles(loaded.knockback());
         log.setDebugCategories(loaded.config().debug().active());
         return new ReloadResult.Success(0, loaded.warnings().size(), List.copyOf(restartRequired));
@@ -430,6 +446,7 @@ public final class KumiteRuntime {
         services.queues().shutdown();
         services.duels().shutdown();
         services.matches().shutdown();
+        services.bots().shutdown();
         services.states().endAll();
         services.arenaDrafts().shutdown();
         services.arenas().shutdown();

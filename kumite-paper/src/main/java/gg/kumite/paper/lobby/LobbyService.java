@@ -8,6 +8,7 @@ import gg.kumite.paper.player.LegacyCombat;
 import gg.kumite.paper.player.PlayerStateService.Activity;
 import gg.kumite.paper.player.PlayerStateService;
 import gg.kumite.paper.util.Files2;
+import gg.kumite.paper.util.GameRules;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -78,11 +79,15 @@ public final class LobbyService {
     /** Reads lobby.yml. Startup only (blocking). */
     public void loadBlocking() {
         stored = read();
+        applyWorldRules();
     }
 
     /** Re-reads lobby.yml off the main thread; the result is applied on the calling future's thread. */
     public CompletableFuture<Void> reload(Executor sync) {
-        return CompletableFuture.supplyAsync(this::read, io).thenAcceptAsync(location -> stored = location, sync);
+        return CompletableFuture.supplyAsync(this::read, io).thenAcceptAsync(location -> {
+            stored = location;
+            applyWorldRules();
+        }, sync);
     }
 
     private StoredLocation read() {
@@ -97,6 +102,27 @@ public final class LobbyService {
         }
         return new StoredLocation(world, yaml.getDouble("x"), yaml.getDouble("y"), yaml.getDouble("z"),
                 (float) yaml.getDouble("yaw"), (float) yaml.getDouble("pitch"));
+    }
+
+    /**
+     * The lobby world's rules from config.yml: always noon, clear weather, no mobs. Changes the world's game rules, so
+     * only switched options are touched.
+     */
+    public void applyWorldRules() {
+        World world = location().getWorld();
+        LobbySettings current = settings.get();
+        if (current.alwaysDay()) {
+            GameRules.set(world, false, "advance_time", "doDaylightCycle");
+            world.setTime(6000);
+        }
+        if (current.clearWeather()) {
+            GameRules.set(world, false, "advance_weather", "doWeatherCycle");
+            world.setStorm(false);
+            world.setThundering(false);
+        }
+        if (current.noMobs()) {
+            GameRules.set(world, false, "spawn_mobs", "doMobSpawning");
+        }
     }
 
     /** Whether a lobby position was set with /kumite setlobby. */
@@ -121,6 +147,7 @@ public final class LobbyService {
         StoredLocation updated = new StoredLocation(location.getWorld().getName(), location.getX(), location.getY(),
                 location.getZ(), location.getYaw(), location.getPitch());
         stored = updated;
+        applyWorldRules();
         String yaml = String.format(Locale.ROOT, """
                 # The lobby position. Set it in game with /kumite setlobby.
                 world: "%s"

@@ -40,10 +40,10 @@ import org.bukkit.configuration.ConfigurationSection;
 public record KumiteConfig(int configVersion, String language, Theme theme, StorageSettings storage,
                            ArenaSettings arenas, LobbySettings lobby, MatchSettings matches,
                            PlayerSettings playerSettings, DisplaySettings display, PartySettings party,
-                           DebugSettings debug) {
+                           BotSettings bots, ChatSettings chat, DebugSettings debug) {
 
     /** User-owned sections of config.yml whose entries are never re-added. */
-    public static final Set<String> OPAQUE_PATHS = Set.of("storage.properties", "theme.gradients");
+    public static final Set<String> OPAQUE_PATHS = Set.of("storage.properties", "theme.gradients", "bots.difficulties");
 
     private static final Pattern LANGUAGE = Pattern.compile("[a-z0-9_-]{1,16}");
 
@@ -81,6 +81,9 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
                 new DisplaySettings(values.bool("scoreboard.enabled", true), values.bool("scoreboard.health-below-name", true),
                         values.bool("tablist.enabled", true)),
                 parseParty(yaml, values),
+                BotSettings.parse(yaml, warnings),
+                new ChatSettings(values.bool("chat.format", true), yaml.getString("chat.rank", "").strip(),
+                        values.bool("chat.join-messages", true), values.bool("chat.welcome", true)),
                 parseDebug(yaml, warnings));
     }
 
@@ -138,7 +141,9 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
             gameMode = GameMode.ADVENTURE;
         }
         return new LobbySettings(gameMode, yaml.getBoolean("lobby.teleport-on-join", true),
-                yaml.getBoolean("lobby.protect", true), yaml.getInt("lobby.void-y", -80));
+                yaml.getBoolean("lobby.protect", true), yaml.getInt("lobby.void-y", -80),
+                yaml.getBoolean("lobby.double-jump", true), yaml.getBoolean("lobby.always-day", true),
+                yaml.getBoolean("lobby.clear-weather", true), yaml.getBoolean("lobby.no-mobs", true));
     }
 
     private static PartySettings parseParty(ConfigurationSection yaml, Values values) {

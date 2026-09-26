@@ -232,7 +232,80 @@ public final class MatchService {
         return Optional.of(pool.get(ThreadLocalRandom.current().nextInt(pool.size())));
     }
 
+    // ─── Hooks ────────────────────────────────────────────────────────────────
+
+    private final List<java.util.function.Consumer<Match>> roundListeners = new ArrayList<>();
+    private final List<java.util.function.Consumer<Match>> cleanupListeners = new ArrayList<>();
+
+    /** Runs when a round begins, after the players were placed (bots place themselves here). */
+    public void onRoundStart(java.util.function.Consumer<Match> listener) {
+        roundListeners.add(listener);
+    }
+
+    private java.util.function.ToDoubleFunction<UUID> botHealth = bot -> 0;
+
+    /** Where the health of a bot comes from (for the summary at the end). */
+    public void botHealth(java.util.function.ToDoubleFunction<UUID> health) {
+        this.botHealth = health;
+    }
+
+    /** Runs once when a match is cleaned up (bots are removed here). */
+    public void onCleanup(java.util.function.Consumer<Match> listener) {
+        cleanupListeners.add(listener);
+    }
+
     // ─── Start ────────────────────────────────────────────────────────────────
+
+    /**
+     * Starts a fight against a practice bot: the player against a bot participant that {@link #onRoundStart}
+     * listeners bring into the arena. Never ranked, never stored.
+     *
+     * @param rematch command of the rematch button
+     */
+    public StartResult startBot(Player player, LoadedKit kit, UUID bot, String botName, String rematch) {
+        if (!player.isOnline()) {
+            return StartResult.PLAYER_OFFLINE;
+        }
+        if (states.isBusy(player)) {
+            return StartResult.PLAYER_BUSY;
+        }
+        LoadedArena arena = pickArena(kit).orElse(null);
+        if (arena == null) {
+            return StartResult.NO_ARENA;
+        }
+        long now = System.currentTimeMillis();
+        Map<UUID, String> names = new LinkedHashMap<>();
+        names.put(player.getUniqueId(), player.getName());
+        names.put(bot, botName);
+        Match match = new Match(Ulid.next(now, ThreadLocalRandom.current()), kit, arena.id(), Match.Origin.BOT,
+                MatchMode.BOT, null, List.of(List.of(player.getUniqueId()), List.of(bot)), names, now);
+        match.markBot(bot);
+        match.rematchCommand(rematch);
+        matches.put(match.id(), match);
+        byPlayer.put(player.getUniqueId(), match);
+        states.enter(player, Activity.MATCH);
+        messages.send(player, Message.MATCH_FOUND_BOT, placeholder("opponent", botName),
+                formatted("kit", kit.kit().displayName()));
+        log.debug(DebugCategory.GENERAL, () -> "Bot match " + match.id() + ": " + player.getName() + " vs " + botName
+                + " · " + kit.id() + " · " + arena.id());
+        CompletableFuture<ArenaInstance> instance = arenas.acquire(arena.id());
+        if (!instance.isDone()) {
+            messages.send(player, Message.MATCH_PREPARING, formatted("kit", kit.kit().displayName()));
+        }
+        instance.whenComplete((ready, error) -> arenaReady(match, ready, error));
+        return StartResult.STARTED;
+    }
+
+    /** A bot lost the round (killed, fell off). */
+    public void eliminateBot(Match match, UUID bot, double health) {
+        Match.Participant participant = match.participant(bot);
+        if (participant == null || match.state() != MatchState.FIGHTING || !match.core().isStanding(bot)) {
+            return;
+        }
+        participant.captureVirtual(0);
+        match.recordDefeat(bot, System.currentTimeMillis());
+        handle(match, match.core().eliminate(bot));
+    }
 
     /**
      * Starts a 1v1 match. The players must be online and either idle or in a queue. Ranked matches need an active
@@ -343,6 +416,7 @@ public final class MatchService {
             case PARTY -> Message.MODE_PARTY;
             case SPLIT -> Message.MODE_SPLIT;
             case FFA -> Message.MODE_FFA;
+            case BOT -> Message.MODE_BOT;
         };
     }
 
@@ -364,8 +438,10 @@ public final class MatchService {
         }
         match.arena(instance);
         placeFighters(match, instance);
-        Bukkit.getPluginManager().callEvent(new MatchStartEvent(match.id(), match.kit().id(), match.arenaId(),
-                match.isRanked(), match.core().teams()));
+        if (match.mode() != MatchMode.BOT) {
+            Bukkit.getPluginManager().callEvent(new MatchStartEvent(match.id(), match.kit().id(), match.arenaId(),
+                    match.isRanked(), match.core().teams()));
+        }
         startRound(match);
     }
 
@@ -397,6 +473,7 @@ public final class MatchService {
             equip(player, match);
             player.teleportAsync(match.spawnOf(participant.uuid()));
         }
+        roundListeners.forEach(listener -> listener.accept(match));
         match.core().startCountdown();
         int seconds = settings.get().countdown();
         if (seconds <= 0) {
@@ -560,12 +637,16 @@ public final class MatchService {
             Player player = Bukkit.getPlayer(participant.uuid());
             if (player != null && !participant.hasLeft() && match.core().isStanding(participant.uuid())) {
                 participant.capture(player, false);
+            } else if (match.isBot(participant.uuid()) && match.core().isStanding(participant.uuid())) {
+                participant.captureVirtual(botHealth.applyAsDouble(participant.uuid()));
             }
         }
         Map<UUID, RatingService.Change> changes = rate(match, over, endedAt);
         FinishedMatch finished = finished(match, over, endedAt, changes);
         recent.put(match.id(), finished);
-        store(match, over, endedAt, changes);
+        if (match.mode() != MatchMode.BOT) {
+            store(match, over, endedAt, changes);
+        }
 
         for (Match.Participant participant : match.participants()) {
             Player player = Bukkit.getPlayer(participant.uuid());
@@ -586,7 +667,9 @@ public final class MatchService {
             }
         }
         celebrate(match, changes);
-        fireEndEvents(match, over, finished, changes);
+        if (match.mode() != MatchMode.BOT) {
+            fireEndEvents(match, over, finished, changes);
+        }
         log.debug(DebugCategory.GENERAL, () -> "Match " + match.id() + " ended: " + over.reason().id()
                 + (over.isDraw() ? "" : ", winner " + finished.winnerNames()));
         if (shuttingDown) {
@@ -641,7 +724,8 @@ public final class MatchService {
         String arenaName = arenas.arena(match.arenaId()).map(arena -> arena.definition().displayName())
                 .orElse(match.arenaId());
         return new FinishedMatch(match.id(), match.kit().id(), match.kit().kit().displayName(), arenaName,
-                duration(match, endedAt), over.reason(), over.winner(), match.score(), match.isRanked(), players);
+                duration(match, endedAt), over.reason(), over.winner(), match.score(), match.isRanked(), players,
+                match.rematchCommand());
     }
 
     /** Titles for a new belt or the end of the placements, shown after the "Yame!" title. */
@@ -763,6 +847,7 @@ public final class MatchService {
             }
         }
         matches.remove(match.id());
+        cleanupListeners.forEach(listener -> listener.accept(match));
         if (match.arena() != null && !shuttingDown) {
             ArenaInstance instance = match.arena();
             arenas.release(instance).whenComplete((report, error) -> {

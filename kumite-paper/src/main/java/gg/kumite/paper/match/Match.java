@@ -35,7 +35,9 @@ public final class Match {
         QUEUE,
         DUEL,
         /** Started by a party leader (split, free for all). */
-        PARTY
+        PARTY,
+        /** A fight against a practice bot. */
+        BOT
     }
 
     /** A player of the match. */
@@ -118,6 +120,13 @@ public final class Match {
             finalFood = player.getFoodLevel();
         }
 
+        /** End state of a bot: its health, no items. */
+        void captureVirtual(double health) {
+            finalItems = new ItemStack[41];
+            finalHealth = Math.max(0, health);
+            finalFood = 20;
+        }
+
         ItemStack[] finalItems() {
             return finalItems;
         }
@@ -144,6 +153,8 @@ public final class Match {
     private final long createdAt;
     private final Map<UUID, Participant> participants = new LinkedHashMap<>();
     private final Set<UUID> spectators = new LinkedHashSet<>();
+    private final Set<UUID> bots = new LinkedHashSet<>();
+    private String rematchCommand;
     private final LongHashSet placedBlocks = new LongHashSet();
     private ArenaInstance arena;
     private long fightStartedAt;
@@ -166,6 +177,14 @@ public final class Match {
 
     Match(String id, LoadedKit kit, String arenaId, Origin origin, MatchMode mode, Ranked ranked,
           List<List<Player>> teams, long createdAt) {
+        this(id, kit, arenaId, origin, mode, ranked, ids(teams), names(teams), createdAt);
+    }
+
+    /**
+     * A match whose teams are given by id; {@code names} holds every participant's name (players and bots).
+     */
+    Match(String id, LoadedKit kit, String arenaId, Origin origin, MatchMode mode, Ranked ranked,
+          List<List<UUID>> teams, Map<UUID, String> names, long createdAt) {
         this.id = id;
         this.kit = kit;
         this.arenaId = arenaId;
@@ -173,16 +192,45 @@ public final class Match {
         this.mode = mode;
         this.ranked = ranked;
         this.createdAt = createdAt;
-        List<List<UUID>> ids = new ArrayList<>();
         for (int team = 0; team < teams.size(); team++) {
-            List<UUID> members = new ArrayList<>();
-            for (Player player : teams.get(team)) {
-                participants.put(player.getUniqueId(), new Participant(player.getUniqueId(), player.getName(), team));
-                members.add(player.getUniqueId());
+            for (UUID member : teams.get(team)) {
+                participants.put(member, new Participant(member, names.get(member), team));
             }
-            ids.add(members);
         }
-        this.core = new MatchCore(ids, kit.kit().rounds());
+        this.core = new MatchCore(teams, kit.kit().rounds());
+    }
+
+    private static List<List<UUID>> ids(List<List<Player>> teams) {
+        return teams.stream().map(team -> team.stream().map(Player::getUniqueId).toList()).toList();
+    }
+
+    private static Map<UUID, String> names(List<List<Player>> teams) {
+        Map<UUID, String> names = new LinkedHashMap<>();
+        teams.forEach(team -> team.forEach(player -> names.put(player.getUniqueId(), player.getName())));
+        return names;
+    }
+
+    /** Marks a participant as a practice bot (no player behind it). */
+    void markBot(UUID participant) {
+        bots.add(participant);
+    }
+
+    public boolean isBot(UUID participant) {
+        return bots.contains(participant);
+    }
+
+    /** The practice bots of the match. */
+    public Set<UUID> bots() {
+        return Set.copyOf(bots);
+    }
+
+    /** Command of the rematch button if it is not a duel (e.g. against a bot), or {@code null}. */
+    public String rematchCommand() {
+        return rematchCommand;
+    }
+
+    void rematchCommand(String command) {
+        this.rematchCommand = command;
     }
 
     public String id() {

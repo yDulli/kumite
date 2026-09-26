@@ -104,11 +104,18 @@ lobby:
   game-mode: adventure
   # Send players to the lobby with a fresh state when they join the server.
   teleport-on-join: true
-  # Players in the lobby take no damage, don't get hungry, can't break or place blocks and can't move or drop
-  # their hotbar items. Admins (kumite.admin) in creative mode are not affected, so they can build the lobby.
+  # Players in the lobby take no damage, don't get hungry, can't break or place blocks, can't use doors, chests,
+  # item frames or armor stands, can't pick up items and can't move or drop their hotbar items. Admins
+  # (kumite.admin) in creative mode are not affected, so they can build the lobby.
   protect: true
   # Players who fall below this height are brought back to the lobby.
   void-y: -80
+  # Jump a second time in the air (lobby only).
+  double-jump: true
+  # The lobby world stays at noon, clear and free of mobs (changes the world's game rules).
+  always-day: true
+  clear-weather: true
+  no-mobs: true
 
 # Defaults of the personal settings (/settings) for players who never changed them.
 player-settings:
@@ -148,6 +155,18 @@ matches:
   # "https://practice.example.com/match/{id}". Leave empty to hide the link.
   link: ""
 
+# Chat and join messages. The texts are in messages/<language>.yml → chat.
+chat:
+  # Kumite formats the chat (switch off if another plugin formats it). The look: messages → chat.format.
+  format: true
+  # <rank> in the chat format, usually a PlaceholderAPI placeholder such as "%luckperms_prefix%" (needs PlaceholderAPI
+  # and the placeholder's plugin; "&c" colors work). Unknown placeholders show nothing. "" = nothing.
+  rank: "%luckperms_prefix%"
+  # Kumite's join and quit messages instead of Minecraft's.
+  join-messages: true
+  # A title and a short message for everyone who joins.
+  welcome: true
+
 # Parties (/party): play 2v2, party against party, split or free for all together.
 party:
   # Most players in one party, the leader included (2–50).
@@ -156,6 +175,24 @@ party:
   invite-timeout: 60s
   # Chat messages starting with this go to the party only, e.g. "@see you in the arena". "" = only /party chat.
   chat-prefix: "@"
+
+# Practice bots (/bot): fight a bot that walks, circles, hits and heals like a player. From Minecraft 1.21.9 on it
+# looks like a player (a mannequin), before that it is a zombie in the kit's armor. Bot fights are never ranked or stored.
+bots:
+  # false switches bot fights off.
+  enabled: true
+  # Kits you can fight bots in (bots fight with the kit's armor and best melee weapon). [] = every kit.
+  kits: [nodebuff, debuff, gapple, classic, sumo, builduhc]
+  # The difficulties (add or change as you like; deleted ones stay deleted):
+  #   reach: attack range in blocks · hits-per-second · accuracy: share of hits that land (0–1)
+  #   speed, strafe: blocks per tick (a sprinting player makes about 0.28) · heal-at: heals below this share of its
+  #   health with the kit's healing potions or golden apples (0 = never) · jump-reset: takes less knockback
+  #   damage: multiplier for its hits
+  difficulties:
+    easy: { reach: 2.5, hits-per-second: 3, accuracy: 0.6, speed: 0.2, strafe: 0.0, heal-at: 0.0, jump-reset: false, damage: 0.8 }
+    medium: { reach: 2.8, hits-per-second: 5, accuracy: 0.75, speed: 0.24, strafe: 0.08, heal-at: 0.3, jump-reset: false, damage: 1.0 }
+    hard: { reach: 3.0, hits-per-second: 7, accuracy: 0.88, speed: 0.27, strafe: 0.12, heal-at: 0.4, jump-reset: true, damage: 1.0 }
+    expert: { reach: 3.0, hits-per-second: 10, accuracy: 0.95, speed: 0.29, strafe: 0.16, heal-at: 0.5, jump-reset: true, damage: 1.0 }
 
 # Extra console output for troubleshooting. Toggle at runtime with /kumite debug [category].
 debug:

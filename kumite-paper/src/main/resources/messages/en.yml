@@ -632,6 +632,10 @@ match:
   found-ffa:
     actionbar: "<success>✔ Match found</success> <dark_gray>·</dark_gray> <mode> <dark_gray>·</dark_gray> <kit> <dark_gray>·</dark_gray> <accent><players></accent> <muted>players</muted>"
     sound: "entity.experience_orb.pickup:0.7:1.2"
+  # Bot fight. Placeholders: <opponent> (the bot) <kit>
+  found-bot:
+    actionbar: "<success>✔ Bot fight</success> <dark_gray>·</dark_gray> <accent><opponent></accent> <dark_gray>·</dark_gray> <kit>"
+    sound: "entity.experience_orb.pickup:0.7:1.2"
   # No ready arena copy: one is being built (takes a moment). Placeholders: <kit>
   preparing:
     actionbar: "<muted>Preparing the arena…</muted>"
@@ -946,6 +950,7 @@ mode:
   party: "<brand>Party vs Party</brand>"
   split: "<shine>Party Split</shine>"
   ffa: "<defeat>Party FFA</defeat>"
+  bot: "<victory>Bot fight</victory>"
 
 # Parties (/party).
 party:
@@ -1150,6 +1155,79 @@ party:
       <muted>No other party online</muted>
       <muted>Parties appear here as soon as they exist</muted>
 
+# Practice bots (/bot).
+bot:
+  disabled: "<prefix><muted>Bot fights are switched off on this server.</muted>"
+  # Placeholders: <kit>
+  kit-not-allowed: "<prefix><kit> <error>can't be played against bots.</error>"
+  # Placeholders: <difficulty> <difficulties>
+  unknown-difficulty: "<prefix><error>Unknown difficulty</error> <accent><difficulty></accent><muted>. Available: <difficulties></muted>"
+  # Above the bot. Placeholders: <difficulty>
+  name: "<text>Bot</text> <dark_gray>·</dark_gray> <difficulty>"
+  # The bot's name in match messages and the scoreboard (plain text). Placeholders: <difficulty>
+  plain-name: "Bot <difficulty>"
+  difficulty:
+    easy: "<victory>Easy</victory>"
+    medium: "<frost>Medium</frost>"
+    hard: "<shine>Hard</shine>"
+    expert: "<defeat>Expert</defeat>"
+    # Own difficulties from config.yml. Placeholders: <id>
+    custom: "<accent><id></accent>"
+  menu:
+    title: "<brand><bold>Bot fight</bold></brand> <dark_gray>» choose a difficulty</dark_gray>"
+    info: |-
+      <brand><bold>Practice bots</bold></brand>
+      <muted>Fight a bot with any kit –</muted>
+      <muted>no rating, no stats, just practice</muted>
+    # Placeholders: <difficulty> <reach> (blocks) <cps> (hits per second) <accuracy> (percent) <heals> (on/off)
+    difficulty: |-
+      <difficulty>
+      <dark_gray><st>                         </st></dark_gray>
+      <muted>▪ Reach:</muted> <accent><reach></accent> <muted>blocks</muted>
+      <muted>▪ Hits:</muted> <accent><cps></accent><muted>/s</muted>
+      <muted>▪ Aim:</muted> <accent><accuracy>%</accent>
+      <muted>▪ Heals:</muted> <heals>
+
+      <accent>▸ Click</accent> <muted>to choose a kit</muted>
+  kits:
+    # Placeholders: <difficulty>
+    title: "<difficulty> <dark_gray>» choose a kit</dark_gray>"
+    # Placeholders: <difficulty>
+    info: |-
+      <text><bold>Bot</bold></text> <difficulty>
+      <muted>Pick the kit – the fight starts right away</muted>
+    # Placeholders: <kit> <difficulty>
+    kit: |-
+      <kit>
+      <dark_gray><st>                         </st></dark_gray>
+      <muted>▪ Against:</muted> <text>Bot</text> <difficulty>
+
+      <accent>▸ Click</accent> <muted>to fight</muted>
+
+# Chat, join and quit messages (config.yml → chat). An empty text ("") hides a join or quit message.
+chat:
+  # Every chat message. Placeholders: <rank> (config.yml → chat.rank) <player> <message>
+  format: "<rank><player> <dark_gray>»</dark_gray> <message>"
+  # Placeholders: <player>
+  join: "<dark_gray>[</dark_gray><success>+</success><dark_gray>]</dark_gray> <text><player></text>"
+  # The very first join on this server. Placeholders: <player>
+  first-join: "<shine>✦</shine> <accent><player></accent> <text>is new here – welcome!</text>"
+  # Placeholders: <player>
+  quit: "<dark_gray>[</dark_gray><error>-</error><dark_gray>]</dark_gray> <muted><player></muted>"
+  # Only to the joining player, a second after joining. Placeholders: <player>
+  welcome:
+    title: "<brand><bold>Kumite</bold></brand>"
+    subtitle: "<muted>Practice, perfected.</muted>"
+    chat: |-
+      <dark_gray><st>                                                  </st></dark_gray>
+      <text>Welcome,</text> <accent><player></accent><text>!</text> <muted>Right-click the items in your hotbar.</muted>
+      <muted>▪</muted> <accent>/duel [player]</accent> <muted>challenge someone</muted>
+      <muted>▪</muted> <accent>/party create</accent> <muted>fight together with friends</muted>
+      <muted>▪</muted> <accent>/bot</accent> <muted>practice against a bot</muted>
+      <muted>▪</muted> <accent>/settings</accent> <muted>duel requests, scoreboard, players</muted>
+      <dark_gray><st>                                                  </st></dark_gray>
+    sound: "entity.player.levelup:0.4:1.6"
+
 settings:
   # Menu title of /settings.
   title: "<brand><bold>Settings</bold></brand>"
@@ -1296,6 +1374,9 @@ hotbar:
     duo: |-
       <frost><bold>2v2</bold></frost> <muted>· right-click</muted>
       <muted>Alone or with your party of two</muted>
+    bot: |-
+      <victory><bold>Bot fight</bold></victory> <muted>· right-click</muted>
+      <muted>Practice against a bot</muted>
     party: |-
       <brand><bold>Party</bold></brand> <muted>· right-click</muted>
       <muted>Create a party or answer invites</muted>

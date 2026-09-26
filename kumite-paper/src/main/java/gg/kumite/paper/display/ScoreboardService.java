@@ -181,7 +181,7 @@ public final class ScoreboardService {
         Message lines;
         if (match != null) {
             lines = switch (match.mode()) {
-                case SOLO -> Message.SCOREBOARD_MATCH;
+                case SOLO, BOT -> Message.SCOREBOARD_MATCH;
                 case FFA -> Message.SCOREBOARD_MATCH_FFA;
                 default -> Message.SCOREBOARD_MATCH_TEAM;
             };

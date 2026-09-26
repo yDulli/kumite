@@ -7,7 +7,7 @@
 #    slot:     0–8
 #    material: the item, e.g. diamond_sword; player_head shows the player's own head
 #    action:   what a right-click does – the name of a Kumite command without "/":
-#              queue, ranked, kiteditor, stats, leaderboard, settings, leave – or any other command,
+#              queue, ranked, 2v2, party, bot, kiteditor, stats, leaderboard, settings, leave – or any other command,
 #              e.g. "spawn" or "warp arena".
 #  A state without items (e.g. "queue: {}") gives an empty hotbar. Items you delete stay deleted; states that
 #  later versions add appear automatically.
@@ -20,6 +20,7 @@ lobby:
   duo: { slot: 2, material: golden_sword, action: 2v2 }
   party: { slot: 3, material: nether_star, action: party }
   kit-editor: { slot: 4, material: book, action: kiteditor }
+  bot: { slot: 5, material: zombie_head, action: bot }
   stats: { slot: 6, material: player_head, action: stats }
   leaderboard: { slot: 7, material: gold_ingot, action: leaderboard }
   settings: { slot: 8, material: comparator, action: settings }

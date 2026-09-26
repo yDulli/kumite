@@ -18,7 +18,7 @@ class MenuAndHotbarConfigTest {
     /** Every menu the code opens (see the {@code menus.get("…")} calls). */
     private static final List<String> MENUS = List.of("queue", "ranked", "duel", "kit-editor", "editor", "kit-room",
             "trims", "settings", "stats", "leaderboard-kits", "leaderboard", "2v2", "party", "party-none", "party-invite",
-            "party-fight", "party-kits", "party-duel");
+            "party-fight", "party-kits", "party-duel", "bot", "bot-kits");
 
     private final BundledResources resources = new BundledResources(getClass().getClassLoader());
 
@@ -105,7 +105,7 @@ class MenuAndHotbarConfigTest {
 
         assertThat(warnings).isEmpty();
         assertThat(hotbar.items(HotbarSettings.State.LOBBY)).extracting(HotbarSettings.Item::command)
-                .containsExactly("queue", "ranked", "2v2", "party", "kiteditor", "stats", "leaderboard", "settings");
+                .containsExactly("queue", "ranked", "2v2", "party", "kiteditor", "bot", "stats", "leaderboard", "settings");
         assertThat(hotbar.items(HotbarSettings.State.PARTY_LEADER)).extracting(HotbarSettings.Item::command)
                 .containsExactly("party fight", "party", "kiteditor", "party leave");
         assertThat(hotbar.items(HotbarSettings.State.PARTY_MEMBER)).extracting(HotbarSettings.Item::command)

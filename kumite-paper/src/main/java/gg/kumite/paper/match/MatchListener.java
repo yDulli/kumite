@@ -12,7 +12,9 @@ import gg.kumite.paper.message.MessageService;
 import gg.kumite.paper.scheduler.PaperScheduler;
 import io.papermc.paper.event.entity.EntityKnockbackEvent;
 import java.time.Duration;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -59,11 +61,17 @@ public final class MatchListener implements Listener {
     private final MatchService matches;
     private final MessageService messages;
     private final PaperScheduler scheduler;
+    private final Function<Entity, Optional<UUID>> bots;
 
-    public MatchListener(MatchService matches, MessageService messages, PaperScheduler scheduler) {
+    /**
+     * @param bots the match participant behind a practice bot's entity
+     */
+    public MatchListener(MatchService matches, MessageService messages, PaperScheduler scheduler,
+                         Function<Entity, Optional<UUID>> bots) {
         this.matches = matches;
         this.messages = messages;
         this.scheduler = scheduler;
+        this.bots = bots;
     }
 
     // ─── Damage ───────────────────────────────────────────────────────────────
@@ -135,7 +143,13 @@ public final class MatchListener implements Listener {
         if (event instanceof EntityDamageByEntityEvent byEntity) {
             Player player = attacker(byEntity.getDamager());
             attacker = player == null || player.equals(victim) ? null : match.participant(player.getUniqueId());
-            if (attacker != null) {
+            if (player == null) {
+                // A practice bot's hit.
+                attacker = bots.apply(byEntity.getDamager()).map(match::participant).orElse(null);
+                if (attacker != null) {
+                    attacker.stats().meleeHit(dealt, false);
+                }
+            } else if (attacker != null) {
                 Entity damager = byEntity.getDamager();
                 if (damager instanceof Player) {
                     attacker.stats().meleeHit(dealt, byEntity.isCritical());

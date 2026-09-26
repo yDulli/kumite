@@ -20,9 +20,11 @@ import org.bukkit.inventory.ItemStack;
  * @param winner         winning team, -1 for draws and aborts
  * @param score          rounds like "2–1"
  * @param players        every participant
+ * @param rematchCommand command of the rematch button for fights that are no duel (bots), or {@code null}
  */
 public record FinishedMatch(String id, String kitId, String kitName, String arenaName, long durationMillis,
-                            EndReason reason, int winner, String score, boolean ranked, List<PlayerResult> players) {
+                            EndReason reason, int winner, String score, boolean ranked, List<PlayerResult> players,
+                            String rematchCommand) {
 
     public FinishedMatch {
         players = List.copyOf(players);
