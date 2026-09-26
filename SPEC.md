@@ -294,6 +294,23 @@ dan-ranks-top: 10
 - [ ] Alle Modi mit vier Test-Clients durchgespielt sind.
 - [ ] Disconnects mitten im Match sauber behandelt werden.
 
+### M5b – Public-Test-Paket (auf Wunsch vorgezogen, 2026-09-26)
+
+Für einen ersten öffentlichen Test gewünscht; Übungs-Bots standen vorher unter „Nicht in V1“.
+
+**Umfang**
+- Übungs-Bots: `/bot [kit] [schwierigkeit]`, Menü und Lobby-Item; Schwierigkeiten (Reichweite, Schläge/s, Treffsicherheit,
+  Tempo, Seitwärtslaufen, Heilen, Jump-Reset, Schaden) in der Config; ab 1.21.9 als Mannequin (Spieler-Look), davor als
+  Zombie; normaler Match-Ablauf, aber nie ranked und nie gespeichert
+- Chat-Format mit Rang aus PlaceholderAPI (z. B. `%luckperms_prefix%`), eigene Join-/Quit-/Erst-Join-Nachrichten,
+  Willkommens-Titel mit Tipps – alles in den Nachrichten-Dateien
+- Lobby: keine Türen/Kisten/Rahmen/Rüstungsständer, kein Aufheben, keine Mobs, immer Tag, kein Regen, Doppelsprung –
+  alles abschaltbar
+
+**Fertig, wenn:**
+- [ ] Ein Spieler ohne Gegner über Hotbar-Item oder `/bot` sofort gegen einen Bot kämpfen kann – auf 1.21.4 und 1.21.11.
+- [ ] Chat, Join-Nachrichten und Lobby-Schutz ohne weitere Plugins funktionieren.
+
 ### M6 – Web-Profile und Match-Seiten
 
 **Umfang**
@@ -329,7 +346,7 @@ dan-ranks-top: 10
 
 Kommt später – die Architektur darf diese Punkte **nicht verbauen**:
 
-Bots · Events (Turniere, Sumo, KOTH) · FFA-Arenen · Ranked 2v2 · Folia zur Laufzeit · Netzwerk-Modus mit Redis · Replays · 1.8-Server · eigener Shop / eigene Economy · Pflicht-Ressourcenpaket
+Bot-Turniere und Bots in Warteschlangen (Übungs-Bots kamen mit M5b) · Events (Turniere, Sumo, KOTH) · FFA-Arenen · Ranked 2v2 · Folia zur Laufzeit · Netzwerk-Modus mit Redis · Replays · 1.8-Server · eigener Shop / eigene Economy · Pflicht-Ressourcenpaket
 
 ---
 

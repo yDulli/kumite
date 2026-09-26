@@ -10,6 +10,7 @@ Stand pro Milestone, offene Punkte, Entscheidungen mit Begründung und Ideen fü
 | M3 – Ranked, Stats und Saisons | ✅ fertig (2026-09-24), abgenommen |
 | M4 – Lobby, Menüs, Scoreboard, Kosmetik | ✅ fertig (2026-09-26), abgenommen (Design gilt dauerhaft) |
 | M5 – Partys und 2v2 | ✅ fertig (2026-09-26), Abnahme ausstehend |
+| M5b – Public-Test-Paket (Bots, Chat, Lobby) | ✅ fertig (2026-09-26), Abnahme ausstehend |
 | M6 – Web-Profile und Match-Seiten | ⏳ offen |
 
 ---
@@ -471,6 +472,78 @@ Plugin-Ordner (1.21.4): **M2 47/47 + 2/2, M3 29/29 + 2/2, M4 52/52, M5 51/51**, 
   Plattformen können Spieler nah am Rand starten. Eigene FFA-Spawns pro Arena wären eine Erweiterung.
 - Revanche-Knopf nur nach 1v1; für Party-Matches startet der Anführer neu über das Menü.
 - Lasttest weiter offen (siehe M3/M4).
+
+---
+
+## M5b – Public-Test-Paket (Bots, Chat, Lobby)
+
+Auf Wunsch für einen ersten öffentlichen Test vorgezogen (Übungs-Bots standen in der Spec unter „Nicht in V1“, D87).
+
+### Aufgaben
+
+- [x] core: `BotDifficulty` (Reichweite, Schläge/s, Treffsicherheit, Tempo, Seitwärtslaufen, Heilen, Jump-Reset,
+  Schaden), `BotMovement` (Annähern, Abstand halten, Umkreisen, Blickrichtung) + Tests
+- [x] `BotService`: Bot-Körper (Mannequin ab 1.21.9, sonst Zombie), Steuerung pro Tick, Treffer mit Waffenschaden,
+  Rückstoß-Pause, Jump-Reset, Heilen mit Heiltränken/Goldäpfeln aus dem Kit, Sturz/Void, Aufräumen
+- [x] Match-Ablauf für Bots: `MatchMode.BOT`, `MatchService#startBot`/`eliminateBot`, Hooks für Rundenstart und
+  Aufräumen, Revanche-Befehl pro Match, Stats der Bot-Treffer in der Zusammenfassung; nie gespeichert oder gewertet
+- [x] `/bot [kit] [schwierigkeit]`, Menüs (Schwierigkeit → Kit), Lobby-Item (Slot 5), `bots`-Abschnitt in der Config
+- [x] Chat-Format (`chat.format` mit `<rank>` aus PlaceholderAPI), Join/Quit/Erst-Join-Nachrichten, Willkommen (Titel,
+  Tipps, Sound)
+- [x] Lobby: Kisten/Türen/Knöpfe, Rahmen, Rüstungsständer, Bilder, Aufheben, Farmland geschützt; Monster-Spawns aus;
+  immer Mittag, kein Regen/Gewitter (Gamerules der Lobby-Welt); Doppelsprung
+- [x] Bot-Szenario `tools/bot/m6-acceptance.mjs` (1.21.4 und 1.21.11)
+- [x] Paket für den Public-Test in `C:\Users\meyer\Desktop\1.21`
+
+### Abnahme
+
+| Kriterium | Ergebnis | Nachweis |
+|---|---|---|
+| Sofort gegen einen Bot kämpfen (Hotbar-Item oder `/bot`), 1.21.4 und 1.21.11 | ✅ (Bots) | `m6-acceptance.mjs` **46/46** auf 1.21.4 (Zombie) und **46/46** auf 1.21.11 (Mannequin, „Practice bots use mannequins“): Lobby-Item → Schwierigkeit → Kit → Kampf; Sumo durch Herunterfallen verloren; Experte besiegt einen untätigen Spieler (NoDebuff) in 13 s; Spieler besiegt einen harmlosen Bot (Treffer in der Zusammenfassung); Revanche-Knopf `/bot nodebuff expert`; keine Rating-Zeile; Disconnect im Kampf entfernt den Bot (`@e[tag=kumite_bot]` leer) |
+| Chat, Join-Nachrichten und Lobby-Schutz ohne weitere Plugins | ✅ (Bots) | Chat „KumiteRival » …“, `[+]`/`[-]`, Erst-Join, Willkommen mit Titel; Gamerules `doDaylightCycle`/`doWeatherCycle`/`doMobSpawning` (1.21.4) bzw. `advance_time`/`advance_weather`/`spawn_mobs` (1.21.11) aus, Zeit bleibt 6000, `/weather rain` bleibt trocken; Kiste öffnet nicht, Rüstungsständer bleibt, kein Aufheben, Doppelsprung (1.21.4: 5,6 Blöcke hoch; 1.21.11: Server schickt 0,85 Blöcke/Tick nach oben) |
+
+Zusätzlich: 240 Tests grün (lokal 2 übersprungen: MySQL/MariaDB ohne Docker, in der CI). Bot-Kette auf frischem Plugin-Ordner (1.21.4): **M2 47/47 + 2/2, M3 29/29 + 2/2, M4 52/52, M5 51/51, M6 45/46** (der Zeit-Check erwartete 6000, die Kette setzt vorher per Konsole `time set day` – Kumite hielt 1000 korrekt fest; Check auf „bleibt Tag“ angepasst), keine `WARN`/`ERROR` von Kumite. Endgültiges JAR: m6 **46/46** auf 1.21.4 und 1.21.11. Konsolen-Start des Public-Test-Servers (1.21.11, eigene Daten): Schema v8 up to date, Reload, Gamerules der Lobby-Welt aus, Zeit 6000, keine Warnungen.
+
+### Messwerte
+
+| Messung | Wert |
+|---|---|
+| Experte gegen untätigen Spieler (NoDebuff, Diamant Prot II) | 13,0 s (1.21.4) · 13,1 s (1.21.11) |
+| Spieler gegen harmlosen Bot (Mineflayer, ~1,5 Schläge/s) | 16 bzw. 12 Schläge |
+| Plugin-Start (1.21.4) · (1.21.11) | 3.335 ms · 1.346 ms |
+| Plugin-JAR | 880 KB |
+
+Tick-Kosten der Bots sind nicht gemessen (ein Bot = ein Richtungs-/Abstands-Update pro Tick, keine Wegsuche).
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| D87 | **Übungs-Bots vorgezogen** (Spec §9 → M5b), aber nur gegen einzelne Spieler, nie in Warteschlangen, Partys oder Ranked | Nutzerwunsch für den Public-Test; Ranglisten bleiben echte Spieler |
+| D88 | **Bot-Körper:** Mannequin (Spieler-Look) ab 1.21.9 über `Registry.ENTITY_TYPE` + `NamespacedKey`, sonst Zombie mit `setAware(false)`; kein Fake-Player | Nur Paper-API, kein NMS; 1.21.4 bleibt unterstützt |
+| D89 | **Kumite steuert den Bot pro Tick** (Geschwindigkeit, Blick, Sprung) statt Vanilla-KI; Treffer über `LivingEntity#damage(schaden, bot)` mit Waffenschaden wie ein voll aufgeladener Schlag (+ Schärfe) × Schwierigkeitsfaktor | Echte Physik (Rückstoß, Rüstung, Resistenz) ohne Wegsuche; vorhersagbar und billig |
+| D90 | **Bot-Matches laufen durch den normalen Match-Ablauf** (Arena-Pool, Countdown, Runden, Zusammenfassung, Revanche), `MatchMode.BOT` wird aber nie gespeichert, gewertet oder als API-Event gemeldet | Gleiches Gefühl wie ein echtes Match; Übung verfälscht keine Stats |
+| D91 | **Schwierigkeiten komplett in `config.yml`** (opaque), vier Standards (leicht bis Experte); eigene erscheinen mit ihrer ID im Menü | Serverbesitzer stimmen die Stärke selbst ab |
+| D92 | **Chat über Papers `ChatRenderer`**; `<rank>` = PlaceholderAPI-Text (auch `&`-Farben), unaufgelöste Platzhalter → leer; Party-Chat (`@`) läuft vorher | Signierter Chat bleibt gültig; ohne LuckPerms kein „%luckperms_prefix%“ im Chat |
+| D93 | **Lobby-Welt:** eingeschaltete Optionen setzen die Gamerules der Lobby-Welt (Start, Reload, `/kumite setlobby`); Regen/Gewitter-Events dort werden abgebrochen; Ausschalten setzt nichts zurück | Keine Tick-Arbeit; Admins behalten die Hoheit über die Welt |
+| D94 | **Doppelsprung** über `allowFlight` am Boden + `PlayerToggleFlightEvent` (0,85 nach oben, 1,1 nach vorn), nur Abenteuer/Überleben in der Lobby | Übliche Technik ohne Pakete; keine Kicks, weil die Flugerlaubnis beim Sprung endet |
+| D95 | **Blöcke benutzen:** `setUseInteractedBlock(DENY)` statt Abbruch des Klicks | Hotbar-Items in der Hand funktionieren weiter, Kisten/Türen nicht |
+| D96 | **Public-Test-Server mit `online-mode=true`** | Mit `false` kann jeder als „yDulliTV“ (OP) joinen |
+
+### Abweichungen Spec ↔ echte API
+
+- Übungs-Bots und Chat/Join-Nachrichten zusätzlich zur Spec (M5b); `/bot` als neuer Befehl.
+- `hotbar.yml`: Zustände sind opaque – bestehende Installationen bekommen das Bot-Item nicht von selbst (Datei löschen
+  oder `bot: { slot: 5, material: zombie_head, action: bot }` unter `lobby:` ergänzen).
+
+### Offene Punkte
+
+- Bots kämpfen nur im Nahkampf: keine Perlen, Bögen, Blöcke oder Lava (BuildUHC/Archer: Archer ist gesperrt, BuildUHC
+  nur mit Schwert); über Hindernisse nur per Sprung.
+- Rückstoß und Treffergefühl sind mit Bots geprüft, nicht mit einem echten Client – beim Public-Test darauf achten.
+  Mineflayer wendet ab 1.21.9 keine Geschwindigkeit an (siehe CLAUDE.md).
+- Tick-Kosten vieler gleichzeitiger Bot-Kämpfe (spark) offen.
+- Rang im Chat braucht LuckPerms + PlaceholderAPI-Erweiterung (`/papi ecloud download LuckPerms`).
 
 ---
 

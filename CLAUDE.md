@@ -16,7 +16,7 @@ Bericht (Vorlage in `SPEC.md` §10) → auf OK warten.
 | Testserver (niedrigste Version, 1.21.4, Java 21) | `./gradlew runServer` |
 | Testserver (neueste stabile Version, 26.2, Java 25) | `./gradlew runServerLatest` |
 | Nur der Kompatibilitäts-Check gegen die neueste Paper-API | `./gradlew :kumite-paper:compileAgainstLatestPaperApi` |
-| Bot-Abnahme im Spiel (lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && npm install && npm run m1` bzw. `m2` … `m5` |
+| Bot-Abnahme im Spiel (lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && npm install && npm run m1` bzw. `m2` … `m6` |
 | Abhängigkeits-Updates prüfen | Versionen stehen zentral in `gradle/libs.versions.toml` |
 
 - Das **einzige Plugin-JAR** liegt nach dem Build unter `kumite-paper/build/libs/Kumite-<version>.jar`.
@@ -59,13 +59,15 @@ kumite-paper/       Paper-Plugin
   src/main/java/gg/kumite/paper/
     arena/     Vorlagen, Aufnahme, Instanz-Pool, Jobs, Journal-Listener, Entwurf, Test-Sitzungen, Befehle
     kit/       Kits (inkl. Standard-Kits), Layouts, Kit-Raum, Trims, Loadouts, Editor, Menüs, Befehle
-    lobby/     Lobby-Position (lobby.yml), Hotbar je Zustand, Lobby-Schutz, Spieler ausblenden, /kumite setlobby
+    lobby/     Lobby-Position (lobby.yml), Hotbar je Zustand, Lobby-Schutz, Weltregeln, Doppelsprung, Spieler ausblenden, /kumite setlobby
     display/   Scoreboard (Seitenleiste, Leben unter dem Namen), Tab-Liste, Bestenlisten-Hologramme
     match/     Match-Ablauf (MatchService), Regeln/Stats (MatchListener), Zusammenfassung, Inventar-Ansicht, Spielerbefehle
     queue/     Warteschlangen (unranked, ranked, 2v2) + Menü
     ranked/    Ratings (Cache), Saisons, Bestenlisten, Anzeige von Gurt/Dan, /stats, /leaderboard, /kumite season
     duel/      Duell-Anfragen (1v1 und Party gegen Party) + Kit-Auswahl
     party/     Partys (PartyService), Befehle, Menüs, Party-Kämpfe (Split, FFA), Party-Chat
+    bot/       Übungs-Bots: Steuerung pro Tick (BotService), Waffenschaden, Menüs, /bot
+    chat/      Chat-Format, Join-/Quit-Nachrichten, Willkommen
     hook/      Optionale Integrationen (PlaceholderAPI-Expansion; Klasse nur laden, wenn das Plugin da ist)
     menu/      Menü-Framework (Menu, MenuListener, Items)
     player/    Spielerzustand (Aktivitäten, Snapshots), Einstellungen (/settings), Legacy-Kampf, Join/Quit
@@ -146,6 +148,9 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
   alle Ergebnisse strikt nacheinander. Ratings/Stats von Online-Spielern liegen im `RatingService`-Cache (Laden beim
   Join nach `MatchRepository#flushed`), Bestenlisten im `LeaderboardService` – Menüs und Platzhalter lesen nie direkt
   aus der DB.
+- **Übungs-Bots** sind Match-Teilnehmer ohne Spieler (`Match#markBot`): Start über `MatchService#startBot`, Spawn und
+  Aufräumen über die Hooks `onRoundStart`/`onCleanup`, Ausscheiden über `MatchService#eliminateBot`. `MatchMode.BOT`
+  wird nie gespeichert und nie gewertet. Bot-Entities sind nicht persistent und tragen das Tag `kumite_bot`.
 - **Platzhalter/Admin-MiniMessage:** `MessageService.formatted` fügt den Wert als eigene Komponente ein (keine
   auslaufenden Farben). Für bereits gerenderte Teile `MessageService.component` nutzen.
 
@@ -205,5 +210,17 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
   (`PlainTextComponentSerializer` bzw. `plainText` im Bot), nie das rohe JSON. Bots laufen mit `theme.small-caps: false`.
 - Der YamlMerger ergänzt nur fehlende Schlüssel: geänderte Standardtexte oder Layouts erreichen bestehende
   Installationen nicht (siehe PROGRESS M4, offene Punkte).
+- `<prefix>` ist in allen Nachrichten das Kumite-Präfix – eigene Platzhalter nie `prefix` nennen (Chat nutzt `<rank>`).
+- `hotbar.yml`: Zustände sind *opaque* – ein neues Item in einem bestehenden Zustand (z. B. `lobby.bot`) erscheint bei
+  bestehenden Installationen nicht von selbst; Datei löschen oder Eintrag von Hand ergänzen.
+- Mannequins (Bots mit Spieler-Look) gibt es erst ab 1.21.9: Typ nur über
+  `Registry.ENTITY_TYPE.get(NamespacedKey.minecraft("mannequin"))` holen, sonst Zombie mit `Mob#setAware(false)`.
+  Treffer der Bots über `target.damage(schaden, body)` – so gibt es Vanilla-Rückstoß und das Event nennt den Bot.
+- Gamerule-Namen ab 1.21.11: `advance_time`, `advance_weather`, `spawn_mobs` (vorher `doDaylightCycle`, `doWeatherCycle`,
+  `doMobSpawning`) – im Bot-Test auf 1.21.11 geprüft.
+- Paper-Chat mit eigenem Renderer: Mineflayer liefert im `message`-Event den signierten Rohtext; was Clients anzeigen,
+  steht in `message.unsigned`.
+- Mineflayer ab 1.21.9: `entity_velocity` ist ein `lpVec3`, Mineflayer teilt trotzdem durch 8000 – eigene
+  Geschwindigkeit (Doppelsprung, Rückstoß) wirkt beim Bot nicht. Tests prüfen dort das Paket.
 - Beim Schreiben von Skripten über das Bash-Tool können `\n`-Escapes in Heredocs zu echten Zeilenumbrüchen werden – Skripte mit
   Backslashes per Write-Tool als Datei anlegen.
