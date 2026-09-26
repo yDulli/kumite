@@ -198,7 +198,9 @@ function onlyLobbyHotbar(player) {
 
 /** The kit icons of a kit menu: without the frame (glass panes) and the info item at the top (a head). */
 function kitIcons(window) {
-  return window.containerItems().filter((item) => !item.name.endsWith('_stained_glass_pane') && item.name !== 'player_head');
+  // The bottom row holds the tabs to the other play menus.
+  return window.containerItems().filter((item) => item.slot < 45 && !item.name.endsWith('_stained_glass_pane')
+      && item.name !== 'player_head');
 }
 
 async function backInLobby(player, timeout = 8000) {

@@ -204,8 +204,8 @@ async function partyBasics() {
   await sleep(500);
   check('party leader hotbar', admin.hotbar(0).startsWith('Party fight') && admin.hotbar(8).startsWith('Leave the party'),
       `${admin.hotbar(0)} | ${admin.hotbar(8)}`);
-  check('party member hotbar', rival.hotbar(3).startsWith('Your party') && rival.hotbar(0) === '',
-      `${rival.hotbar(3)} | slot 0: ${rival.hotbar(0)}`);
+  check('party member hotbar', rival.hotbar(4).startsWith('Your party') && rival.hotbar(0) === '',
+      `${rival.hotbar(4)} | slot 0: ${rival.hotbar(0)}`);
   await sleep(1200);
   check('the sidebar shows the party', admin.sidebar().some((line) => /Party: 2\/8/.test(line)), admin.sidebar().join(' | '));
 
@@ -250,7 +250,7 @@ async function duosFromTwoParties() {
   check('2v2: everyone back in the lobby', await allInLobby());
   await sleep(800);
   check('back in the lobby with the party hotbar', admin.hotbar(0).startsWith('Party fight')
-      && four.hotbar(3).startsWith('Your party'));
+      && four.hotbar(4).startsWith('Your party'));
 }
 
 async function partyVersusPartyWithDisconnect() {
@@ -275,8 +275,8 @@ async function partyVersusPartyWithDisconnect() {
       mark.get(watch), 5000)));
   await allInLobby([admin, rival, watch]);
   await four.connect();
-  check('after reconnecting: lobby, no party', four.inLobby() && four.hotbar(3).startsWith('Party'),
-      `${four.hotbar(3)}`);
+  check('after reconnecting: lobby, no party', four.inLobby() && four.hotbar(4).startsWith('Party'),
+      `${four.hotbar(4)}`);
 }
 
 async function splitAndFreeForAll() {
@@ -339,8 +339,8 @@ async function partyManagement() {
   check('only the leader disbands', !!(await admin.command('party disband', /Only the party leader/, 3000)));
   check('leader disbands', !!(await rival.command('party disband', /The party of KumiteRival was disbanded/, 3000)));
   await sleep(500);
-  check('without a party: the lobby hotbar again', admin.hotbar(0).startsWith('Unranked') && rival.hotbar(2).startsWith('2v2'),
-      `${admin.hotbar(0)} | ${rival.hotbar(2)}`);
+  check('without a party: the lobby hotbar again', admin.hotbar(0).startsWith('Unranked') && rival.hotbar(4).startsWith('Party'),
+      `${admin.hotbar(0)} | ${rival.hotbar(4)}`);
 }
 
 async function duosFromSinglePlayers() {
@@ -369,7 +369,7 @@ async function duoPartnerQuitsWhileQueued() {
   await rival.disconnect();
   check('a partner quitting takes the duo out of the queue', !!(await admin.waitFor(/KumiteRival left the 2v2 queue/, mark, 5000)));
   await sleep(500);
-  check('the leader is back to the lobby state', admin.hotbar(3).startsWith('Your party'), admin.hotbar(3));
+  check('the leader is back to the lobby state', admin.hotbar(4).startsWith('Your party'), admin.hotbar(4));
   await rival.connect();
   await admin.command('party disband', /disbanded/, 3000);
 }

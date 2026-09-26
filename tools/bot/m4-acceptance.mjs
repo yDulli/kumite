@@ -201,9 +201,9 @@ const newbie = new Player(`KumiteNew${String(Math.floor(Math.random() * 10000)).
 
 /** A player who has never seen Kumite: hotbar → ranked menu → kit, and the rival queues too. */
 async function firstRankedMatch() {
-  const names = [0, 1, 4, 6, 7, 8].map((slot) => itemText(newbie.hotbar(slot)).split('\n')[0]);
+  const names = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((slot) => itemText(newbie.hotbar(slot)).split('\n')[0]);
   check('new player gets the lobby hotbar', names.join(',') === 'Unranked · right-click,Ranked · right-click,'
-      + 'Kit editor · right-click,Statistics · right-click,Leaderboards · right-click,Settings · right-click',
+      + 'Bot fight · right-click,,Party · right-click,,,Kit editor · right-click,Profile · right-click',
       names.join(', '));
   const opened = newbie.nextWindow();
   await newbie.use(1);
@@ -279,31 +279,40 @@ async function lobbyAndTablist() {
 async function settings() {
   const opened = newbie.nextWindow();
   await newbie.use(8);
-  const menu = await opened;
-  check('the settings hotbar item opens /settings', !!menu && /Settings/.test(plainText(safeJson(menu.title))));
+  const profile = await opened;
+  check('the profile item opens your stats with leaderboards and settings', !!profile
+      && /Stats/.test(plainText(safeJson(profile.title))) && /Leaderboards/.test(itemText(profile.slots[48]))
+      && /Settings/.test(itemText(profile.slots[50])), profile ? plainText(safeJson(profile.title)) : 'no window');
+  if (!profile) return;
+  const menu = await newbie.click(profile, 50);
+  check('the profile opens /settings', !!menu && /Settings/.test(plainText(safeJson(menu.title))));
   if (!menu) return;
-  check('settings show their state', /On · click to turn off/.test(itemText(menu.slots[14])), itemText(menu.slots[14]).replace(/\n/g, ' | '));
+  check('settings show their state', /On · click to turn off/.test(itemText(menu.slots[23]))
+      && /On/.test(itemText(menu.slots[32])) && menu.slots[32]?.name === 'lime_stained_glass_pane',
+      itemText(menu.slots[23]).replace(/\n/g, ' | '));
 
-  await newbie.click(menu, 14);
+  await newbie.click(menu, 23);
   const hidden = await waitUntil(() => newbie.sidebar().length === 0, 3000);
   check('scoreboard setting off hides the sidebar', hidden);
-  await newbie.click(menu, 14);
+  check('the pane below turns red', menu.slots[32]?.name === 'red_stained_glass_pane', menu.slots[32]?.name);
+  // The pane switches as well.
+  await newbie.click(menu, 32);
   check('scoreboard setting on shows it again', await waitUntil(() => newbie.sidebar().length > 0, 3000));
 
   check('the rival is visible in the lobby', await waitUntil(() => !!newbie.bot.players.KumiteRival?.entity, 3000));
-  await newbie.click(menu, 16);
+  await newbie.click(menu, 25);
   check('"players in the lobby" off hides the others', await waitUntil(() => !newbie.bot.players.KumiteRival?.entity, 3000));
-  await newbie.click(menu, 16);
+  await newbie.click(menu, 25);
   check('and on shows them again', await waitUntil(() => !!newbie.bot.players.KumiteRival?.entity, 3000));
   newbie.bot.closeWindow(menu);
 
   const rivalMenu = await rival.openWindow('settings');
-  await rival.click(rivalMenu, 10);
+  await rival.click(rivalMenu, 19);
   await sleep(300);
   check('duel requests off: challenges are refused', !!(await admin.command('duel KumiteRival sumo',
       /KumiteRival doesn't accept duel requests/, 3000)));
-  await rival.click(rivalMenu, 10);
-  await rival.click(rivalMenu, 12);
+  await rival.click(rivalMenu, 19);
+  await rival.click(rivalMenu, 21);
   rival.bot.closeWindow(rivalMenu);
 
   const mark = rival.mark();
@@ -318,7 +327,7 @@ async function settings() {
   await waitUntil(() => admin.inLobby() && rival.inLobby(), 8000);
 
   const rivalMenu2 = await rival.openWindow('settings');
-  await rival.click(rivalMenu2, 12);
+  await rival.click(rivalMenu2, 21);
   rival.bot.closeWindow(rivalMenu2);
   const mark2 = rival.mark();
   await admin.command('duel KumiteRival sumo', /Challenged KumiteRival/);
@@ -344,10 +353,10 @@ async function kitRoomAndTrims() {
   await admin.command('clear');
 
   const editor = await newbie.openWindow('kiteditor classic');
-  check('kit editor shows the kit room and trim buttons', !!editor && editor.slots[12]?.name === 'chest'
-      && editor.slots[14]?.name === 'smithing_table', `${editor?.slots[12]?.name} ${editor?.slots[14]?.name}`);
+  check('kit editor shows the kit room and trim buttons', !!editor && editor.slots[24]?.name === 'chest'
+      && editor.slots[33]?.name === 'smithing_table', `${editor?.slots[24]?.name} ${editor?.slots[33]?.name}`);
   if (!editor) return;
-  const room = await newbie.click(editor, 12);
+  const room = await newbie.click(editor, 24);
   const pool = room ? room.containerItems().filter((item) => ['ender_pearl', 'water_bucket'].includes(item.name)) : [];
   check('the kit room shows the pool', pool.length === 2, pool.map((item) => item.name).join(', '));
   if (!room) return;
@@ -367,7 +376,7 @@ async function kitRoomAndTrims() {
   check('closing the kit room returns to the editor', !!back && /Edit layout/.test(plainText(safeJson(back.title))));
   const editor2 = back ?? editor;
 
-  const trims = await newbie.click(editor2, 14);
+  const trims = await newbie.click(editor2, 33);
   const template = trims?.containerItems().find((item) => item.name.endsWith('_armor_trim_smithing_template'));
   check('the trim menu lists patterns and materials', !!template
       && trims.containerItems().some((item) => item.name === 'gold_ingot'), template?.name);
@@ -382,7 +391,7 @@ async function kitRoomAndTrims() {
   }
   const editor3 = trims ? await newbie.click(trims, 49) : editor2;
   mark = newbie.mark();
-  if (editor3) await newbie.click(editor3, 20);
+  if (editor3) await newbie.click(editor3, 47);
   check('saving the kit-room layout', !!(await newbie.waitFor(/Layout saved/, mark, 3000)));
   await sleep(500);
   check('after saving: the lobby hotbar is back', /Ranked/.test(itemText(newbie.hotbar(1))));

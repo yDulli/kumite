@@ -53,6 +53,12 @@ function itemName(item) {
   return item.customName ? plainText(safeJson(item.customName)) : item.name;
 }
 
+function itemText(item) {
+  if (!item) return '';
+  const lore = (item.customLore ?? []).map((line) => plainText(safeJson(line)));
+  return [itemName(item), ...lore].join('\n');
+}
+
 class Player {
   constructor(name) {
     this.name = name;
@@ -152,6 +158,12 @@ class Player {
       return null;
     }
     return this.waitFor(pattern, mark, timeout);
+  }
+
+  async openWindow(command) {
+    const opened = this.nextWindow();
+    this.bot.chat(`/${command}`);
+    return opened;
   }
 
   nextWindow(timeout = 5000) {
@@ -272,15 +284,24 @@ async function lobbyWorld() {
 }
 
 async function botMenu() {
-  check('bot item in the lobby hotbar', /Bot fight/.test(itemName(rival.bot.inventory.slots[36 + 5])),
-      itemName(rival.bot.inventory.slots[36 + 5]));
+  const hotbar = [...Array(9).keys()].map((slot) => itemName(rival.bot.inventory.slots[36 + slot]));
+  check('tidy lobby hotbar: fights left, party in the middle, own things right',
+      /Unranked/.test(hotbar[0]) && /Ranked/.test(hotbar[1]) && /Bot fight/.test(hotbar[2]) && !hotbar[3]
+      && /Party/.test(hotbar[4]) && !hotbar[5] && !hotbar[6] && /Kit editor/.test(hotbar[7]) && /Profile/.test(hotbar[8]),
+      hotbar.map((name) => name.split(' ·')[0] || '-').join(' | '));
   const opened = rival.nextWindow();
-  await rival.use(5);
+  await rival.use(2);
   const menu = await opened;
   check('the bot item opens the difficulty menu', !!menu && /Bot fight/.test(plainText(safeJson(menu.title))),
       menu ? plainText(safeJson(menu.title)) : 'no window');
   if (!menu) return;
   const icons = menu.slots.slice(0, menu.inventoryStart).map((item, slot) => ({ slot, name: itemName(item) }));
+  check('a big menu with the difficulties in the middle row', menu.inventoryStart === 54
+      && ['Easy', 'Medium', 'Hard', 'Expert'].every((name, i) => icons[19 + 2 * i].name === name),
+      `${menu.inventoryStart} slots`);
+  check('tabs to the other play menus', /Unranked/.test(icons[46].name) && /Ranked/.test(icons[48].name)
+      && /2v2/.test(icons[50].name) && /Bot fight/.test(icons[52].name)
+      && /Open/.test(itemText(menu.slots[52])) && /to switch/.test(itemText(menu.slots[46])));
   const easy = icons.find((icon) => /^Easy$/.test(icon.name));
   check('four difficulties', ['Easy', 'Medium', 'Hard', 'Expert'].every((name) => icons.some((icon) => icon.name === name)),
       icons.filter((icon) => icon.name && !/glass/.test(icon.name)).map((icon) => icon.name).join(', '));
@@ -291,6 +312,8 @@ async function botMenu() {
       .filter((icon) => ['NoDebuff', 'Debuff', 'Gapple', 'Classic', 'Sumo', 'BuildUHC', 'Archer'].includes(icon.name));
   check('only the kits bots can fight in', kits.length === 6 && !kits.some((icon) => icon.name === 'Archer'),
       kits.map((icon) => icon.name).join(', '));
+  check('six kits sit centered in the middle row', kits.map((icon) => icon.slot).join(',') === '19,20,21,23,24,25',
+      kits.map((icon) => icon.slot).join(','));
   const sumo = kits.find((icon) => icon.name === 'Sumo');
   const mark = rival.mark();
   await rival.click(sumo.slot);
@@ -314,6 +337,19 @@ async function botMenu() {
   check('summary with the bot', !!(await rival.waitFor(/Defeat · Sumo[\s\S]*Bot Easy/, mark, 5000)));
   check('back in the lobby', await waitUntil(() => rival.inLobby(), 12000));
   check('the bot is gone after the match', (await botEntitiesLeft()) === false);
+}
+
+async function playTabs() {
+  // Just back from the Sumo fight: the lobby reset closes open menus, so wait for it first.
+  await sleep(1500);
+  const bot = await rival.openWindow('bot');
+  const unranked = bot ? await rival.click(46) : null;
+  check('the unranked tab opens the unranked menu', !!unranked && /Unranked/.test(plainText(safeJson(unranked.title)))
+      && /Open/.test(itemText(unranked.slots[46])), unranked ? plainText(safeJson(unranked.title)) : 'no window');
+  const duo = unranked ? await rival.click(50) : null;
+  check('the 2v2 tab opens the 2v2 menu', !!duo && /2v2/.test(plainText(safeJson(duo.title))));
+  if (duo) rival.bot.closeWindow(duo);
+  await sleep(300);
 }
 
 async function botWins() {
@@ -453,7 +489,7 @@ async function lobbyProtection() {
 }
 
 async function main() {
-  const steps = [joinAndChat, lobbyWorld, botMenu, botWins, playerWins, botRules, lobbyProtection];
+  const steps = [joinAndChat, lobbyWorld, botMenu, playTabs, botWins, playerWins, botRules, lobbyProtection];
   for (const step of steps) {
     console.log(`── ${step.name}`);
     try {
