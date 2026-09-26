@@ -17,6 +17,8 @@ Bericht (Vorlage in `SPEC.md` §10) → auf OK warten.
 | Testserver (neueste stabile Version, 26.2, Java 25) | `./gradlew runServerLatest` |
 | Nur der Kompatibilitäts-Check gegen die neueste Paper-API | `./gradlew :kumite-paper:compileAgainstLatestPaperApi` |
 | Bot-Abnahme im Spiel (lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && npm install && npm run m1` bzw. `m2` … `m6` |
+| Webseiten allein bauen (Typecheck + Vite) | `./gradlew :kumite-web:buildWeb` |
+| Webseiten mit Live-Reload gegen einen Testserver (`web.enabled: true`, Port 8080) | `cd kumite-web && npm install && npm run dev` |
 | Abhängigkeits-Updates prüfen | Versionen stehen zentral in `gradle/libs.versions.toml` |
 
 - Das **einzige Plugin-JAR** liegt nach dem Build unter `kumite-paper/build/libs/Kumite-<version>.jar`.
@@ -55,6 +57,7 @@ build-logic/        Convention-Plugin kumite.java-conventions (Toolchain, Encodi
 gradle/             Wrapper und libs.versions.toml (einzige Quelle für Versionen)
 kumite-api/         Öffentliche API für andere Plugins (nur Interfaces/Events)
 kumite-core/        Reines Java, keine Bukkit-Imports, voll unit-getestet
+kumite-web/         Webseiten (Vite + React + TypeScript), landen als web/ im Plugin-JAR
 kumite-paper/       Paper-Plugin
   src/main/java/gg/kumite/paper/
     arena/     Vorlagen, Aufnahme, Instanz-Pool, Jobs, Journal-Listener, Entwurf, Test-Sitzungen, Befehle
@@ -68,6 +71,7 @@ kumite-paper/       Paper-Plugin
     party/     Partys (PartyService), Befehle, Menüs, Party-Kämpfe (Split, FFA), Party-Chat
     bot/       Übungs-Bots: Steuerung pro Tick (BotService), Waffenschaden, Menüs, /bot
     chat/      Chat-Format, Join-/Quit-Nachrichten, Willkommen
+    web/       Webserver (WebServer), API-Modell, Daten (PaperWebData), Köpfe, Vorschaubilder, Meta-Tags
     hook/      Optionale Integrationen (PlaceholderAPI-Expansion; Klasse nur laden, wenn das Plugin da ist)
     menu/      Menü-Framework (Menu, MenuListener, Items)
     player/    Spielerzustand (Aktivitäten, Snapshots), Einstellungen (/settings), Legacy-Kampf, Join/Quit
@@ -155,6 +159,11 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
 - **Übungs-Bots** sind Match-Teilnehmer ohne Spieler (`Match#markBot`): Start über `MatchService#startBot`, Spawn und
   Aufräumen über die Hooks `onRoundStart`/`onCleanup`, Ausscheiden über `MatchService#eliminateBot`. `MatchMode.BOT`
   wird nie gespeichert und nie gewertet. Bot-Entities sind nicht persistent und tragen das Tag `kumite_bot`.
+- **Web:** nur lesend (GET/HEAD); jeder Pfadteil und Parameter geht zuerst durch `WebInput` (Regex, nie
+  „reparieren“). `WebData` wird von Web-Threads aufgerufen: nur Datenbank, Concurrent-Caches, Settings-Supplier oder
+  Kopien vom Main-Thread (`PaperWebData#refresh`) – nie direkt `KitService` o. Ä. Keine IPs/Config ins JSON. Texte der
+  Seitenköpfe und Vorschaubilder als `web.*`-Nachrichten (ohne Small Caps), die Oberfläche selbst in
+  `kumite-web/src/i18n.ts` (en/de). Neue API-Felder in `WebModel` **und** `kumite-web/src/api.ts`.
 - **Platzhalter/Admin-MiniMessage:** `MessageService.formatted` fügt den Wert als eigene Komponente ein (keine
   auslaufenden Farben). Für bereits gerenderte Teile `MessageService.component` nutzen.
 
@@ -228,5 +237,11 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
   steht in `message.unsigned`.
 - Mineflayer ab 1.21.9: `entity_velocity` ist ein `lpVec3`, Mineflayer teilt trotzdem durch 8000 – eigene
   Geschwindigkeit (Doppelsprung, Rückstoß) wirkt beim Bot nicht. Tests prüfen dort das Paket.
+- JSON der Web-API mit `serializeNulls()`: sonst fehlen `null`-Felder und das Frontend bekommt `undefined`.
+- Version-Catalog: ein Alias `node` neben `node-gradle` macht `libs.versions.node` zur Gruppe – deshalb `nodejs`.
+- Playwright/Chrome meldet bei einer Seite mit Status 404 nie „networkidle“ – auf den Inhalt warten.
+- Vorschaubilder brauchen eine Schrift: `Font.createFont` mit der Inter aus `og/`; auf Servern ohne Schrift-Support
+  werden die Bilder ohne Text gezeichnet (Warnung im Log), nie ein Fehler.
+- `sun.net.httpserver.maxReqTime/maxRspTime` setzt Kumite nur, wenn sie leer sind (gegen langsame Verbindungen).
 - Beim Schreiben von Skripten über das Bash-Tool können `\n`-Escapes in Heredocs zu echten Zeilenumbrüchen werden – Skripte mit
   Backslashes per Write-Tool als Datei anlegen.

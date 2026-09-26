@@ -11,7 +11,7 @@ Stand pro Milestone, offene Punkte, Entscheidungen mit Begründung und Ideen fü
 | M4 – Lobby, Menüs, Scoreboard, Kosmetik | ✅ fertig (2026-09-26), abgenommen (Design gilt dauerhaft) |
 | M5 – Partys und 2v2 | ✅ fertig (2026-09-26), Abnahme ausstehend |
 | M5b – Public-Test-Paket (Bots, Chat, Lobby) | ✅ fertig (2026-09-26), Abnahme ausstehend |
-| M6 – Web-Profile und Match-Seiten | ⏳ offen |
+| M6 – Web-Profile und Match-Seiten | ✅ fertig (2026-09-27), Abnahme ausstehend |
 
 ---
 
@@ -597,6 +597,82 @@ die Bots halten ihn ein.
 |---|---|---|
 | D100 | **Legacy-Kampf entfernt** (Spec-Änderung auf Wunsch des Auftraggebers): immer Kampf ab 1.9 mit Cooldown und Sweep | Einheitliches Kampfgefühl; weniger Sonderfälle |
 | D101 | **Bots halten den Angriffs-Cooldown ein** und rechnen Schaden wie der Server für Spieler; die Stärke steckt in `charge`, Treffsicherheit, Reichweite und Bewegung | Faire Übung: ein Bot kann nicht schneller zuschlagen als ein Spieler |
+
+---
+
+## M6 – Web-Profile und Match-Seiten
+
+### Aufgaben
+
+- [x] Modul `kumite-web`: Vite 8 + React 19 + TypeScript 7, eigener kleiner Router (vier Seiten), Texte en/de nach der
+  Server-Sprache; Gradle baut es über node-gradle (lädt Node 24 LTS selbst) und packt es als `web/` ins Plugin-JAR
+- [x] `WebServer` (JDK-HttpServer, eigene Threads): nur GET/HEAD, Eingaben über `WebInput` (Bukkit-frei, getestet),
+  Rate-Limit pro Besucher (`RateLimiter`, Token-Bucket, 429 + Retry-After), Antwort-Cache, gzip, CSP/nosniff/
+  X-Frame-Options, Grenzen für langsame Verbindungen
+- [x] JSON-API `/api/server`, `/api/players/<name|uuid>`, `/api/matches/<id>`, `/api/leaderboards/<kit>?season=`
+  (`PaperWebData`: Datenbank, Saisons, Bestenlisten-Cache; Kits als Kopie vom Main-Thread)
+- [x] Seiten: Start (Kits, Suche), Profil (Gürtel, Rating, Platzierung, Siegquote, Kits, letzte 20 Matches), Match
+  (Ergebnis, Teams, Stats je Spieler, Rating-Änderung), Bestenlisten (Kit-Reiter, Saisonwahl, Dan-Grade), 404
+- [x] Köpfe aus den Skins (Mojang, nur `textures.minecraft.net`, 6 h Cache), sonst Pixel-Gesicht aus der UUID
+- [x] Discord-Vorschau: `<head>` je Seite serverseitig (Titel, Beschreibung, OpenGraph, Twitter-Card, Theme-Farbe),
+  Vorschaubilder 1200×630 per Java2D mit mitgelieferter Inter (OFL, auf Latein gekürzt)
+- [x] Match-Link im Chat: ohne eigenes `matches.link` automatisch `<web.public-url>/match/<id>`; Bot-Kämpfe ohne Link
+- [x] Tests: `WebServerTest` (echter Server: API, 404/405/429, HEAD, Pfad-Traversal, HTML-Escaping, gzip, Bilder),
+  `WebInputTest`, `MatchRepository#find`; m6 um die Web-Abnahme erweitert
+
+### Abnahme
+
+| Kriterium | Ergebnis | Nachweis |
+|---|---|---|
+| Der Match-Link aus dem Chat führt auf die echte Seite | ✅ (Bots) | m6 mit `KUMITE_WEB`: Duell → „[Match page] http://localhost:8091/match/01M3FS5Z…“ in der Zusammenfassung → Seite 200 mit Titel „Sumo · KumiteBot vs KumiteRival“, API mit beiden Spielern und dem Sieger, Vorschaubild 200, Match im Profil – **58/58** auf 1.21.4 und 1.21.11 |
+| Beim Posten in Discord erscheint eine schöne Vorschau | ⚠️ technisch geprüft, Discord selbst nicht | Jede Seite liefert `og:title/description/image/url`, `twitter:card=summary_large_image` und `theme-color` im HTML (ohne JavaScript lesbar, `WebServerTest`); Vorschaubilder für Server, Profil, 1v1, Team-Match und Bestenliste gerendert und angesehen. Discord kann nur öffentliche Adressen abrufen – der echte Post steht aus, sobald `web.public-url` erreichbar ist |
+| Die Seiten sehen auf dem Handy gut aus | ✅ (Screenshots) | Chrome headless, 390×844 (2×) und 1280×860: Start, Profil, 1v1-Match, Team-Match, Bestenliste (leer und mit Einträgen), 404 – kein horizontales Überlaufen, keine Script-Fehler, Klick Profil → Match ohne Neuladen. Zwei Runden: gefundene Fehler (s. u.) behoben und erneut fotografiert |
+
+Gefunden und behoben beim Anschauen: Gson ließ `null`-Felder weg (ungewertete Matches zeigten „Rating → ±0“) →
+`serializeNulls`; „vs“ überlappte auf dem Desktop die erste Karte; „Season · Season 2“ doppelt; „WINNER“ überlappte im
+Team-Vorschaubild den Kit-Namen; der Bestenlisten-Link führte auf ein leeres Kit → jetzt auf das Kit mit den meisten
+Platzierten. Beim Deploy aufgefallen: Ein Server-Stopp direkt nach dem Start meldete die abgebrochenen
+Arena-Aufbauten als `ERROR` mit Stacktrace → jetzt nur noch Debug (wie schon bei Resets).
+
+Zusätzlich: 257 Tests grün (lokal 2 übersprungen: MySQL/MariaDB ohne Docker). Bot-Kette auf frischem Plugin-Ordner (1.21.4, Web aus): **M2 47/47 + 2/2, M3 29/29 + 2/2, M4 54/54, M5 51/51, M6 52/52**, keine `WARN`/`ERROR` von Kumite; m6 mit Web **58/58** auf 1.21.4 und 1.21.11.
+
+### Messwerte
+
+| Messung | Wert |
+|---|---|
+| JavaScript · CSS (gzip) | 241 KB (75 KB) · 15 KB (3,9 KB); Schrift für lateinische Namen 48 KB |
+| Plugin-JAR | 1,35 MB (davon Webseiten, Schriften und Bilder 0,76 MB) |
+| API-Antwort (lokal, warm) | 11–17 ms; erste Spielerabfrage 70 ms |
+| Erstes Vorschaubild | ~0,4 s (inklusive Laden der Schrift), danach aus dem Cache |
+| Plugin-Start (1.21.4) · (1.21.11) | 2.440 ms · 1.424 ms |
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| D102 | **JDK-HttpServer mit eigenem Thread-Pool** (2–8 Threads, Warteschlange 256, bei Überlast bremst der Annahme-Thread) | Keine Bibliothek, kein Main-Thread; reicht für Profil- und Match-Seiten |
+| D103 | **Eigener Mini-Router statt React Router** | Vier Seiten, ~60 Zeilen; React Router ist bei v8 mit geänderter API – weniger Abhängigkeiten, nichts zum Nachziehen |
+| D104 | **Standardmäßig aus** (`web.enabled: false`); Links nur mit `web.public-url` | Kein offener Port ohne Zustimmung; `localhost`-Links wären für Spieler nutzlos |
+| D105 | **Preview-Tags serverseitig** in die ausgelieferte `index.html`, Seiten unbekannter Spieler/Matches mit Status 404 | Discord und Suchmaschinen führen kein JavaScript aus; keine „Soft-404“ |
+| D106 | **Vorschaubilder mit Java2D und mitgelieferter Inter** (OFL, Latein-Teilmenge ~55 KB je Schnitt); ohne Schrift-Unterstützung Bilder ohne Text | Keine Abhängigkeit von Systemschriften auf Linux-Servern |
+| D107 | **Köpfe über den Server** (Mojang-Skin, nur `textures.minecraft.net`, Cache), sonst Pixel-Gesicht aus der UUID | Keine Fremd-Tracker im Browser; kein SSRF über manipulierte Profile; Offline-Server bekommen trotzdem Gesichter |
+| D108 | **Rate-Limit pro Besucher** (Standard 120/min; Dateien der Seite zählen nicht), `X-Forwarded-For` nur mit `trust-proxy` | Schutz vor Abfrage-Fluten, ohne normale Seitenaufrufe auszubremsen; gefälschte Adressen nur hinter einem Proxy vertrauenswürdig |
+| D109 | **Web-Texte in den Nachrichten-Dateien** (`web.*`, ohne Small Caps), Oberfläche en/de im Frontend | Vorschau-Texte anpassbar wie alles andere; Small Caps gehören ins Spiel, nicht in Suchergebnisse |
+| D110 | **Bot-Kämpfe ohne Match-Link** (`FinishedMatch#stored`) | Sie werden nicht gespeichert (D90) – der Link führte ins Leere |
+
+### Abweichungen Spec ↔ echte API
+
+- Spec: „Rate-Limit und Caching“ – umgesetzt als Token-Bucket pro Besucher und Antwort-Cache mit Laufzeiten je Inhalt
+  (Server 30 s, Profile/Bestenlisten 30 s, Matches 10 min, Bilder 5 min – 1 h, Köpfe 6 h).
+- `WebService` aus der Spec heißt `WebService` (Lebenszyklus) + `WebServer` (HTTP) + `PaperWebData` (Daten).
+
+### Offene Punkte
+
+- Echter Discord-Post mit öffentlicher Adresse steht aus (lokal nicht möglich).
+- Ohne Reverse-Proxy läuft die Seite nur über HTTP; für HTTPS einen Proxy (Caddy/nginx/Cloudflare) davor setzen und
+  `trust-proxy: true`.
+- Bestenlisten zeigen die Top 21 (wie im Spiel); Blättern und eine Spielersuche mit Vorschlägen wären Erweiterungen.
+- Das Inventar am Match-Ende wird im Web nicht gezeigt (nur im Spiel über den Chat-Knopf).
 
 ---
 
