@@ -18,7 +18,11 @@ public record HotbarSettings(Map<State, List<Item>> items) {
     /** Player states with their own hotbar. */
     public enum State {
         LOBBY("lobby"),
-        QUEUE("queue");
+        QUEUE("queue"),
+        /** In the lobby as the leader of a party. */
+        PARTY_LEADER("party-leader"),
+        /** In the lobby as a member of a party. */
+        PARTY_MEMBER("party-member");
 
         private final String id;
 

@@ -64,6 +64,11 @@ public final class ArenaInstance {
     }
 
     /** Spawn point {@code index} (0-based) as a world location. */
+    /** Number of spawns of the arena. */
+    public int spawnCount() {
+        return arena.definition().spawns().size();
+    }
+
     public Location spawn(int index) {
         ArenaDefinition.Spawn spawn = arena.definition().spawns().get(index % arena.definition().spawns().size());
         return new Location(world, originX + spawn.x(), originY + spawn.y(), originZ + spawn.z(), spawn.yaw(),

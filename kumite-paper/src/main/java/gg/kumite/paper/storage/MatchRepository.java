@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import gg.kumite.core.match.CombatStats;
+import gg.kumite.core.match.MatchMode;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -89,8 +90,8 @@ public final class MatchRepository {
             players.upsert(connection, player.uuid(), player.name(), record.endedAt());
         }
         try (PreparedStatement statement = connection.prepareStatement("INSERT INTO " + matches
-                + " (id, kit, arena, ranked, season, started_at, ended_at, duration_ms, winner_team, end_reason)"
-                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+                + " (id, kit, arena, ranked, season, started_at, ended_at, duration_ms, winner_team, end_reason, mode)"
+                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
             statement.setString(1, record.id());
             statement.setString(2, record.kit());
             statement.setString(3, record.arena());
@@ -101,6 +102,7 @@ public final class MatchRepository {
             statement.setLong(8, record.durationMillis());
             setNullableInt(statement, 9, record.winnerTeam());
             statement.setString(10, record.endReason().id());
+            statement.setString(11, record.mode().id());
             statement.executeUpdate();
         }
         try (PreparedStatement statement = connection.prepareStatement("INSERT INTO " + matchPlayers
@@ -164,9 +166,9 @@ public final class MatchRepository {
      * @param ratingBefore rating before (ranked), or {@code null}
      * @param ratingAfter  rating after (ranked), or {@code null}
      */
-    public record HistoryEntry(String matchId, String kit, boolean ranked, long endedAt, long durationMillis,
-                               String result, String reason, List<String> opponents, Integer ratingBefore,
-                               Integer ratingAfter) {
+    public record HistoryEntry(String matchId, String kit, boolean ranked, MatchMode mode, long endedAt,
+                               long durationMillis, String result, String reason, List<String> opponents,
+                               Integer ratingBefore, Integer ratingAfter) {
     }
 
     /** A player's latest matches, newest first. */
@@ -174,13 +176,15 @@ public final class MatchRepository {
         return database.supplyAsync(connection -> {
             Map<String, HistoryEntry> entries = new LinkedHashMap<>();
             try (PreparedStatement statement = connection.prepareStatement("SELECT m.id, m.kit, m.ranked, m.ended_at,"
-                    + " m.duration_ms, m.winner_team, m.end_reason, me.team, me.rating_before, me.rating_after, p.name"
+                    + " m.duration_ms, m.winner_team, m.end_reason, me.team, me.rating_before, me.rating_after, p.name,"
+                    + " m.mode"
                     + " FROM " + matchPlayers + " me JOIN " + matches + " m ON m.id = me.match_id"
                     + " JOIN " + matchPlayers + " other ON other.match_id = me.match_id AND other.team <> me.team"
                     + " JOIN " + database.table("players") + " p ON p.uuid = other.player"
                     + " WHERE me.player = ? ORDER BY m.id DESC LIMIT ?")) {
                 statement.setString(1, player.toString());
-                statement.setInt(2, limit * 4);
+                // One row per opponent: a free for all of a big party has many.
+                statement.setInt(2, limit * 16);
                 try (ResultSet rows = statement.executeQuery()) {
                     while (rows.next()) {
                         String id = rows.getString(1);
@@ -203,8 +207,9 @@ public final class MatchRepository {
                         Integer ratingAfter = rows.wasNull() ? null : after;
                         List<String> opponents = new ArrayList<>();
                         opponents.add(rows.getString(11));
-                        entries.put(id, new HistoryEntry(id, rows.getString(2), rows.getBoolean(3), rows.getLong(4),
-                                rows.getLong(5), result, reason, opponents, ratingBefore, ratingAfter));
+                        MatchMode mode = MatchMode.byId(rows.getString(12)).orElse(MatchMode.SOLO);
+                        entries.put(id, new HistoryEntry(id, rows.getString(2), rows.getBoolean(3), mode,
+                                rows.getLong(4), rows.getLong(5), result, reason, opponents, ratingBefore, ratingAfter));
                     }
                 }
             }

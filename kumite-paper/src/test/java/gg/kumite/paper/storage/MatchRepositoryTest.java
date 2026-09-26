@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.kumite.core.match.CombatStats;
 import gg.kumite.core.match.EndReason;
+import gg.kumite.core.match.MatchMode;
 import gg.kumite.paper.TestLogs;
 import gg.kumite.paper.util.BundledResources;
 import java.nio.file.Path;
@@ -47,7 +48,20 @@ class MatchRepositoryTest {
                 new MatchRecord.Participant(loser, "Loser", 1, null, null, summary, 20, null))))
                 .join();
 
-        assertThat(matches.count().join()).isEqualTo(2);
+        UUID third = UUID.randomUUID();
+        matches.save(new MatchRecord("01J8Z3K9Q7W5X2V4B6N8M0P1R9", "sumo", "sumo", false, MatchMode.FFA, null, 3_000,
+                63_000, 0, EndReason.VICTORY, List.of(
+                new MatchRecord.Participant(winner, "Winner", 0, null, null, summary, 20, null),
+                new MatchRecord.Participant(loser, "Loser", 1, null, null, summary, 0, null),
+                new MatchRecord.Participant(third, "Third", 2, null, null, summary, 0, null))))
+                .join();
+        List<MatchRepository.HistoryEntry> history = matches.history(winner, 5).join();
+        assertThat(history).extracting(MatchRepository.HistoryEntry::mode)
+                .containsExactly(MatchMode.FFA, MatchMode.SOLO, MatchMode.SOLO);
+        assertThat(history.getFirst().opponents()).containsExactlyInAnyOrder("Loser", "Third");
+        assertThat(history.getFirst().result()).isEqualTo("win");
+
+        assertThat(matches.count().join()).isEqualTo(3);
         MatchRepository.StoredParticipant stored = matches.participant("01J8Z3K9Q7W5X2V4B6N8M0P1R3", winner).join()
                 .orElseThrow();
         assertThat(stored.name()).isEqualTo("Winner");

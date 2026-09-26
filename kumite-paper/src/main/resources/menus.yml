@@ -44,6 +44,15 @@ ranked:
     info: 4
     kits: ["10-16", "19-25", "28-34", "37-43"]
 
+# /2v2 – 2v2 queue (alone or as a party of two).
+2v2:
+  rows: 0
+  border: black_stained_glass_pane
+  filler: ""
+  slots:
+    info: 4
+    kits: ["10-16", "19-25", "28-34", "37-43"]
+
 # /duel [player] – choose the kit of a challenge.
 duel:
   rows: 0
@@ -124,6 +133,70 @@ stats:
     kits: ["10-16", "19-25"]
     history: ["37-43"]
     history-empty: 40
+
+# /party – your party: members (leader: right-click kicks, shift-click hands over the lead), invite, fight, leave.
+party:
+  rows: 5
+  border: black_stained_glass_pane
+  filler: ""
+  slots:
+    info: 4
+    members: ["10-16", "19-25"]
+    invite: 39
+    fight: 40
+    leave: 41
+
+# /party without a party: create one or answer invites.
+party-none:
+  rows: 3
+  border: black_stained_glass_pane
+  filler: ""
+  slots:
+    create: 4
+    invites: ["10-16"]
+    empty: 13
+
+# Party: invite online players.
+party-invite:
+  rows: 6
+  border: black_stained_glass_pane
+  filler: ""
+  slots:
+    players: ["10-16", "19-25", "28-34", "37-43"]
+    empty: 22
+    back: 49
+
+# Party: the fight modes (leader).
+party-fight:
+  rows: 3
+  border: black_stained_glass_pane
+  filler: gray_stained_glass_pane
+  slots:
+    duo: 10
+    split: 12
+    ffa: 14
+    duel: 16
+    back: 22
+
+# Party: choose the kit of a party fight.
+party-kits:
+  rows: 6
+  border: black_stained_glass_pane
+  filler: ""
+  slots:
+    info: 4
+    kits: ["10-16", "19-25", "28-34", "37-43"]
+    back: 49
+
+# Party: challenge another party.
+party-duel:
+  rows: 6
+  border: black_stained_glass_pane
+  filler: ""
+  slots:
+    parties: ["10-16", "19-25", "28-34", "37-43"]
+    empty: 22
+    back: 49
 
 # /leaderboard – choose a kit.
 leaderboard-kits:

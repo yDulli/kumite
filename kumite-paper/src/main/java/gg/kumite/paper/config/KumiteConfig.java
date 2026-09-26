@@ -39,7 +39,8 @@ import org.bukkit.configuration.ConfigurationSection;
  */
 public record KumiteConfig(int configVersion, String language, Theme theme, StorageSettings storage,
                            ArenaSettings arenas, LobbySettings lobby, MatchSettings matches,
-                           PlayerSettings playerSettings, DisplaySettings display, DebugSettings debug) {
+                           PlayerSettings playerSettings, DisplaySettings display, PartySettings party,
+                           DebugSettings debug) {
 
     /** User-owned sections of config.yml whose entries are never re-added. */
     public static final Set<String> OPAQUE_PATHS = Set.of("storage.properties", "theme.gradients");
@@ -79,6 +80,7 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
                 parseMatches(yaml, values), parsePlayerSettings(values),
                 new DisplaySettings(values.bool("scoreboard.enabled", true), values.bool("scoreboard.health-below-name", true),
                         values.bool("tablist.enabled", true)),
+                parseParty(yaml, values),
                 parseDebug(yaml, warnings));
     }
 
@@ -137,6 +139,15 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
         }
         return new LobbySettings(gameMode, yaml.getBoolean("lobby.teleport-on-join", true),
                 yaml.getBoolean("lobby.protect", true), yaml.getInt("lobby.void-y", -80));
+    }
+
+    private static PartySettings parseParty(ConfigurationSection yaml, Values values) {
+        PartySettings defaults = PartySettings.DEFAULT;
+        return new PartySettings(
+                values.intInRange("party.max-size", defaults.maxSize(), 2, 50),
+                values.durationInRange("party.invite-timeout", defaults.inviteTimeout(), Duration.ofSeconds(10),
+                        Duration.ofMinutes(10)),
+                yaml.getString("party.chat-prefix", defaults.chatPrefix()).strip());
     }
 
     private static PlayerSettings parsePlayerSettings(Values values) {

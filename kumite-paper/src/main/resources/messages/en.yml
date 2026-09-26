@@ -572,6 +572,46 @@ queue:
   # Every second while searching. Placeholders: <kit> <time> <range> (accepted rating difference, grows while waiting)
   ranked-searching:
     actionbar: "<shine>Ranked</shine> <kit> <dark_gray>·</dark_gray> <muted>±<range></muted> <dark_gray>·</dark_gray> <accent><time></accent> <dark_gray>·</dark_gray> <muted>/leave to stop</muted>"
+  duo-menu:
+    # Menu title of /2v2.
+    title: "<frost><bold>2v2</bold></frost> <dark_gray>» unranked</dark_gray>"
+    # Info item at the top (name + lore). Placeholders: <player> <season> <queued> <fighting>
+    info: |-
+      <frost><bold>2v2</bold></frost> <dark_gray>» unranked</dark_gray>
+      <dark_gray><st>                         </st></dark_gray>
+      <muted>▪ Waiting:</muted> <accent><queued></accent>
+      <muted>▪ Fighting:</muted> <accent><fighting></accent>
+
+      <muted>Alone you get a team mate,</muted>
+      <muted>a party of two plays together.</muted>
+    # Kit icon (name + lore). Placeholders: <kit> <queued> <fighting>
+    kit: |-
+      <kit>
+      <dark_gray><st>                         </st></dark_gray>
+      <muted>▪ Waiting:</muted> <accent><queued></accent>
+      <muted>▪ Fighting:</muted> <accent><fighting></accent>
+
+      <accent>▸ Click</accent> <muted>to join</muted>
+    # Kit icon of the queue the player is in. Placeholders: <kit> <queued> <fighting>
+    kit-queued: |-
+      <kit>
+      <dark_gray><st>                         </st></dark_gray>
+      <muted>▪ Waiting:</muted> <accent><queued></accent>
+      <muted>▪ Fighting:</muted> <accent><fighting></accent>
+
+      <success>✔ You are searching</success>
+      <accent>▸ Click</accent> <muted>to leave</muted>
+  # Placeholders: <kit> <partner> (your party partner, "-" alone)
+  duo-joined:
+    actionbar: "<success>✔</success> <text>Searching</text> <frost>2v2</frost> <kit><text>…</text>"
+    sound: "block.note_block.hat:0.6:1.4"
+  # Every second while searching. Placeholders: <kit> <time>
+  duo-searching:
+    actionbar: "<frost>2v2</frost> <kit> <dark_gray>·</dark_gray> <accent><time></accent> <dark_gray>·</dark_gray> <muted>/leave to stop</muted>"
+  # The party partner left the 2v2 queue. Placeholders: <player>
+  duo-partner-left:
+    actionbar: "<muted>✖</muted> <accent><player></accent> <muted>left the 2v2 queue</muted>"
+    sound: "block.note_block.hat:0.6:0.9"
 
 match:
   # No arena has one of the kit's arena tags. Placeholders: <kit>
@@ -583,6 +623,14 @@ match:
   # Ranked match found. Placeholders: <opponent> <kit> <standing> (the opponent's belt and rating)
   found-ranked:
     actionbar: "<success>Opponent found:</success> <accent><opponent></accent> <muted>(</muted><standing><muted>) ·</muted> <primary>Ranked</primary> <kit>"
+    sound: "entity.experience_orb.pickup:0.7:1.2"
+  # Team match found (2v2, party against party, split). Placeholders: <team> (your team mates) <opponents> <kit> <mode>
+  found-team:
+    actionbar: "<success>✔ Match found</success> <dark_gray>·</dark_gray> <mode> <dark_gray>·</dark_gray> <kit> <dark_gray>·</dark_gray> <muted>with</muted> <accent><team></accent> <muted>vs</muted> <accent><opponents></accent>"
+    sound: "entity.experience_orb.pickup:0.7:1.2"
+  # Free for all found. Placeholders: <players> <kit> <mode>
+  found-ffa:
+    actionbar: "<success>✔ Match found</success> <dark_gray>·</dark_gray> <mode> <dark_gray>·</dark_gray> <kit> <dark_gray>·</dark_gray> <accent><players></accent> <muted>players</muted>"
     sound: "entity.experience_orb.pickup:0.7:1.2"
   # No ready arena copy: one is being built (takes a moment). Placeholders: <kit>
   preparing:
@@ -695,6 +743,22 @@ match:
     unknown: "<prefix><error>That match is not available.</error>"
 
 duel:
+  # A party leader challenged another party. Placeholders: <player> <size> <kit> <seconds>
+  party-sent:
+    chat: "<prefix><text>Your party challenged the party of</text> <accent><player></accent> <muted>(<size> players)</muted> <text>to</text> <kit><text>.</text> <muted>Open for <seconds>s.</muted>"
+    sound: "block.note_block.hat:0.6:1.4"
+  # To the challenged leader. Placeholders: <player> <size> <kit> <seconds> <accept> <deny> (buttons)
+  party-received:
+    chat: |-
+      <prefix><text>The party of</text> <accent><player></accent> <muted>(<size> players)</muted> <text>challenges your party to</text> <kit><text>!</text>
+      <accept><victory><bold>[Accept]</bold></victory></accept> <deny><defeat><bold>[Deny]</bold></defeat></deny> <muted>· open for <seconds>s</muted>
+    sound: "entity.experience_orb.pickup:0.8:0.8"
+  # A party leader challenged someone without a party. Placeholders: <player>
+  not-a-party: "<prefix><accent><player></accent> <muted>is not in another party – parties fight parties.</muted>"
+  # Placeholders: <player> <leader>
+  not-party-leader: "<prefix><accent><player></accent> <muted>doesn't lead their party – challenge</muted> <accent><leader></accent><muted>.</muted>"
+  # A player without a party challenged a party member. Placeholders: <player>
+  target-in-party: "<prefix><accent><player></accent> <muted>is in a party right now.</muted>"
   # The other player turned off duel requests. Placeholders: <player>
   disabled: "<prefix><accent><player></accent> <muted>doesn't accept duel requests.</muted>"
   # Placeholders: <player> <kit> <seconds>
@@ -875,6 +939,217 @@ leaderboard:
     <muted><season></muted>
   nothing: "<prefix><muted>There is no leaderboard yet.</muted>"
 
+# Names of the match modes (announcements, menus, scoreboard, match history).
+mode:
+  solo: "<text>1v1</text>"
+  duo: "<frost>2v2</frost>"
+  party: "<brand>Party vs Party</brand>"
+  split: "<shine>Party Split</shine>"
+  ffa: "<defeat>Party FFA</defeat>"
+
+# Parties (/party).
+party:
+  # Placeholders: <max>
+  created:
+    chat: "<prefix><success>✔ Party created.</success> <muted>Invite up to <max> players with</muted> <accent>/party invite [player]</accent><muted>.</muted>"
+    sound: "block.note_block.pling:0.7:1.4"
+  already-in: "<prefix><muted>You are already in a party –</muted> <accent>/party leave</accent> <muted>first.</muted>"
+  not-in: "<prefix><muted>You are not in a party.</muted> <accent>/party create</accent> <muted>starts one.</muted>"
+  not-leader: "<prefix><error>Only the party leader can do that.</error>"
+  invite-self: "<prefix><error>You can't invite yourself.</error>"
+  # Placeholders: <player> <seconds>
+  invite-sent:
+    actionbar: "<success>✔ Invited</success> <accent><player></accent> <muted>· <seconds>s</muted>"
+    sound: "block.note_block.hat:0.6:1.4"
+  # Placeholders: <player> (the leader) <seconds> <accept> <deny> (buttons)
+  invite-received:
+    chat: |-
+      <prefix><accent><player></accent> <text>invites you to their party!</text>
+      <accept><victory><bold>[Join]</bold></victory></accept> <deny><defeat><bold>[Deny]</bold></defeat></deny> <muted>· open for <seconds>s</muted>
+    sound: "entity.experience_orb.pickup:0.8:1.2"
+  # Placeholders: <player>
+  invite-already-member: "<prefix><accent><player></accent> <muted>is already in your party.</muted>"
+  # Placeholders: <player>
+  invite-in-other-party: "<prefix><accent><player></accent> <muted>is already in another party.</muted>"
+  # To the leader. Placeholders: <player>
+  invite-expired: "<prefix><muted>Your invite to</muted> <accent><player></accent> <muted>expired.</muted>"
+  # Placeholders: <max>
+  full: "<prefix><error>The party is full</error> <muted>(<max> players).</muted>"
+  # Placeholders: <player>
+  no-invite: "<prefix><error>No open party invite</error> <muted>(<player>).</muted>"
+  # To the new member. Placeholders: <player> (the leader) <size> <max>
+  you-joined:
+    chat: "<prefix><success>✔ You joined the party of</success> <accent><player></accent> <muted>(<size>/<max>).</muted> <muted>Chat with the party:</muted> <accent>@message</accent>"
+    sound: "block.note_block.pling:0.7:1.6"
+  # To the others. Placeholders: <player> <size> <max>
+  joined:
+    chat: "<prefix><accent><player></accent> <success>joined the party</success> <muted>(<size>/<max>).</muted>"
+    sound: "block.note_block.hat:0.6:1.4"
+  # Placeholders: <player> (the leader)
+  you-denied:
+    actionbar: "<muted>Invite of</muted> <accent><player></accent> <muted>declined</muted>"
+  # To the leader. Placeholders: <player>
+  denied: "<prefix><accent><player></accent> <muted>declined your invite.</muted>"
+  you-left:
+    actionbar: "<muted>✖ You left the party</muted>"
+    sound: "block.note_block.hat:0.6:0.9"
+  # Placeholders: <player> <size> <max>
+  left: "<prefix><accent><player></accent> <muted>left the party (<size>/<max>).</muted>"
+  # Placeholders: <player>
+  new-leader:
+    chat: "<prefix><shine>★</shine> <accent><player></accent> <text>now leads the party.</text>"
+    sound: "block.note_block.pling:0.6:1.2"
+  # Placeholders: <player>
+  not-member: "<prefix><accent><player></accent> <error>is not in your party.</error>"
+  kick-self: "<prefix><error>You can't kick yourself</error> <muted>– use /party leave or /party disband.</muted>"
+  # To the kicked player. Placeholders: <player> (the leader)
+  you-were-kicked:
+    chat: "<prefix><error>You were removed from the party of</error> <accent><player></accent><error>.</error>"
+    sound: "block.note_block.bass:0.6:0.8"
+  # Placeholders: <player> <size> <max>
+  kicked: "<prefix><accent><player></accent> <muted>was removed from the party (<size>/<max>).</muted>"
+  # Placeholders: <player> (the leader)
+  disbanded:
+    chat: "<prefix><muted>The party of</muted> <accent><player></accent> <muted>was disbanded.</muted>"
+    sound: "block.note_block.hat:0.6:0.9"
+  # Party chat. Placeholders: <player> <message>
+  chat: "<brand><bold>PARTY</bold></brand> <dark_gray>»</dark_gray> <accent><player></accent><dark_gray>:</dark_gray> <text><message></text>"
+  # Placeholders: <players>
+  members-busy: "<prefix><error>Not everyone is free:</error> <accent><players></accent> <muted>– wait for them to finish.</muted>"
+  too-small: "<prefix><error>You need at least two players in the party.</error>"
+  # Queues and duels for one while in a party.
+  blocks-solo: "<prefix><muted>You are in a party – fight together from the party menu</muted> <accent>/party</accent><muted>, or leave it first.</muted>"
+  # Placeholders: <size>
+  duo-size: "<prefix><error>2v2 needs a party of exactly two</error> <muted>(yours has <size>).</muted>"
+  menu:
+    # Menu title. Placeholders: <player> (the leader)
+    title: "<brand><bold>Party</bold></brand> <dark_gray>» <player></dark_gray>"
+    # Info item (name + lore). Placeholders: <player> (the leader) <size> <max>
+    info: |-
+      <brand><bold>Party of <player></bold></brand>
+      <dark_gray><st>                         </st></dark_gray>
+      <muted>▪ Members:</muted> <accent><size>/<max></accent>
+      <muted>▪ Chat:</muted> <accent>@message</accent>
+    # The leader (name + lore). Placeholders: <player>
+    leader: |-
+      <shine><bold>★ <player></bold></shine>
+      <muted>Party leader</muted>
+    # A member (name + lore). Placeholders: <player>
+    member: |-
+      <text><player></text>
+      <muted>Member</muted>
+    # Added to members for the leader.
+    manage: |-
+
+      <accent>▸ Shift-click</accent> <muted>to make leader</muted>
+      <accent>▸ Right-click</accent> <muted>to remove</muted>
+    invite-icon: |-
+      <victory><bold>Invite players</bold></victory>
+      <muted>Pick from everyone online</muted>
+
+      <accent>▸ Click</accent> <muted>to open</muted>
+    # Placeholders: <size>
+    fight-icon: |-
+      <brand><bold>Fight</bold></brand>
+      <muted>2v2 · Split · FFA · Party vs Party</muted>
+
+      <accent>▸ Click</accent> <muted>to choose</muted>
+    leave-icon: |-
+      <defeat><bold>✖ Leave the party</bold></defeat>
+      <accent>▸ Click</accent> <muted>to leave</muted>
+    disband-icon: |-
+      <defeat><bold>✖ Leave or disband</bold></defeat>
+      <accent>▸ Click</accent> <muted>to leave (the next member leads)</muted>
+      <accent>▸ Shift-click</accent> <muted>to disband the party</muted>
+    # Shown for a moment instead of a leader-only button (name + lore).
+    leader-only: |-
+      <error><bold>✖ Leader only</bold></error>
+      <muted>Ask the party leader</muted>
+  none:
+    # Menu title of /party without a party.
+    title: "<brand><bold>Party</bold></brand> <dark_gray>» play together</dark_gray>"
+    # Placeholders: <max>
+    create-icon: |-
+      <victory><bold>Create a party</bold></victory>
+      <muted>Up to <max> players, 2v2, split,</muted>
+      <muted>free for all and party vs party</muted>
+
+      <accent>▸ Click</accent> <muted>to create</muted>
+    empty: |-
+      <muted>No invites yet</muted>
+      <muted>Friends invite you with /party invite</muted>
+    # An open invite (name + lore). Placeholders: <player> <size> <max>
+    invite: |-
+      <shine><bold><player>'s party</bold></shine>
+      <muted>▪ Members:</muted> <accent><size>/<max></accent>
+
+      <accent>▸ Click</accent> <muted>to join</muted>
+      <accent>▸ Right-click</accent> <muted>to decline</muted>
+  invite-menu:
+    title: "<brand><bold>Invite</bold></brand> <dark_gray>» players online</dark_gray>"
+    # Placeholders: <player>
+    player: |-
+      <text><player></text>
+      <accent>▸ Click</accent> <muted>to invite</muted>
+    nobody: |-
+      <muted>Nobody to invite</muted>
+      <muted>Everyone online is in a party</muted>
+  fight:
+    title: "<brand><bold>Party fight</bold></brand> <dark_gray>» choose a mode</dark_gray>"
+    # Placeholders: <size>
+    duo-icon: |-
+      <frost><bold>2v2 queue</bold></frost>
+      <muted>Your party of two against another team</muted>
+
+      <accent>▸ Click</accent> <muted>to choose a kit</muted>
+    # Placeholders: <size>
+    split-icon: |-
+      <shine><bold>Party Split</bold></shine>
+      <muted>Two random teams from your <size> players</muted>
+
+      <accent>▸ Click</accent> <muted>to choose a kit</muted>
+    # Placeholders: <size>
+    ffa-icon: |-
+      <defeat><bold>Party FFA</bold></defeat>
+      <muted>All <size> players against each other</muted>
+
+      <accent>▸ Click</accent> <muted>to choose a kit</muted>
+    duel-icon: |-
+      <brand><bold>Party vs Party</bold></brand>
+      <muted>Challenge another party</muted>
+
+      <accent>▸ Click</accent> <muted>to choose a party</muted>
+    # Placeholders: <size>
+    duo-denied: |-
+      <error><bold>✖ Needs exactly two</bold></error>
+      <muted>Your party has <size> players</muted>
+    too-small: |-
+      <error><bold>✖ Too few players</bold></error>
+      <muted>Invite someone first</muted>
+  kits:
+    # Placeholders: <mode>
+    title: "<mode> <dark_gray>» choose a kit</dark_gray>"
+    # Placeholders: <mode>
+    info: |-
+      <mode>
+      <muted>Pick the kit – the fight starts right away</muted>
+    # Placeholders: <kit>
+    kit: |-
+      <kit>
+      <dark_gray><st>                         </st></dark_gray>
+      <accent>▸ Click</accent> <muted>to start</muted>
+  duel:
+    title: "<brand><bold>Party vs Party</bold></brand> <dark_gray>» choose a party</dark_gray>"
+    # Placeholders: <player> (the leader) <size>
+    party: |-
+      <shine><bold><player>'s party</bold></shine>
+      <muted>▪ Players:</muted> <accent><size></accent>
+
+      <accent>▸ Click</accent> <muted>to challenge</muted>
+    none: |-
+      <muted>No other party online</muted>
+      <muted>Parties appear here as soon as they exist</muted>
+
 settings:
   # Menu title of /settings.
   title: "<brand><bold>Settings</bold></brand>"
@@ -914,6 +1189,7 @@ scoreboard:
     <brand>●</brand> <text>Online:</text> <accent><online></accent>
     <brand>●</brand> <text>Fighting:</text> <accent><fighting></accent>
     <brand>●</brand> <text>Queued:</text> <accent><queued></accent>
+    <brand>●</brand> <text>Party:</text> <accent><party></accent>
 
     <shine>★</shine> <text>Season:</text> <accent><season></accent>
 
@@ -941,6 +1217,33 @@ scoreboard:
     <brand>●</brand> <text>Combo:</text> <accent><combo></accent>
     <brand>●</brand> <text>Potions:</text> <accent><potions></accent>
     <brand>●</brand> <text>Score:</text> <accent><score></accent>
+
+    <shine>★</shine> <text>Time:</text> <accent><timer></accent>
+    <dark_gray><st>                      </st></dark_gray>
+  # Team matches (2v2, party vs party, split). Additionally: <kit> <mode> <team> (your team mates) <opponent>
+  # <opponents_left> <alive> <hits> <combo> <timer> <remaining> <score> <round> <potions>
+  match-team: |-
+    <dark_gray><st>                      </st></dark_gray>
+    <mode> <dark_gray>·</dark_gray> <kit>
+    <victory>●</victory> <text>Team:</text> <accent><team></accent>
+    <defeat>⚔</defeat> <text>Opponents left:</text> <accent><opponents_left></accent>
+
+    <brand>●</brand> <text>Hits:</text> <accent><hits></accent>
+    <brand>●</brand> <text>Combo:</text> <accent><combo></accent>
+    <brand>●</brand> <text>Potions:</text> <accent><potions></accent>
+    <brand>●</brand> <text>Score:</text> <accent><score></accent>
+
+    <shine>★</shine> <text>Time:</text> <accent><timer></accent>
+    <dark_gray><st>                      </st></dark_gray>
+  # Free for all. Additionally: <kit> <mode> <alive> <hits> <combo> <timer> <remaining> <score> <round> <potions>
+  match-ffa: |-
+    <dark_gray><st>                      </st></dark_gray>
+    <mode> <dark_gray>·</dark_gray> <kit>
+    <defeat>⚔</defeat> <text>Players left:</text> <accent><alive></accent>
+
+    <brand>●</brand> <text>Hits:</text> <accent><hits></accent>
+    <brand>●</brand> <text>Combo:</text> <accent><combo></accent>
+    <brand>●</brand> <text>Potions:</text> <accent><potions></accent>
 
     <shine>★</shine> <text>Time:</text> <accent><timer></accent>
     <dark_gray><st>                      </st></dark_gray>
@@ -990,6 +1293,12 @@ hotbar:
     ranked: |-
       <shine><bold>Ranked</bold></shine> <muted>· right-click</muted>
       <muted>Fight for rating and your belt</muted>
+    duo: |-
+      <frost><bold>2v2</bold></frost> <muted>· right-click</muted>
+      <muted>Alone or with your party of two</muted>
+    party: |-
+      <brand><bold>Party</bold></brand> <muted>· right-click</muted>
+      <muted>Create a party or answer invites</muted>
     kit-editor: |-
       <frost><bold>Kit editor</bold></frost> <muted>· right-click</muted>
       <muted>Arrange your kits</muted>
@@ -1005,3 +1314,24 @@ hotbar:
   queue:
     leave: |-
       <defeat><bold>Leave the queue</bold></defeat> <muted>· right-click</muted>
+  party-leader:
+    fight: |-
+      <brand><bold>Party fight</bold></brand> <muted>· right-click</muted>
+      <muted>2v2, split, FFA or party vs party</muted>
+    party: |-
+      <shine><bold>Your party</bold></shine> <muted>· right-click</muted>
+      <muted>Members, invites, leader</muted>
+    kit-editor: |-
+      <frost><bold>Kit editor</bold></frost> <muted>· right-click</muted>
+      <muted>Arrange your kits</muted>
+    leave: |-
+      <defeat><bold>Leave the party</bold></defeat> <muted>· right-click</muted>
+  party-member:
+    party: |-
+      <shine><bold>Your party</bold></shine> <muted>· right-click</muted>
+      <muted>The leader starts the fights</muted>
+    kit-editor: |-
+      <frost><bold>Kit editor</bold></frost> <muted>· right-click</muted>
+      <muted>Arrange your kits</muted>
+    leave: |-
+      <defeat><bold>Leave the party</bold></defeat> <muted>· right-click</muted>

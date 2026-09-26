@@ -37,6 +37,11 @@ import gg.kumite.paper.match.MatchService;
 import gg.kumite.paper.menu.MenuLayouts;
 import gg.kumite.paper.menu.MenuListener;
 import gg.kumite.paper.message.MessageService;
+import gg.kumite.paper.party.PartyCommands;
+import gg.kumite.paper.party.PartyFights;
+import gg.kumite.paper.party.PartyListener;
+import gg.kumite.paper.party.PartyMenus;
+import gg.kumite.paper.party.PartyService;
 import gg.kumite.paper.player.PlayerListener;
 import gg.kumite.paper.player.PlayerStateService;
 import gg.kumite.paper.player.SettingsCommand;
@@ -75,6 +80,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.ServicePriority;
 
@@ -88,8 +94,9 @@ public final class KumiteRuntime {
     private record Services(PlayerStateService states, KitService kits, ArenaService arenas,
                             ArenaDraftService arenaDrafts, LobbyService lobby, MatchService matches,
                             QueueService queues, DuelService duels, RatingService ratings,
-                            ScoreboardService scoreboards, HologramService holograms, MenuLayouts menus,
-                            AtomicReference<HotbarSettings> hotbar, AtomicReference<Runnable> placeholders) {
+                            ScoreboardService scoreboards, HologramService holograms, PartyService parties,
+                            MenuLayouts menus, AtomicReference<HotbarSettings> hotbar,
+                            AtomicReference<Runnable> placeholders) {
     }
 
     private final KumitePlugin plugin;
@@ -181,8 +188,10 @@ public final class KumiteRuntime {
         ArenaCommands arenaCommands = new ArenaCommands(arenas, arenaDrafts, arenaTests, messages, log);
 
         HotbarService hotbar = new HotbarService(hotbarSettings::get, messages);
-        LobbyService lobby = new LobbyService(dataFolder, io, () -> config.get().lobby(), states, hotbar, arenas::world,
-                log);
+        PartyService parties = new PartyService(messages, scheduler, () -> config.get().party(), log);
+        parties.start();
+        LobbyService lobby = new LobbyService(dataFolder, io, () -> config.get().lobby(), states, parties, hotbar,
+                arenas::world, log);
         lobby.loadBlocking();
         RatingRepository ratingRepository = new RatingRepository(database);
         StatsRepository statsRepository = new StatsRepository(database);
@@ -204,10 +213,10 @@ public final class KumiteRuntime {
         MatchService matches = new MatchService(plugin, arenas, kits, loadouts, settings, states, lobby, messages,
                 matchRepository, ratings, seasons, leaderboards, display, scheduler, () -> config.get().matches(), log);
         matches.start();
-        QueueService queues = new QueueService(kits, matches, ratings, seasons, display, states, messages, menus,
-                scheduler, () -> config.get().matches(), ranked::get, log);
+        QueueService queues = new QueueService(kits, matches, ratings, seasons, display, states, parties, messages,
+                menus, scheduler, () -> config.get().matches(), ranked::get, log);
         queues.start();
-        DuelService duels = new DuelService(kits, matches, states, settings, messages, menus, scheduler,
+        DuelService duels = new DuelService(kits, matches, states, parties, settings, messages, menus, scheduler,
                 () -> config.get().matches(), log);
         duels.start();
         MatchCommands matchCommands = new MatchCommands(matches, queues, duels, kits, matchRepository, messages,
@@ -216,9 +225,12 @@ public final class KumiteRuntime {
         RankedCommands rankedCommands = new RankedCommands(ratings, seasons, leaderboards, display, kits, players,
                 statsRepository, ratingRepository, matchRepository, messages, menus, scheduler, log);
         SettingsCommand settingsCommand = new SettingsCommand(settings, messages, menus);
+        PartyFights partyFights = new PartyFights(parties, matches, states, messages, log);
+        PartyMenus partyMenus = new PartyMenus(parties, partyFights, queues, duels, kits, messages, menus);
+        PartyCommands partyCommands = new PartyCommands(parties, partyFights, partyMenus, kits, messages);
 
-        ScoreboardService scoreboards = new ScoreboardService(settings, matches, queues, seasons, kits, messages,
-                () -> config.get().display(), scheduler);
+        ScoreboardService scoreboards = new ScoreboardService(settings, matches, queues, seasons, kits, parties,
+                messages, () -> config.get().display(), scheduler);
         scoreboards.start();
         VisibilityService visibility = new VisibilityService(plugin, lobby, settings);
         HologramService holograms = new HologramService(dataFolder, io, leaderboards, seasons, kits, display, messages,
@@ -236,6 +248,15 @@ public final class KumiteRuntime {
             visibility.refresh(player);
             scoreboards.refresh(player);
         }));
+        // Joining or leaving a party changes the hotbar, the sidebar and a waiting 2v2 group.
+        parties.onChange(id -> guarded(log, "apply a party change", () -> {
+            queues.partyChanged(id);
+            Player player = Bukkit.getPlayer(id);
+            if (player != null) {
+                lobby.refreshHotbar(player);
+                scoreboards.refresh(player);
+            }
+        }));
         AtomicReference<Runnable> placeholders = new AtomicReference<>();
         if (plugin.getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             placeholders.set(KumiteExpansion.install(buildInfo.version(), ratings, seasons, leaderboards, queues));
@@ -244,7 +265,7 @@ public final class KumiteRuntime {
 
         KumiteRuntime runtime = new KumiteRuntime(plugin, log, buildInfo, configService, messages, database, io,
                 scheduler, new Services(states, kits, arenas, arenaDrafts, lobby, matches, queues, duels, ratings,
-                scoreboards, holograms, menus, hotbarSettings, placeholders), config, ranked);
+                scoreboards, holograms, parties, menus, hotbarSettings, placeholders), config, ranked);
         runtime.registerListeners(
                 new MenuListener(scheduler, menus),
                 new PlayerListener(players, layouts, ratings, settings, states, lobby, () -> config.get().lobby(),
@@ -254,7 +275,8 @@ public final class KumiteRuntime {
                 new ArenaListener(arenas, messages),
                 arenaDrafts,
                 new MatchListener(matches, messages, scheduler),
-                duels);
+                duels,
+                new PartyListener(parties, scheduler));
         KumiteCommand kumite = new KumiteCommand(runtime,
                 List.of(kitCommands.admin(), arenaCommands.admin(), lobbyCommands.admin(), rankedCommands.admin(),
                         hologramCommands.admin()));
@@ -267,8 +289,9 @@ public final class KumiteRuntime {
             for (CommandRegistration command : rankedCommands.commands()) {
                 event.registrar().register(command.node(), command.description(), List.of());
             }
-            CommandRegistration settingsRegistration = settingsCommand.command();
-            event.registrar().register(settingsRegistration.node(), settingsRegistration.description(), List.of());
+            for (CommandRegistration command : List.of(settingsCommand.command(), partyCommands.command())) {
+                event.registrar().register(command.node(), command.description(), List.of());
+            }
         });
         plugin.getServer().getServicesManager()
                 .register(KumiteApi.class, new KumiteApiImpl(buildInfo.version()), plugin, ServicePriority.Normal);
@@ -402,6 +425,7 @@ public final class KumiteRuntime {
             placeholders.run();
         }
         services.holograms().shutdown();
+        services.parties().shutdown();
         services.scoreboards().shutdown();
         services.queues().shutdown();
         services.duels().shutdown();

@@ -148,6 +148,15 @@ matches:
   # "https://practice.example.com/match/{id}". Leave empty to hide the link.
   link: ""
 
+# Parties (/party): play 2v2, party against party, split or free for all together.
+party:
+  # Most players in one party, the leader included (2–50).
+  max-size: 8
+  # How long an invite can be accepted.
+  invite-timeout: 60s
+  # Chat messages starting with this go to the party only, e.g. "@see you in the arena". "" = only /party chat.
+  chat-prefix: "@"
+
 # Extra console output for troubleshooting. Toggle at runtime with /kumite debug [category].
 debug:
   # Enable debug output on startup.

@@ -3,9 +3,10 @@ package gg.kumite.paper.lobby;
 import gg.kumite.core.log.KumiteLogger;
 import gg.kumite.paper.config.HotbarSettings;
 import gg.kumite.paper.config.LobbySettings;
+import gg.kumite.paper.party.PartyService;
 import gg.kumite.paper.player.LegacyCombat;
-import gg.kumite.paper.player.PlayerStateService;
 import gg.kumite.paper.player.PlayerStateService.Activity;
+import gg.kumite.paper.player.PlayerStateService;
 import gg.kumite.paper.util.Files2;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -42,6 +43,7 @@ public final class LobbyService {
     private final Supplier<LobbySettings> settings;
     private final PlayerStateService states;
     private final HotbarService hotbar;
+    private final PartyService parties;
     private final Supplier<World> arenaWorld;
     private final KumiteLogger log;
     private StoredLocation stored;
@@ -50,7 +52,8 @@ public final class LobbyService {
      * @param arenaWorld the arena world (players there are never in the lobby)
      */
     public LobbyService(Path dataFolder, Executor io, Supplier<LobbySettings> settings, PlayerStateService states,
-                        HotbarService hotbar, Supplier<World> arenaWorld, KumiteLogger log) {
+                        PartyService parties, HotbarService hotbar, Supplier<World> arenaWorld, KumiteLogger log) {
+        this.parties = parties;
         this.file = dataFolder.resolve("lobby.yml");
         this.io = io;
         this.settings = settings;
@@ -140,27 +143,35 @@ public final class LobbyService {
     /** Resets the player, gives them the lobby hotbar and teleports them to the lobby. */
     public void send(Player player) {
         reset(player);
-        hotbar.give(player, HotbarSettings.State.LOBBY);
+        hotbar.give(player, lobbyHotbar(player));
         player.teleportAsync(location());
     }
 
+    /** The hotbar of a player in the lobby: the party hotbar in a party, else the lobby hotbar. */
+    private HotbarSettings.State lobbyHotbar(Player player) {
+        return parties.party(player)
+                .map(party -> party.isLeader(player.getUniqueId()) ? HotbarSettings.State.PARTY_LEADER
+                        : HotbarSettings.State.PARTY_MEMBER)
+                .orElse(HotbarSettings.State.LOBBY);
+    }
+
     /**
-     * Gives the hotbar of the player's current state: the queue items while queued, the lobby items when they are in
-     * the lobby without an activity. Other activities (matches, the kit editor) manage their own inventory.
+     * Gives the hotbar of the player's current state: the queue items while queued, the lobby (or party) items when
+     * they are in the lobby without an activity. Other activities (matches, the kit editor) manage their own inventory.
      */
     public void refreshHotbar(Player player) {
         Optional<Activity> activity = states.activity(player);
         if (activity.isPresent() && activity.get() == Activity.QUEUE) {
             hotbar.give(player, HotbarSettings.State.QUEUE);
         } else if (activity.isEmpty() && isInLobby(player)) {
-            hotbar.give(player, HotbarSettings.State.LOBBY);
+            hotbar.give(player, lobbyHotbar(player));
         }
     }
 
     /** Like {@link #send} but teleports immediately (for players who are quitting or a stopping server). */
     public void sendNow(Player player) {
         reset(player);
-        hotbar.give(player, HotbarSettings.State.LOBBY);
+        hotbar.give(player, lobbyHotbar(player));
         player.teleport(location());
     }
 

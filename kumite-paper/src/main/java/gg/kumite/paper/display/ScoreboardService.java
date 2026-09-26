@@ -8,6 +8,7 @@ import gg.kumite.paper.match.MatchService;
 import gg.kumite.paper.match.MatchSummary;
 import gg.kumite.paper.message.Message;
 import gg.kumite.paper.message.MessageService;
+import gg.kumite.paper.party.PartyService;
 import gg.kumite.paper.player.SettingsService;
 import gg.kumite.paper.queue.QueueService;
 import gg.kumite.paper.ranked.SeasonService;
@@ -69,6 +70,7 @@ public final class ScoreboardService {
     private final QueueService queues;
     private final SeasonService seasons;
     private final KitService kits;
+    private final PartyService parties;
     private final MessageService messages;
     private final Supplier<DisplaySettings> display;
     private final PaperScheduler scheduler;
@@ -78,9 +80,10 @@ public final class ScoreboardService {
     private int ticks;
 
     public ScoreboardService(SettingsService settings, MatchService matches, QueueService queues, SeasonService seasons,
-                             KitService kits, MessageService messages, Supplier<DisplaySettings> display,
-                             PaperScheduler scheduler) {
+                             KitService kits, PartyService parties, MessageService messages,
+                             Supplier<DisplaySettings> display, PaperScheduler scheduler) {
         this.settings = settings;
+        this.parties = parties;
         this.matches = matches;
         this.queues = queues;
         this.seasons = seasons;
@@ -174,9 +177,14 @@ public final class ScoreboardService {
         Map<String, String> values = new LinkedHashMap<>(global);
         values.put("player", player.getName());
         values.put("ping", String.valueOf(player.getPing()));
+        values.put("party", parties.party(player).map(party -> party.size() + "/" + party.maxSize()).orElse(null));
         Message lines;
         if (match != null) {
-            lines = Message.SCOREBOARD_MATCH;
+            lines = switch (match.mode()) {
+                case SOLO -> Message.SCOREBOARD_MATCH;
+                case FFA -> Message.SCOREBOARD_MATCH_FFA;
+                default -> Message.SCOREBOARD_MATCH_TEAM;
+            };
             matchValues(player, match, values);
         } else if (watched != null) {
             lines = Message.SCOREBOARD_SPECTATOR;
@@ -205,6 +213,16 @@ public final class ScoreboardService {
         values.put("kit", match.kit().kit().displayName());
         values.put("opponent", String.join(", ", opponents));
         values.put("opponent_ping", String.join(", ", pings));
+        List<String> mates = new ArrayList<>();
+        for (Match.Participant participant : match.participants()) {
+            if (participant.team() == self.team() && participant != self && !participant.hasLeft()) {
+                mates.add(participant.name());
+            }
+        }
+        values.put("team", mates.isEmpty() ? "-" : String.join(", ", mates));
+        values.put("opponents_left", String.valueOf(match.opponentsStanding(player.getUniqueId())));
+        values.put("alive", String.valueOf(match.standing()));
+        values.put("mode", messages.raw(MatchService.modeLabel(match.mode())));
         values.put("hits", String.valueOf(self.stats().hits()));
         values.put("combo", String.valueOf(self.stats().combo()));
         long now = System.currentTimeMillis();
@@ -237,7 +255,8 @@ public final class ScoreboardService {
     private void queueValues(Player player, Map<String, String> values) {
         QueueService.Queued queued = queues.queued(player.getUniqueId()).orElseThrow();
         values.put("kit", kits.kit(queued.kit()).map(kit -> kit.kit().displayName()).orElse(queued.kit()));
-        values.put("mode", messages.raw(queued.ranked() ? Message.STATS_MODE_RANKED : Message.STATS_MODE_UNRANKED));
+        values.put("mode", messages.raw(queued.type() == QueueService.Type.DUO ? Message.MODE_DUO
+                : queued.ranked() ? Message.STATS_MODE_RANKED : Message.STATS_MODE_UNRANKED));
         values.put("time", MatchSummary.duration(System.currentTimeMillis() - queued.joinedAt()));
         values.put("range", queued.ranked() ? String.valueOf(queues.range(player.getUniqueId())) : null);
     }

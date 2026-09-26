@@ -208,7 +208,7 @@ public final class MatchListener implements Listener {
         if (match == null || match.arena() == null) {
             return;
         }
-        event.setRespawnLocation(match.arena().spawn(match.participant(player.getUniqueId()).team()));
+        event.setRespawnLocation(match.spawnOf(player.getUniqueId()));
         scheduler.runForEntity(player, () -> {
             if (matches.match(player.getUniqueId()) == match && !match.core().isStanding(player.getUniqueId())) {
                 matches.ghost(player);
@@ -272,7 +272,7 @@ public final class MatchListener implements Listener {
         }
         // Waiting (defeated, between rounds, after the end): stay near the arena.
         if (!contains(matches.spectatorArea(match), to)) {
-            event.setTo(match.arena().spawn(match.participant(player.getUniqueId()).team()));
+            event.setTo(match.spawnOf(player.getUniqueId()));
         }
     }
 

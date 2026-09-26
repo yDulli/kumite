@@ -3,6 +3,7 @@ package gg.kumite.paper.match;
 import gg.kumite.core.arena.BlockPositions;
 import gg.kumite.core.match.CombatStats;
 import gg.kumite.core.match.MatchCore;
+import gg.kumite.core.match.MatchMode;
 import gg.kumite.core.match.MatchState;
 import gg.kumite.core.rating.PlayerRating;
 import gg.kumite.core.scheduler.TaskHandle;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
@@ -31,7 +33,9 @@ public final class Match {
     /** How the match came about. */
     public enum Origin {
         QUEUE,
-        DUEL
+        DUEL,
+        /** Started by a party leader (split, free for all). */
+        PARTY
     }
 
     /** A player of the match. */
@@ -49,6 +53,7 @@ public final class Match {
         private double finalHealth;
         private int finalFood;
         private boolean left;
+        private Location spawn;
 
         Participant(UUID uuid, String name, int team) {
             this.uuid = uuid;
@@ -75,6 +80,15 @@ public final class Match {
         /** Whether the player left the match (quit, /leave). */
         public boolean hasLeft() {
             return left;
+        }
+
+        /** Where the player starts each round, {@code null} before the first round. */
+        public Location spawn() {
+            return spawn == null ? null : spawn.clone();
+        }
+
+        void spawn(Location spawn) {
+            this.spawn = spawn.clone();
         }
 
         void markLeft() {
@@ -124,6 +138,7 @@ public final class Match {
     private final LoadedKit kit;
     private final String arenaId;
     private final Origin origin;
+    private final MatchMode mode;
     private final Ranked ranked;
     private final MatchCore core;
     private final long createdAt;
@@ -149,12 +164,13 @@ public final class Match {
         }
     }
 
-    Match(String id, LoadedKit kit, String arenaId, Origin origin, Ranked ranked, List<List<Player>> teams,
-          long createdAt) {
+    Match(String id, LoadedKit kit, String arenaId, Origin origin, MatchMode mode, Ranked ranked,
+          List<List<Player>> teams, long createdAt) {
         this.id = id;
         this.kit = kit;
         this.arenaId = arenaId;
         this.origin = origin;
+        this.mode = mode;
         this.ranked = ranked;
         this.createdAt = createdAt;
         List<List<UUID>> ids = new ArrayList<>();
@@ -183,6 +199,48 @@ public final class Match {
 
     public Origin origin() {
         return origin;
+    }
+
+    public MatchMode mode() {
+        return mode;
+    }
+
+    /** Whether it is a match of more than two players (teams or free for all). */
+    public boolean isGroupMatch() {
+        return participants.size() > 2;
+    }
+
+    /** Where a fighter starts: their own position, or the team spawn before the first round. */
+    public Location spawnOf(UUID player) {
+        Participant participant = participants.get(player);
+        if (participant == null) {
+            return arena.spawn(0);
+        }
+        Location own = participant.spawn();
+        return own != null ? own : arena.spawn(participant.team());
+    }
+
+    /** Fighters of other teams who are still standing in the round. */
+    public int opponentsStanding(UUID player) {
+        Participant self = participants.get(player);
+        int count = 0;
+        for (Participant participant : participants.values()) {
+            if ((self == null || participant.team() != self.team()) && core.isStanding(participant.uuid())) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /** Fighters still standing in the round. */
+    public int standing() {
+        int count = 0;
+        for (Participant participant : participants.values()) {
+            if (core.isStanding(participant.uuid())) {
+                count++;
+            }
+        }
+        return count;
     }
 
     public boolean isRanked() {

@@ -55,7 +55,7 @@ public final class ConfigService {
         MenuSettings menus = MenuConfig.parse(YamlFile.load(dataFolder.resolve("menus.yml"), "menus.yml",
                 bundled("menus.yml"), Set.of(), log), warnings);
         HotbarSettings hotbar = HotbarSettings.parse(YamlFile.load(dataFolder.resolve("hotbar.yml"), "hotbar.yml",
-                bundled("hotbar.yml"), Set.of("lobby", "queue"), log), warnings);
+                bundled("hotbar.yml"), Set.of("lobby", "queue", "party-leader", "party-member"), log), warnings);
         return new LoadedConfig(config, messages, knockback, ranked, menus, hotbar, warnings);
     }
 

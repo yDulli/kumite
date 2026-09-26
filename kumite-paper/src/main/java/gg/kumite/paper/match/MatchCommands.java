@@ -66,22 +66,28 @@ public final class MatchCommands {
     /** The commands with their descriptions for the command registrar. */
     public List<CommandRegistration> commands() {
         return List.of(
-                new CommandRegistration(queue(false), "Join an unranked queue"),
-                new CommandRegistration(queue(true), "Join a ranked queue"),
+                new CommandRegistration(queue(QueueService.Type.UNRANKED), "Join an unranked queue"),
+                new CommandRegistration(queue(QueueService.Type.RANKED), "Join a ranked queue"),
+                new CommandRegistration(queue(QueueService.Type.DUO), "Join the 2v2 queue, alone or with your party of two"),
                 new CommandRegistration(leave(), "Leave the queue, your match or spectating"),
                 new CommandRegistration(duel(), "Challenge a player"),
                 new CommandRegistration(spectate(), "Watch a player's match"),
                 new CommandRegistration(matchInventory(), "Show a player's inventory at the end of a match"));
     }
 
-    private LiteralCommandNode<CommandSourceStack> queue(boolean ranked) {
-        return Commands.literal(ranked ? "ranked" : "queue")
+    private LiteralCommandNode<CommandSourceStack> queue(QueueService.Type type) {
+        boolean ranked = type == QueueService.Type.RANKED;
+        return Commands.literal(switch (type) {
+                    case UNRANKED -> "queue";
+                    case RANKED -> "ranked";
+                    case DUO -> "2v2";
+                })
                 .requires(source -> source.getSender().hasPermission(Permissions.USE))
-                .executes(context -> support.withPlayer(context, player -> queues.openMenu(player, ranked)))
+                .executes(context -> support.withPlayer(context, player -> queues.openMenu(player, type)))
                 .then(Commands.argument("kit", StringArgumentType.word())
                         .suggests(ranked ? this::suggestRankedKits : this::suggestKits)
                         .executes(context -> support.withPlayer(context, player ->
-                                withKit(context, player, kit -> queues.join(player, kit, ranked)))))
+                                withKit(context, player, kit -> queues.join(player, kit, type)))))
                 .build();
     }
 

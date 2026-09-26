@@ -4,11 +4,13 @@ import static gg.kumite.paper.message.MessageService.component;
 import static gg.kumite.paper.message.MessageService.formatted;
 import static gg.kumite.paper.message.MessageService.placeholder;
 
+import gg.kumite.core.match.MatchMode;
 import gg.kumite.core.rating.PlayerRating;
 import gg.kumite.core.stats.KitStats;
 import gg.kumite.core.util.Durations;
 import gg.kumite.paper.kit.KitService;
 import gg.kumite.paper.kit.LoadedKit;
+import gg.kumite.paper.match.MatchService;
 import gg.kumite.paper.match.MatchSummary;
 import gg.kumite.paper.menu.Items;
 import gg.kumite.paper.menu.Menu;
@@ -95,7 +97,9 @@ final class StatsMenu extends Menu {
                     component("result", messages.render(result(entry.result()))),
                     placeholder("opponent", String.join(", ", entry.opponents())),
                     formatted("kit", kitName),
-                    component("mode", messages.render(entry.ranked() ? Message.STATS_MODE_RANKED : Message.STATS_MODE_UNRANKED)),
+                    component("mode", messages.render(entry.ranked() ? Message.STATS_MODE_RANKED
+                            : entry.mode() == MatchMode.SOLO ? Message.STATS_MODE_UNRANKED
+                            : MatchService.modeLabel(entry.mode()))),
                     component("rating", rating),
                     placeholder("ago", ago(now - entry.endedAt())),
                     placeholder("duration", MatchSummary.duration(entry.durationMillis())))).build(),

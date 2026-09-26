@@ -2,6 +2,7 @@ package gg.kumite.paper.storage;
 
 import gg.kumite.core.match.CombatStats;
 import gg.kumite.core.match.EndReason;
+import gg.kumite.core.match.MatchMode;
 import java.util.List;
 import java.util.UUID;
 
@@ -12,6 +13,7 @@ import java.util.UUID;
  * @param kit        kit id
  * @param arena      arena id
  * @param ranked     ranked match
+ * @param mode       how the teams came about
  * @param season     season id (ranked only), or {@code null}
  * @param startedAt  epoch millis when the match was created
  * @param endedAt    epoch millis when it ended
@@ -24,6 +26,7 @@ public record MatchRecord(
         String kit,
         String arena,
         boolean ranked,
+        MatchMode mode,
         Integer season,
         long startedAt,
         long endedAt,
@@ -34,6 +37,12 @@ public record MatchRecord(
 
     public MatchRecord {
         players = List.copyOf(players);
+    }
+
+    /** A 1v1 match. */
+    public MatchRecord(String id, String kit, String arena, boolean ranked, Integer season, long startedAt,
+                       long endedAt, Integer winnerTeam, EndReason endReason, List<Participant> players) {
+        this(id, kit, arena, ranked, MatchMode.SOLO, season, startedAt, endedAt, winnerTeam, endReason, players);
     }
 
     public long durationMillis() {
