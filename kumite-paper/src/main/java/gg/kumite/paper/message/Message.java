@@ -368,7 +368,7 @@ public enum Message {
     BOT_DIFFICULTY_CUSTOM("bot.difficulty.custom", "id"),
     BOT_MENU_TITLE("bot.menu.title"),
     BOT_MENU_INFO("bot.menu.info"),
-    BOT_MENU_DIFFICULTY("bot.menu.difficulty", "difficulty", "reach", "cps", "accuracy", "heals"),
+    BOT_MENU_DIFFICULTY("bot.menu.difficulty", "difficulty", "reach", "charge", "accuracy", "heals"),
     BOT_KITS_TITLE("bot.kits.title", "difficulty"),
     BOT_KITS_INFO("bot.kits.info", "difficulty"),
     BOT_KITS_KIT("bot.kits.kit", "kit", "difficulty"),

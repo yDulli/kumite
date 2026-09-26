@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 class BotMovementTest {
 
-    private final BotDifficulty hard = new BotDifficulty("hard", 3.0, 8, 0.9, 0.27, 0.12, 0.4, true, 1.0);
+    private final BotDifficulty hard = new BotDifficulty("hard", 3.0, 0.9, 0.9, 0.27, 0.12, 0.4, true, 1.0);
 
     @Test
     void walksStraightAtAFarTarget() {
@@ -41,10 +41,10 @@ class BotMovementTest {
     }
 
     @Test
-    void attackIntervalFollowsTheClickRate() {
-        assertThat(hard.attackInterval()).isEqualTo(3);
-        assertThat(new BotDifficulty("easy", 2.5, 2, 0.5, 0.2, 0, 0, false, 1).attackInterval()).isEqualTo(10);
-        assertThatThrownBy(() -> new BotDifficulty("broken", 0, 5, 1, 0.2, 0, 0, false, 1))
+    void chargeStaysBetweenATenthAndAFullHit() {
+        assertThat(new BotDifficulty("spam", 2.5, 0, 0.5, 0.2, 0, 0, false, 1).charge()).isEqualTo(0.1);
+        assertThat(new BotDifficulty("patient", 2.5, 3, 0.5, 0.2, 0, 0, false, 1).charge()).isEqualTo(1.0);
+        assertThatThrownBy(() -> new BotDifficulty("broken", 0, 1, 1, 0.2, 0, 0, false, 1))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

@@ -1215,12 +1215,12 @@ bot:
       <brand><bold>Practice bots</bold></brand>
       <muted>Fight a bot with any kit –</muted>
       <muted>no rating, no stats, just practice</muted>
-    # Placeholders: <difficulty> <reach> (blocks) <cps> (hits per second) <accuracy> (percent) <heals> (on/off)
+    # Placeholders: <difficulty> <reach> (blocks) <charge> (percent of the attack cooldown it waits for) <accuracy> (percent) <heals> (on/off)
     difficulty: |-
       <difficulty>
       <dark_gray><st>                         </st></dark_gray>
       <muted>▪ Reach:</muted> <accent><reach></accent> <muted>blocks</muted>
-      <muted>▪ Hits:</muted> <accent><cps></accent><muted>/s</muted>
+      <muted>▪ Hits at:</muted> <accent><charge>%</accent> <muted>charge</muted>
       <muted>▪ Aim:</muted> <accent><accuracy>%</accent>
       <muted>▪ Heals:</muted> <heals>
 

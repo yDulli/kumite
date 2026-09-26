@@ -4,6 +4,7 @@ import static gg.kumite.paper.message.MessageService.component;
 import static gg.kumite.paper.message.MessageService.formatted;
 import static gg.kumite.paper.message.MessageService.placeholder;
 
+import gg.kumite.core.bot.AttackCooldown;
 import gg.kumite.core.bot.BotDifficulty;
 import gg.kumite.core.bot.BotMovement;
 import gg.kumite.core.kit.WinCondition;
@@ -85,6 +86,8 @@ public final class BotService implements Listener {
         private LivingEntity body;
         private int tick;
         private int nextAttack;
+        /** Tick of the last swing: the weapon charges from there (attack cooldown). */
+        private int lastSwing = -1000;
         private int steerAgain;
         private int strafing = 1;
         private int switchStrafe;
@@ -301,6 +304,7 @@ public final class BotService implements Listener {
         }
         bot.steerAgain = 0;
         bot.nextHeal = 0;
+        bot.lastSwing = bot.tick - 1000;
     }
 
     /** The best melee weapon of the kit's hotbar (swords and axes), else nothing. */
@@ -419,19 +423,27 @@ public final class BotService implements Listener {
         return ahead.getBlock().isSolid();
     }
 
+    /**
+     * Swings once the weapon is charged as far as the difficulty waits for (attack cooldown of 1.9+, like players);
+     * earlier swings do less damage.
+     */
     private void attack(Bot bot, Player target, double distance) {
-        if (bot.tick < bot.nextAttack || distance > bot.difficulty.reach() || !bot.body.hasLineOfSight(target)) {
+        ItemStack weapon = bot.body.getEquipment() == null ? null : bot.body.getEquipment().getItemInMainHand();
+        double speed = BotWeapons.attackSpeed(weapon);
+        double charge = AttackCooldown.charge(bot.tick - bot.lastSwing, speed);
+        if (bot.tick < bot.nextAttack || charge < bot.difficulty.charge() || distance > bot.difficulty.reach()
+                || !bot.body.hasLineOfSight(target)) {
             return;
         }
-        int interval = bot.difficulty.attackInterval();
-        bot.nextAttack = bot.tick + interval + ThreadLocalRandom.current().nextInt(Math.max(1, interval / 2 + 1));
+        bot.lastSwing = bot.tick;
+        // A short reaction time on top of the cooldown, so the rhythm is not machine-exact.
+        bot.nextAttack = bot.tick + (int) Math.ceil(AttackCooldown.ticks(speed) * bot.difficulty.charge())
+                + ThreadLocalRandom.current().nextInt(3);
         bot.body.swingMainHand();
         if (ThreadLocalRandom.current().nextDouble() >= bot.difficulty.accuracy()) {
             return;
         }
-        ItemStack weapon = bot.body.getEquipment() == null ? null : bot.body.getEquipment().getItemInMainHand();
-        double damage = BotWeapons.damage(weapon) * bot.difficulty.damage();
-        target.damage(damage, bot.body);
+        target.damage(BotWeapons.damage(weapon, charge) * bot.difficulty.damage(), bot.body);
     }
 
     private void heal(Bot bot) {

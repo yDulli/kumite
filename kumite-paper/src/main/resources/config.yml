@@ -184,15 +184,16 @@ bots:
   # Kits you can fight bots in (bots fight with the kit's armor and best melee weapon). [] = every kit.
   kits: [nodebuff, debuff, gapple, classic, sumo, builduhc]
   # The difficulties (add or change as you like; deleted ones stay deleted):
-  #   reach: attack range in blocks · hits-per-second · accuracy: share of hits that land (0–1)
+  #   reach: attack range in blocks · charge: how far the attack cooldown must be charged before it hits (0.1–1;
+  #   1 = only full hits, lower = earlier and weaker hits, like a player) · accuracy: share of hits that land (0–1)
   #   speed, strafe: blocks per tick (a sprinting player makes about 0.28) · heal-at: heals below this share of its
   #   health with the kit's healing potions or golden apples (0 = never) · jump-reset: takes less knockback
   #   damage: multiplier for its hits
   difficulties:
-    easy: { reach: 2.5, hits-per-second: 3, accuracy: 0.6, speed: 0.2, strafe: 0.0, heal-at: 0.0, jump-reset: false, damage: 0.8 }
-    medium: { reach: 2.8, hits-per-second: 5, accuracy: 0.75, speed: 0.24, strafe: 0.08, heal-at: 0.3, jump-reset: false, damage: 1.0 }
-    hard: { reach: 3.0, hits-per-second: 7, accuracy: 0.88, speed: 0.27, strafe: 0.12, heal-at: 0.4, jump-reset: true, damage: 1.0 }
-    expert: { reach: 3.0, hits-per-second: 10, accuracy: 0.95, speed: 0.29, strafe: 0.16, heal-at: 0.5, jump-reset: true, damage: 1.0 }
+    easy: { reach: 2.5, charge: 0.6, accuracy: 0.6, speed: 0.2, strafe: 0.0, heal-at: 0.0, jump-reset: false, damage: 0.8 }
+    medium: { reach: 2.8, charge: 0.8, accuracy: 0.75, speed: 0.24, strafe: 0.08, heal-at: 0.3, jump-reset: false, damage: 1.0 }
+    hard: { reach: 3.0, charge: 0.92, accuracy: 0.88, speed: 0.27, strafe: 0.12, heal-at: 0.4, jump-reset: true, damage: 1.0 }
+    expert: { reach: 3.0, charge: 1.0, accuracy: 0.95, speed: 0.29, strafe: 0.16, heal-at: 0.5, jump-reset: true, damage: 1.0 }
 
 # Extra console output for troubleshooting. Toggle at runtime with /kumite debug [category].
 debug:

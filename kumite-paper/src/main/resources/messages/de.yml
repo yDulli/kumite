@@ -1215,12 +1215,12 @@ bot:
       <brand><bold>Übungs-Bots</bold></brand>
       <muted>Kämpfe mit jedem Kit gegen einen Bot –</muted>
       <muted>ohne Rating, ohne Statistik, nur Übung</muted>
-    # Platzhalter: <difficulty> <reach> (Blöcke) <cps> (Schläge pro Sekunde) <accuracy> (Prozent) <heals> (an/aus)
+    # Platzhalter: <difficulty> <reach> (Blöcke) <charge> (wie weit der Angriff aufgeladen ist, in Prozent) <accuracy> (Prozent) <heals> (an/aus)
     difficulty: |-
       <difficulty>
       <dark_gray><st>                         </st></dark_gray>
       <muted>▪ Reichweite:</muted> <accent><reach></accent> <muted>Blöcke</muted>
-      <muted>▪ Schläge:</muted> <accent><cps></accent><muted>/s</muted>
+      <muted>▪ Schlägt bei:</muted> <accent><charge>%</accent> <muted>Aufladung</muted>
       <muted>▪ Treffer:</muted> <accent><accuracy>%</accent>
       <muted>▪ Heilt sich:</muted> <heals>
 

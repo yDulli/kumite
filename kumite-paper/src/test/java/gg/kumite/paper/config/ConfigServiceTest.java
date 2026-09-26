@@ -60,13 +60,13 @@ class ConfigServiceTest {
     void brokenBotDifficultiesAreSkippedAndOwnOnesAreKept() throws Exception {
         service().load();
         replaceInConfig("accuracy: 0.6, speed: 0.2,", "accuracy: 0.6, speed: 0,");
-        replaceInConfig("    expert: {", "    sweaty: { reach: 3.1, hits-per-second: 12 }\n    expert: {");
+        replaceInConfig("    expert: {", "    sweaty: { reach: 3.1, charge: 0.7 }\n    expert: {");
 
         LoadedConfig loaded = service().load();
 
         assertThat(loaded.warnings()).singleElement().asString().contains("bots.difficulties.easy");
         assertThat(loaded.config().bots().difficulties()).containsOnlyKeys("medium", "hard", "sweaty", "expert");
-        assertThat(loaded.config().bots().difficulty("sweaty").hitsPerSecond()).isEqualTo(12);
+        assertThat(loaded.config().bots().difficulty("sweaty").charge()).isEqualTo(0.7);
         // Deleted difficulties stay deleted after the next start.
         assertThat(service().load().config().bots().difficulties()).doesNotContainKey("easy");
     }

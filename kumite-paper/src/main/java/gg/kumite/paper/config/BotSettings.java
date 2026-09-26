@@ -32,10 +32,10 @@ public record BotSettings(boolean enabled, List<String> kits, Map<String, BotDif
 
     private static Map<String, BotDifficulty> defaults() {
         Map<String, BotDifficulty> map = new LinkedHashMap<>();
-        map.put("easy", new BotDifficulty("easy", 2.5, 3, 0.6, 0.20, 0.0, 0.0, false, 0.8));
-        map.put("medium", new BotDifficulty("medium", 2.8, 5, 0.75, 0.24, 0.08, 0.3, false, 1.0));
-        map.put("hard", new BotDifficulty("hard", 3.0, 7, 0.88, 0.27, 0.12, 0.4, true, 1.0));
-        map.put("expert", new BotDifficulty("expert", 3.0, 10, 0.95, 0.29, 0.16, 0.5, true, 1.0));
+        map.put("easy", new BotDifficulty("easy", 2.5, 0.6, 0.6, 0.20, 0.0, 0.0, false, 0.8));
+        map.put("medium", new BotDifficulty("medium", 2.8, 0.8, 0.75, 0.24, 0.08, 0.3, false, 1.0));
+        map.put("hard", new BotDifficulty("hard", 3.0, 0.92, 0.88, 0.27, 0.12, 0.4, true, 1.0));
+        map.put("expert", new BotDifficulty("expert", 3.0, 1.0, 0.95, 0.29, 0.16, 0.5, true, 1.0));
         return map;
     }
 
@@ -64,7 +64,10 @@ public record BotSettings(boolean enabled, List<String> kits, Map<String, BotDif
                 try {
                     difficulties.put(id, new BotDifficulty(id,
                             level.getDouble("reach", 3.0),
-                            level.getDouble("hits-per-second", 6),
+                            // Difficulties from before the attack cooldown had hits-per-second: their charge
+                            // comes from the default difficulty with the same name.
+                            level.getDouble("charge", DEFAULT_DIFFICULTIES.containsKey(id)
+                                    ? DEFAULT_DIFFICULTIES.get(id).charge() : 0.9),
                             level.getDouble("accuracy", 0.8),
                             level.getDouble("speed", 0.25),
                             level.getDouble("strafe", 0.1),

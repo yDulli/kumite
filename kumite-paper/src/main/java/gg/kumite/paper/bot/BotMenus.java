@@ -77,7 +77,7 @@ public final class BotMenus {
                 button(slots.get(i), Items.of(icon(difficulty)).text(messages.lines(Message.BOT_MENU_DIFFICULTY,
                         component("difficulty", bots.difficultyName(difficulty)),
                         placeholder("reach", String.format(Locale.ROOT, "%.1f", difficulty.reach())),
-                        placeholder("cps", String.format(Locale.ROOT, "%.0f", difficulty.hitsPerSecond())),
+                        placeholder("charge", Math.round(difficulty.charge() * 100)),
                         placeholder("accuracy", Math.round(difficulty.accuracy() * 100)),
                         component("heals", messages.render(difficulty.healAt() > 0 ? Message.SETTINGS_STATE_ON
                                 : Message.SETTINGS_STATE_OFF)))).build(), click -> {
