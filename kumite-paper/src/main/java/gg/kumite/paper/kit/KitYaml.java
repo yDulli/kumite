@@ -38,9 +38,9 @@ final class KitYaml {
                 # death | fall (Sumo: falling out of the arena loses the round)
                 win-condition: %6$s
                 # Best of how many rounds (1, 3, 5, …).
-                rounds: %15$d
+                rounds: %14$d
                 # Players may add extra items from the kit room in the kit editor (items: /kumite kit room %1$s).
-                kit-room: %16$s
+                kit-room: %15$s
                 rules:
                   # Players may place and break blocks.
                   build: %7$s
@@ -50,14 +50,12 @@ final class KitYaml {
                   natural-regen: %9$s
                   # Players take fall damage.
                   fall-damage: %10$s
-                  # 1.8 combat feel: no attack cooldown, no sweep attacks.
-                  legacy-combat: %11$s
                   # Time between two ender pearls (0s = vanilla).
-                  pearl-cooldown: %12$s
+                  pearl-cooldown: %11$s
                   # The match ends in a draw after this time.
-                  max-duration: %13$s
+                  max-duration: %12$s
                   # Knockback profile from knockback.yml.
-                  knockback: %14$s
+                  knockback: %13$s
                 """.formatted(
                 kit.id(),
                 quote(kit.displayName()),
@@ -69,7 +67,6 @@ final class KitYaml {
                 rules.hunger(),
                 rules.naturalRegen(),
                 rules.fallDamage(),
-                rules.legacyCombat(),
                 Durations.format(rules.pearlCooldown()),
                 Durations.format(rules.maxDuration()),
                 rules.knockback(),
@@ -113,7 +110,6 @@ final class KitYaml {
                 yaml.getBoolean("rules.hunger", d.hunger()),
                 yaml.getBoolean("rules.natural-regen", d.naturalRegen()),
                 yaml.getBoolean("rules.fall-damage", d.fallDamage()),
-                yaml.getBoolean("rules.legacy-combat", d.legacyCombat()),
                 duration(yaml, "rules.pearl-cooldown", d.pearlCooldown(), false, file, warnings),
                 duration(yaml, "rules.max-duration", d.maxDuration(), true, file, warnings),
                 yaml.getString("rules.knockback", d.knockback()).toLowerCase(Locale.ROOT));

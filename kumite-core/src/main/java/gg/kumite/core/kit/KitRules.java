@@ -9,7 +9,6 @@ import java.time.Duration;
  * @param hunger        hunger drains
  * @param naturalRegen  health regenerates from saturation
  * @param fallDamage    players take fall damage
- * @param legacyCombat  1.8 feel: no attack cooldown, no sweep attacks
  * @param pearlCooldown cooldown between ender pearls ({@link Duration#ZERO} = vanilla)
  * @param maxDuration   the match ends in a draw after this time
  * @param knockback     knockback profile id from knockback.yml
@@ -19,13 +18,12 @@ public record KitRules(
         boolean hunger,
         boolean naturalRegen,
         boolean fallDamage,
-        boolean legacyCombat,
         Duration pearlCooldown,
         Duration maxDuration,
         String knockback
 ) {
 
-    public static final KitRules DEFAULT = new KitRules(false, true, true, true, true,
+    public static final KitRules DEFAULT = new KitRules(false, true, true, true,
             Duration.ofSeconds(15), Duration.ofMinutes(10), "default");
 
     public KitRules {

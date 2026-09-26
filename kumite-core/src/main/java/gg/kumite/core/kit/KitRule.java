@@ -19,7 +19,6 @@ public enum KitRule {
     HUNGER("hunger", Type.BOOLEAN),
     NATURAL_REGEN("natural-regen", Type.BOOLEAN),
     FALL_DAMAGE("fall-damage", Type.BOOLEAN),
-    LEGACY_COMBAT("legacy-combat", Type.BOOLEAN),
     PEARL_COOLDOWN("pearl-cooldown", Type.DURATION),
     MAX_DURATION("max-duration", Type.DURATION),
     KNOCKBACK("knockback", Type.KNOCKBACK),
@@ -69,7 +68,6 @@ public enum KitRule {
             case HUNGER -> String.valueOf(rules.hunger());
             case NATURAL_REGEN -> String.valueOf(rules.naturalRegen());
             case FALL_DAMAGE -> String.valueOf(rules.fallDamage());
-            case LEGACY_COMBAT -> String.valueOf(rules.legacyCombat());
             case PEARL_COOLDOWN -> Durations.format(rules.pearlCooldown());
             case MAX_DURATION -> Durations.format(rules.maxDuration());
             case KNOCKBACK -> rules.knockback();
@@ -90,21 +88,19 @@ public enum KitRule {
         KitRules r = kit.rules();
         return switch (this) {
             case BUILD -> kit.withRules(new KitRules(bool(value), r.hunger(), r.naturalRegen(), r.fallDamage(),
-                    r.legacyCombat(), r.pearlCooldown(), r.maxDuration(), r.knockback()));
+                    r.pearlCooldown(), r.maxDuration(), r.knockback()));
             case HUNGER -> kit.withRules(new KitRules(r.build(), bool(value), r.naturalRegen(), r.fallDamage(),
-                    r.legacyCombat(), r.pearlCooldown(), r.maxDuration(), r.knockback()));
+                    r.pearlCooldown(), r.maxDuration(), r.knockback()));
             case NATURAL_REGEN -> kit.withRules(new KitRules(r.build(), r.hunger(), bool(value), r.fallDamage(),
-                    r.legacyCombat(), r.pearlCooldown(), r.maxDuration(), r.knockback()));
+                    r.pearlCooldown(), r.maxDuration(), r.knockback()));
             case FALL_DAMAGE -> kit.withRules(new KitRules(r.build(), r.hunger(), r.naturalRegen(), bool(value),
-                    r.legacyCombat(), r.pearlCooldown(), r.maxDuration(), r.knockback()));
-            case LEGACY_COMBAT -> kit.withRules(new KitRules(r.build(), r.hunger(), r.naturalRegen(), r.fallDamage(),
-                    bool(value), r.pearlCooldown(), r.maxDuration(), r.knockback()));
+                    r.pearlCooldown(), r.maxDuration(), r.knockback()));
             case PEARL_COOLDOWN -> kit.withRules(new KitRules(r.build(), r.hunger(), r.naturalRegen(),
-                    r.fallDamage(), r.legacyCombat(), Durations.parse(value), r.maxDuration(), r.knockback()));
+                    r.fallDamage(), Durations.parse(value), r.maxDuration(), r.knockback()));
             case MAX_DURATION -> kit.withRules(new KitRules(r.build(), r.hunger(), r.naturalRegen(),
-                    r.fallDamage(), r.legacyCombat(), r.pearlCooldown(), positive(Durations.parse(value)), r.knockback()));
+                    r.fallDamage(), r.pearlCooldown(), positive(Durations.parse(value)), r.knockback()));
             case KNOCKBACK -> kit.withRules(new KitRules(r.build(), r.hunger(), r.naturalRegen(), r.fallDamage(),
-                    r.legacyCombat(), r.pearlCooldown(), r.maxDuration(), profile(value)));
+                    r.pearlCooldown(), r.maxDuration(), profile(value)));
             case RANKED -> kit.withRanked(bool(value));
             case WIN_CONDITION -> kit.withWinCondition(WinCondition.byId(value).orElseThrow(() ->
                     new IllegalArgumentException("Use " + Arrays.stream(WinCondition.values())

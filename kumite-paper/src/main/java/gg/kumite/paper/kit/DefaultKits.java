@@ -34,7 +34,7 @@ public final class DefaultKits {
 
     private static KitRules rules(boolean build, boolean hunger, boolean naturalRegen, boolean fallDamage,
                                   Duration pearlCooldown, Duration maxDuration, String knockback) {
-        return new KitRules(build, hunger, naturalRegen, fallDamage, true, pearlCooldown, maxDuration, knockback);
+        return new KitRules(build, hunger, naturalRegen, fallDamage, pearlCooldown, maxDuration, knockback);
     }
 
     private static final KitRules POT_RULES = rules(false, true, true, true, Duration.ofSeconds(15),

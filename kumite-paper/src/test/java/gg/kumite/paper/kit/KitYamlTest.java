@@ -44,7 +44,6 @@ class KitYamlTest {
                   hunger: true
                   natural-regen: true
                   fall-damage: true
-                  legacy-combat: true         # kein Angriffs-Cooldown, kein Sweep
                   pearl-cooldown: 15s
                   max-duration: 10m
                   knockback: default          # Profil aus knockback.yml
@@ -56,7 +55,6 @@ class KitYamlTest {
         assertThat(warnings).isEmpty();
         assertThat(kit.icon()).isEqualTo("splash_potion");
         assertThat(kit.ranked()).isTrue();
-        assertThat(kit.rules().legacyCombat()).isTrue();
         assertThat(kit.rules().pearlCooldown()).hasSeconds(15);
     }
 

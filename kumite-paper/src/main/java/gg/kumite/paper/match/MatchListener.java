@@ -98,12 +98,6 @@ public final class MatchListener implements Listener {
                     return;
                 }
             }
-            case ENTITY_SWEEP_ATTACK -> {
-                if (rules.legacyCombat()) {
-                    event.setCancelled(true);
-                    return;
-                }
-            }
             case VOID -> {
                 event.setCancelled(true);
                 matches.eliminate(match, victim);

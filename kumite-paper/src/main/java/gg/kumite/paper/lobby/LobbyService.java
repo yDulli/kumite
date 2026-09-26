@@ -4,7 +4,6 @@ import gg.kumite.core.log.KumiteLogger;
 import gg.kumite.paper.config.HotbarSettings;
 import gg.kumite.paper.config.LobbySettings;
 import gg.kumite.paper.party.PartyService;
-import gg.kumite.paper.player.LegacyCombat;
 import gg.kumite.paper.player.PlayerStateService.Activity;
 import gg.kumite.paper.player.PlayerStateService;
 import gg.kumite.paper.util.Files2;
@@ -219,7 +218,6 @@ public final class LobbyService {
         player.setGameMode(gameMode);
         player.setAllowFlight(gameMode == GameMode.CREATIVE || gameMode == GameMode.SPECTATOR);
         player.setFlying(gameMode == GameMode.SPECTATOR);
-        LegacyCombat.disable(player);
         AttributeInstance maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
         player.setHealth(maxHealth == null ? 20.0 : maxHealth.getValue());
         player.setFoodLevel(20);

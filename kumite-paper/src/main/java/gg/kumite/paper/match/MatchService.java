@@ -34,7 +34,6 @@ import gg.kumite.paper.kit.Loadouts;
 import gg.kumite.paper.lobby.LobbyService;
 import gg.kumite.paper.message.Message;
 import gg.kumite.paper.message.MessageService;
-import gg.kumite.paper.player.LegacyCombat;
 import gg.kumite.paper.player.PlayerStateService.Activity;
 import gg.kumite.paper.player.PlayerStateService;
 import gg.kumite.paper.player.SettingsService;
@@ -507,9 +506,6 @@ public final class MatchService {
         player.setSaturation(20f);
         ItemStack[] items = loadouts.items(player.getUniqueId(), kit);
         player.getInventory().setContents(items);
-        if (kit.kit().rules().legacyCombat()) {
-            LegacyCombat.enable(player);
-        }
     }
 
     private void fight(Match match) {

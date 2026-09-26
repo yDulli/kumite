@@ -9,12 +9,15 @@ import gg.kumite.core.kit.WinCondition;
 import gg.kumite.core.util.Durations;
 import gg.kumite.paper.menu.Items;
 import gg.kumite.paper.menu.Menu;
+import gg.kumite.paper.menu.MenuLayout;
 import gg.kumite.paper.message.Message;
 import gg.kumite.paper.message.MessageService;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.IntStream;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 
@@ -23,12 +26,17 @@ import org.bukkit.Material;
  */
 final class KitRulesMenu extends Menu {
 
+    /** Six rows like every menu: the kit on top, the rules centered in the middle rows. */
+    private static final MenuLayout LAYOUT = new MenuLayout(6, Material.BLACK_STAINED_GLASS_PANE, null,
+            Map.of("rules", IntStream.rangeClosed(1, 4)
+                    .flatMap(row -> IntStream.rangeClosed(row * 9 + 1, row * 9 + 7)).boxed().toList()), true);
+
     private final KitService kits;
     private final MessageService messages;
     private final String kitId;
 
     KitRulesMenu(KitService kits, MessageService messages, LoadedKit kit) {
-        super(3, messages.render(Message.KIT_RULES_TITLE, formatted("kit", kit.kit().displayName())));
+        super(6, messages.render(Message.KIT_RULES_TITLE, formatted("kit", kit.kit().displayName())));
         this.kits = kits;
         this.messages = messages;
         this.kitId = kit.id();
@@ -43,14 +51,16 @@ final class KitRulesMenu extends Menu {
         }
         Kit kit = loaded.kit();
         KitRule[] rules = KitRule.values();
-        for (int i = 0; i < rules.length; i++) {
+        List<Integer> slots = LAYOUT.content("rules", rules.length, size());
+        for (int i = 0; i < slots.size(); i++) {
             KitRule rule = rules[i];
             List<Component> lines = new ArrayList<>(messages.lines(Message.KIT_RULES_ENTRY,
                     placeholder("rule", rule.id()), placeholder("value", rule.format(kit))));
             lines.addAll(messages.lines(hint(rule), placeholder("kit", kitId), placeholder("rule", rule.id())));
-            button(i, Items.of(icon(rule, kit)).text(lines).build(), click -> change(click, rule));
+            button(slots.get(i), Items.of(icon(rule, kit)).text(lines).build(), click -> change(click, rule));
         }
-        item(22, Items.from(loaded.icon()).name(messages.format(kit.displayName())).build());
+        item(4, Items.from(loaded.icon()).name(messages.format(kit.displayName())).build());
+        fill(LAYOUT);
     }
 
     private void change(Click click, KitRule rule) {

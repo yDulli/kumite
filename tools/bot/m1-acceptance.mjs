@@ -268,19 +268,19 @@ async function kitTest() {
   console.log(`      admin steps for the kit took ${((Date.now() - started) / 1000).toFixed(1)} s (bot)`);
   check('kit list', !!(await command('kumite kit list', /nodebuff\) · ranked · arenas: classic · 37 items/)));
 
-  // Rules menu: slot 4 is legacy-combat (on by default); a click switches it off.
+  // Rules menu (six rows, rules centered from slot 19): slot 22 is fall-damage (on by default); a click switches it off.
   const rules = await openWindow('kumite kit rule nodebuff');
   check('rules menu opens', !!rules);
   if (rules) {
     await sleep(400);
-    const before = rules.slots[4]?.name;
-    await bot.clickWindow(4, 0, 0);
+    const before = rules.slots[22]?.name;
+    await bot.clickWindow(22, 0, 0);
     await sleep(600);
-    const after = bot.currentWindow?.slots[4]?.name;
-    check('rules menu toggles legacy-combat', before === 'lime_dye' && after === 'gray_dye', `${before} → ${after}`);
+    const after = bot.currentWindow?.slots[22]?.name;
+    check('rules menu toggles fall-damage', before === 'lime_dye' && after === 'gray_dye', `${before} → ${after}`);
     bot.closeWindow(bot.currentWindow ?? rules);
     await sleep(300);
-    check('rule change was saved', !!(await command('kumite kit rule nodebuff legacy-combat true', /legacy-combat → true/)));
+    check('rule change was saved', !!(await command('kumite kit rule nodebuff fall-damage true', /fall-damage → true/)));
   }
 
   // Preview: row 3 of the menu shows the hotbar (slot 27 = hotbar 0), slot 45 the helmet.
