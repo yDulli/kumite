@@ -137,6 +137,11 @@ function safeJson(text) {
   }
 }
 
+/** The kit icons of a kit menu: without the frame (glass panes) and the info item at the top (a head). */
+function kitIcons(window) {
+  return window.containerItems().filter((item) => !item.name.endsWith('_stained_glass_pane') && item.name !== 'player_head');
+}
+
 /** The ranked line (placement, placed or rating change) of one player in a match summary. */
 function ratingLine(summary, name) {
   if (!summary) return '';
@@ -176,7 +181,7 @@ async function rankedSumoLoss(label) {
 
 async function rankedMenu() {
   const window = await admin.openWindow('ranked');
-  const kits = window ? window.containerItems() : [];
+  const kits = window ? kitIcons(window) : [];
   const texts = kits.map(itemText);
   check('/ranked opens the ranked kits', !!window && kits.length === 5, `${kits.length} kits`);
   check('ranked menu shows the placement progress', texts.some((text) => /Placement 0\/5/.test(text)),

@@ -368,15 +368,16 @@ async function kitRoomAndTrims() {
   const editor2 = back ?? editor;
 
   const trims = await newbie.click(editor2, 14);
-  check('the trim menu lists patterns and materials', !!trims && trims.slots[0]?.name?.endsWith('_armor_trim_smithing_template')
-      && trims.containerItems().some((item) => item.name === 'gold_ingot'), trims?.slots[0]?.name);
-  if (trims) {
-    await newbie.click(trims, 0);
+  const template = trims?.containerItems().find((item) => item.name.endsWith('_armor_trim_smithing_template'));
+  check('the trim menu lists patterns and materials', !!template
+      && trims.containerItems().some((item) => item.name === 'gold_ingot'), template?.name);
+  if (template) {
+    await newbie.click(trims, template.slot);
     await sleep(400);
     const gold = trims.containerItems().find((item) => item.name === 'gold_ingot');
     await newbie.click(trims, gold.slot);
     await sleep(400);
-    check('the chosen pattern and material are marked', /Selected/.test(itemText(trims.slots[0]))
+    check('the chosen pattern and material are marked', /Selected/.test(itemText(trims.slots[template.slot]))
         && /Selected/.test(itemText(trims.slots[gold.slot])));
   }
   const editor3 = trims ? await newbie.click(trims, 49) : editor2;
@@ -412,7 +413,9 @@ async function holograms() {
   await sleep(3000);
   const display = Object.values(admin.bot.entities).find((entity) => entity.name === 'text_display'
       && entity.position.distanceTo(admin.bot.entity.position) < 4);
-  const text = display ? JSON.stringify(display.metadata) : '';
+  // The text component (gradients split it into one part per letter), as plain text.
+  const text = display ? display.metadata.filter((value) => value && typeof value === 'object')
+      .map((value) => plainText(value)).join(' ') : '';
   check('a text display shows the leaderboard', !!display && /TOP/.test(text) && /Sumo/.test(text)
       && /(KumiteRival|No one is placed yet)/.test(text), text.slice(0, 300));
   check('/kumite hologram list', !!(await admin.command('kumite hologram list', /m4test/, 3000)));
@@ -439,14 +442,15 @@ async function configurableMenus() {
   }
   const file = join(folder, 'menus.yml');
   const original = readFileSync(file, 'utf8');
-  const block = ['queue:', '  rows: 0', '  filler: ""', '  slots:', '    kits: []'].join('\n');
-  if (!original.includes(block)) {
-    check('menus.yml has the default queue layout', false);
+  const section = original.match(/\nqueue:\n(?: .*\n)+/);
+  if (!section) {
+    check('menus.yml has a queue section', false);
     return;
   }
   try {
-    writeFileSync(file, original.replace(block,
-        ['queue:', '  rows: 3', '  filler: black_stained_glass_pane', '  slots:', '    kits: ["10-16"]'].join('\n')));
+    const custom = ['', 'queue:', '  rows: 3', '  border: ""', '  filler: black_stained_glass_pane', '  slots:',
+      '    kits: ["10-16"]', ''].join('\n');
+    writeFileSync(file, original.replace(section[0], custom));
     await admin.command('kumite reload', /Reloaded/, 5000);
     const window = await newbie.openWindow('queue');
     const slots = window ? window.slots.slice(0, 27) : [];
@@ -460,12 +464,42 @@ async function configurableMenus() {
   }
 }
 
+/** The small-caps font (theme.small-caps): texts change, player names stay as they are. */
+async function smallCapsFont() {
+  const folder = process.env.KUMITE_PLUGIN_DIR;
+  if (!folder) {
+    console.log('  (skipped: KUMITE_PLUGIN_DIR not set)');
+    return;
+  }
+  const file = join(folder, 'config.yml');
+  const original = readFileSync(file, 'utf8');
+  if (!/small-caps: false/.test(original)) {
+    check('config.yml has small-caps: false for the bot tests', false);
+    return;
+  }
+  try {
+    writeFileSync(file, original.replace('small-caps: false', 'small-caps: true'));
+    await admin.command('kumite reload', /Reloaded/, 5000);
+    await sleep(500);
+    const ranked = itemText(newbie.hotbar(1)).split('\n')[0];
+    check('small caps: hotbar items', ranked === 'ʀᴀɴᴋᴇᴅ · ʀɪɢʜᴛ-ᴄʟɪᴄᴋ', ranked);
+    const challenged = await admin.command('duel KumiteRival sumo', /ᴄʜᴀʟʟᴇɴɢᴇᴅ KumiteRival ᴛᴏ ꜱᴜᴍᴏ/, 3000);
+    check('small caps: chat, with the player name unchanged', !!challenged, challenged?.[0]);
+    const help = await admin.command('kumite', /\/kumite reload/, 3000);
+    check('small caps: admin messages keep normal letters', !!help);
+  } finally {
+    writeFileSync(file, original);
+    await admin.command('kumite reload', /Reloaded/, 5000);
+  }
+}
+
 async function main() {
   await admin.connect();
   await rival.connect();
   await ensureSeason();
   await newbie.connect();
-  const steps = [firstRankedMatch, lobbyAndTablist, settings, kitRoomAndTrims, holograms, configurableMenus];
+  const steps = [firstRankedMatch, lobbyAndTablist, settings, kitRoomAndTrims, holograms, configurableMenus,
+    smallCapsFont];
   for (const step of steps) {
     console.log(`── ${step.name}`);
     try {

@@ -196,6 +196,11 @@ function onlyLobbyHotbar(player) {
       && /right-click/.test(name(item)));
 }
 
+/** The kit icons of a kit menu: without the frame (glass panes) and the info item at the top (a head). */
+function kitIcons(window) {
+  return window.containerItems().filter((item) => !item.name.endsWith('_stained_glass_pane') && item.name !== 'player_head');
+}
+
 async function backInLobby(player, timeout = 8000) {
   return waitUntil(() => !player.inArena() && player.bot.game.gameMode === 'adventure' && onlyLobbyHotbar(player),
       timeout);
@@ -217,7 +222,7 @@ async function queueMenu() {
   const opened = new Promise((resolve) => admin.bot.once('windowOpen', resolve));
   admin.bot.chat('/queue');
   const window = await Promise.race([opened, sleep(5000).then(() => null)]);
-  const kits = window ? window.containerItems().length : 0;
+  const kits = window ? kitIcons(window).length : 0;
   check('/queue opens the kit menu', !!window && kits === 7, `${kits} kits`);
   if (window) {
     const classic = window.containerItems().find((item) => item.name === 'iron_sword');

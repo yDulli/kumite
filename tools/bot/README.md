@@ -13,7 +13,9 @@ In-game acceptance tests played by [Mineflayer](https://github.com/PrismarineJS/
    - `server.properties`: `online-mode=false`, `level-type=minecraft\:flat`, `spawn-protection=0`
    - `ops.json`: make `KumiteBot` an operator
      (offline UUID `/op KumiteBot` in the server console after the bot joined once works too).
-4. Start the server.
+4. In `plugins/Kumite/config.yml`: `theme: { small-caps: false }` – the scenarios compare texts in normal letters
+   (`m4` switches the small-caps font on once to check it).
+5. Start the server.
 
 ## Scenarios
 
