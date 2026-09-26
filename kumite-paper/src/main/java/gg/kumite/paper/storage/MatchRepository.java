@@ -159,6 +159,68 @@ public final class MatchRepository {
     }
 
     /**
+     * One player of a stored match, for the match page.
+     *
+     * @param ratingBefore rating before (ranked), or {@code null}
+     * @param health       health at the end, -1 if not stored
+     */
+    public record StoredPlayer(UUID uuid, String name, int team, Integer ratingBefore, Integer ratingAfter,
+                               CombatStats.Summary stats, double health) {
+    }
+
+    /**
+     * A stored match with all its players, for the match page.
+     *
+     * @param winnerTeam the winning team, or {@code null} for a draw or an aborted match
+     */
+    public record StoredMatch(String id, String kit, String arena, boolean ranked, Integer season, MatchMode mode,
+                              long startedAt, long endedAt, long durationMillis, Integer winnerTeam, String endReason,
+                              List<StoredPlayer> players) {
+    }
+
+    /** A match with all its players (ordered by team), or empty if there is none with that id. */
+    public CompletableFuture<Optional<StoredMatch>> find(String id) {
+        return database.supplyAsync(connection -> {
+            try (PreparedStatement statement = connection.prepareStatement("SELECT m.kit, m.arena, m.ranked, m.season,"
+                    + " m.mode, m.started_at, m.ended_at, m.duration_ms, m.winner_team, m.end_reason, mp.player, p.name,"
+                    + " mp.team, mp.rating_before, mp.rating_after, mp.stats"
+                    + " FROM " + matches + " m JOIN " + matchPlayers + " mp ON mp.match_id = m.id"
+                    + " JOIN " + database.table("players") + " p ON p.uuid = mp.player"
+                    + " WHERE m.id = ? ORDER BY mp.team, p.name")) {
+                statement.setString(1, id);
+                try (ResultSet rows = statement.executeQuery()) {
+                    List<StoredPlayer> players = new ArrayList<>();
+                    StoredMatch match = null;
+                    while (rows.next()) {
+                        if (match == null) {
+                            int season = rows.getInt(4);
+                            Integer seasonId = rows.wasNull() ? null : season;
+                            int winner = rows.getInt(9);
+                            Integer winnerTeam = rows.wasNull() ? null : winner;
+                            match = new StoredMatch(id, rows.getString(1), rows.getString(2), rows.getBoolean(3),
+                                    seasonId, MatchMode.byId(rows.getString(5)).orElse(MatchMode.SOLO), rows.getLong(6),
+                                    rows.getLong(7), rows.getLong(8), winnerTeam, rows.getString(10), players);
+                        }
+                        int before = rows.getInt(14);
+                        Integer ratingBefore = rows.wasNull() ? null : before;
+                        int after = rows.getInt(15);
+                        Integer ratingAfter = rows.wasNull() ? null : after;
+                        JsonObject stats = JsonParser.parseString(rows.getString(16)).getAsJsonObject();
+                        double health = stats.has(HEALTH) ? stats.get(HEALTH).getAsDouble() : -1;
+                        players.add(new StoredPlayer(UUID.fromString(rows.getString(11)), rows.getString(12),
+                                rows.getInt(13), ratingBefore, ratingAfter,
+                                GSON.fromJson(stats, CombatStats.Summary.class), health));
+                    }
+                    return match == null ? Optional.<StoredMatch>empty()
+                            : Optional.of(new StoredMatch(match.id(), match.kit(), match.arena(), match.ranked(),
+                                    match.season(), match.mode(), match.startedAt(), match.endedAt(),
+                                    match.durationMillis(), match.winnerTeam(), match.endReason(), List.copyOf(players)));
+                }
+            }
+        });
+    }
+
+    /**
      * A player's recent match as shown in their history.
      *
      * @param result       win, loss, draw or aborted

@@ -108,8 +108,11 @@ public final class MessageBundle {
         return parser.deserialize(text, TagResolver.resolver(prefix, placeholders));
     }
 
-    /** Admin messages ({@code admin.*}) keep normal letters: commands in them must stay typeable. */
+    /**
+     * Admin messages ({@code admin.*}) keep normal letters: commands in them must stay typeable. So do the texts of
+     * the web pages and previews ({@code web.*}): they end up in browsers, search results and Discord.
+     */
     static boolean isAdmin(Message message) {
-        return message.path().startsWith("admin.");
+        return message.path().startsWith("admin.") || message.path().startsWith("web.");
     }
 }

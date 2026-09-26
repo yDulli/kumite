@@ -71,6 +71,17 @@ class MatchRepositoryTest {
         assertThat(stored.finalInventory()).containsExactly(inventory);
         assertThat(matches.participant("01J8Z3K9Q7W5X2V4B6N8M0P1R3", UUID.randomUUID()).join()).isEmpty();
 
+        MatchRepository.StoredMatch page = matches.find("01J8Z3K9Q7W5X2V4B6N8M0P1R9").join().orElseThrow();
+        assertThat(page.mode()).isEqualTo(MatchMode.FFA);
+        assertThat(page.kit()).isEqualTo("sumo");
+        assertThat(page.winnerTeam()).isZero();
+        assertThat(page.durationMillis()).isEqualTo(60_000);
+        assertThat(page.players()).extracting(MatchRepository.StoredPlayer::name).containsExactly("Winner", "Loser", "Third");
+        assertThat(page.players().getFirst().stats()).isEqualTo(summary);
+        assertThat(page.players().getFirst().health()).isEqualTo(20);
+        assertThat(matches.find("01J8Z3K9Q7W5X2V4B6N8M0P1R4").join().orElseThrow().winnerTeam()).isNull();
+        assertThat(matches.find("01J8Z3K9Q7W5X2V4B6N8M0P1ZZ").join()).isEmpty();
+
         String table = database.table("matches");
         database.withConnection(connection -> {
             try (PreparedStatement statement = connection.prepareStatement(

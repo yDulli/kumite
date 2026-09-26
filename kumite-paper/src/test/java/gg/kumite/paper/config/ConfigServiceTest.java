@@ -106,8 +106,10 @@ class ConfigServiceTest {
                 .contains("maximum-pool-size: 12")
                 .contains("# Extra console output for troubleshooting.")
                 .contains("debug:\n  # Enable debug output on startup.\n  enabled: false");
-        assertThat(withoutLines(updated, bundled.substring(bundled.indexOf("# Extra console output"))))
-                .isEqualTo(withoutLines(old, ""));
+        // Everything the admin had stays exactly as it was; the new section comes after it.
+        assertThat(updated).startsWith(old.stripTrailing());
+        assertThat(withoutLines(updated.substring(old.stripTrailing().length()),
+                bundled.substring(bundled.indexOf("# Extra console output")))).isEmpty();
         assertThat(loaded.config().language()).isEqualTo("de");
         assertThat(loaded.config().storage().pool().maximumPoolSize()).isEqualTo(12);
         assertThat(loaded.config().debug().categories()).containsExactlyInAnyOrder(DebugCategory.values());

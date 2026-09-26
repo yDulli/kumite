@@ -50,6 +50,21 @@ public final class PlayerRepository {
         });
     }
 
+    /** Finds a player by UUID. */
+    public CompletableFuture<Optional<KnownPlayer>> find(UUID uuid) {
+        return database.supplyAsync(connection -> {
+            try (PreparedStatement statement = connection.prepareStatement("SELECT uuid, name FROM "
+                    + database.table("players") + " WHERE uuid = ?")) {
+                statement.setString(1, uuid.toString());
+                try (ResultSet rows = statement.executeQuery()) {
+                    return rows.next()
+                            ? Optional.of(new KnownPlayer(UUID.fromString(rows.getString(1)), rows.getString(2)))
+                            : Optional.empty();
+                }
+            }
+        });
+    }
+
     /** Same as {@link #recordJoin} on an existing connection (used inside other writes to satisfy foreign keys). */
     void upsert(Connection connection, UUID uuid, String name, long now) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(upsert)) {

@@ -35,12 +35,13 @@ import org.bukkit.configuration.ConfigurationSection;
  * @param matches       match, queue and duel settings
  * @param playerSettings defaults of the personal settings
  * @param display       scoreboard and tab list
+ * @param web           the built-in web pages
  * @param debug         debug output settings
  */
 public record KumiteConfig(int configVersion, String language, Theme theme, StorageSettings storage,
                            ArenaSettings arenas, LobbySettings lobby, MatchSettings matches,
                            PlayerSettings playerSettings, DisplaySettings display, PartySettings party,
-                           BotSettings bots, ChatSettings chat, DebugSettings debug) {
+                           BotSettings bots, ChatSettings chat, WebSettings web, DebugSettings debug) {
 
     /** User-owned sections of config.yml whose entries are never re-added. */
     public static final Set<String> OPAQUE_PATHS = Set.of("storage.properties", "theme.gradients", "bots.difficulties");
@@ -75,16 +76,41 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
                 parseGradients(yaml, warnings),
                 values.bool("theme.small-caps", true));
 
+        WebSettings web = parseWeb(yaml, values);
         return new KumiteConfig(yaml.getInt("config-version", 1), language, theme,
                 parseStorage(yaml, values, dataFolder), parseArenas(values), parseLobby(yaml, warnings),
-                parseMatches(yaml, values), parsePlayerSettings(values),
+                parseMatches(yaml, values, web), parsePlayerSettings(values),
                 new DisplaySettings(values.bool("scoreboard.enabled", true), values.bool("scoreboard.health-below-name", true),
                         values.bool("tablist.enabled", true)),
                 parseParty(yaml, values),
                 BotSettings.parse(yaml, warnings),
                 new ChatSettings(values.bool("chat.format", true), yaml.getString("chat.rank", "").strip(),
                         values.bool("chat.join-messages", true), values.bool("chat.welcome", true)),
+                web,
                 parseDebug(yaml, warnings));
+    }
+
+    private static WebSettings parseWeb(ConfigurationSection yaml, Values values) {
+        WebSettings defaults = WebSettings.DEFAULT;
+        String bind = yaml.getString("web.bind", defaults.bind()).strip();
+        if (!bind.matches("[0-9A-Za-z.:-]{1,253}")) {
+            values.warnings().add("config.yml: web.bind '" + bind + "' is not an address, using " + defaults.bind());
+            bind = defaults.bind();
+        }
+        String publicUrl = yaml.getString("web.public-url", "").strip();
+        while (publicUrl.endsWith("/")) {
+            publicUrl = publicUrl.substring(0, publicUrl.length() - 1);
+        }
+        if (!publicUrl.isEmpty() && !publicUrl.matches("https?://[^\\s\"'<>]+")) {
+            values.warnings().add("config.yml: web.public-url must start with https:// or http://, links are hidden");
+            publicUrl = "";
+        }
+        String name = yaml.getString("web.name", defaults.name()).strip();
+        return new WebSettings(values.bool("web.enabled", defaults.enabled()), bind,
+                values.intInRange("web.port", defaults.port(), 1, 65_535), publicUrl,
+                name.isEmpty() ? defaults.name() : name,
+                values.intInRange("web.requests-per-minute", defaults.requestsPerMinute(), 0, 100_000),
+                values.bool("web.trust-proxy", defaults.trustProxy()));
     }
 
     /** Standard MiniMessage and theme tags a gradient must not replace. */
@@ -163,12 +189,16 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
         return settings;
     }
 
-    private static MatchSettings parseMatches(ConfigurationSection yaml, Values values) {
+    private static MatchSettings parseMatches(ConfigurationSection yaml, Values values, WebSettings web) {
         MatchSettings defaults = MatchSettings.DEFAULT;
         String link = yaml.getString("matches.link", "").strip();
         if (!link.isEmpty() && !link.startsWith("https://") && !link.startsWith("http://")) {
             values.warnings().add("config.yml: matches.link must start with https:// or http://, the link is hidden");
             link = "";
+        }
+        if (link.isEmpty() && web.enabled()) {
+            // Kumite's own match pages, once players know where to find them.
+            link = web.matchLink();
         }
         return new MatchSettings(
                 values.intInRange("matches.countdown", defaults.countdown(), 0, 10),

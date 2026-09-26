@@ -1,0 +1,109 @@
+package gg.kumite.paper.web;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * What the web API returns, as plain records (sent as JSON). Only public game data: names, UUIDs, stats and
+ * ratings – never addresses, settings or anything from the config besides the server name.
+ */
+public final class WebModel {
+
+    private WebModel() {
+    }
+
+    /**
+     * {@code /api/server}: what every page needs.
+     *
+     * @param language language of the server's texts (config.yml → language), for the pages
+     */
+    public record ServerInfo(String name, String language, List<KitInfo> kits, List<SeasonInfo> seasons,
+                             Integer currentSeason, List<BeltInfo> belts, int placements) {
+
+        /** A kit by id, if the server has it. */
+        public Optional<KitInfo> kit(String id) {
+            return kits.stream().filter(kit -> kit.id().equals(id)).findFirst();
+        }
+    }
+
+    /**
+     * @param color  the kit's color from its display name ({@code #RRGGBB}), or {@code null}
+     * @param placed placed players in the current season (ranked kits, as far as known), else 0
+     */
+    public record KitInfo(String id, String name, String color, boolean ranked, int placed) {
+
+        public KitInfo(String id, String name, String color, boolean ranked) {
+            this(id, name, color, ranked, 0);
+        }
+    }
+
+    public record SeasonInfo(int id, String name, boolean active, long startsAt, Long endsAt) {
+    }
+
+    public record BeltInfo(String name, String color, int minRating) {
+    }
+
+    /** Wins, losses and the rest of a player's record (one kit or all together). */
+    public record Record(int matches, int wins, int losses, int draws, int kills, int deaths, int winRate,
+                         int currentStreak, int bestStreak) {
+    }
+
+    /**
+     * A ranked standing in the current season.
+     *
+     * @param placementsLeft placement games still to play (the rating shows once this is 0)
+     * @param position       leaderboard position, if known
+     * @param dan            Dan grade of the top players, if any
+     */
+    public record Rating(int rating, boolean placed, int placementsLeft, int games, int wins, int losses, int peak,
+                         BeltInfo belt, Integer position, Integer dan) {
+    }
+
+    public record KitStanding(String kit, Record record, Rating rating) {
+    }
+
+    /**
+     * @param result win, loss, draw or aborted
+     */
+    public record HistoryItem(String matchId, String kit, String mode, boolean ranked, long endedAt, long durationMs,
+                              String result, List<String> opponents, Integer ratingBefore, Integer ratingAfter) {
+    }
+
+    /** {@code /api/players/<name>}. */
+    public record PlayerProfile(String uuid, String name, SeasonInfo season, Record total, List<KitStanding> kits,
+                                List<HistoryItem> history) {
+    }
+
+    /**
+     * What a player did in a match.
+     *
+     * @param health health at the end in hearts, or {@code null} if not stored
+     */
+    public record Combat(int hits, int longestCombo, double damageDealt, double damageTaken, int criticalHits,
+                         int potionsThrown, int potionsMissed, int potionAccuracy, int pearlsThrown,
+                         int goldenApplesEaten, int arrowsShot, int arrowsHit, int bowAccuracy, Double health) {
+    }
+
+    public record MatchPlayer(String uuid, String name, int team, boolean winner, Integer ratingBefore,
+                              Integer ratingAfter, Combat combat) {
+    }
+
+    /**
+     * {@code /api/matches/<id>}.
+     *
+     * @param winnerTeam the winning team, or {@code null} for a draw or a cancelled match
+     * @param teams      the players by team, in team order
+     */
+    public record Match(String id, String kit, String arena, String mode, boolean ranked, SeasonInfo season,
+                        long startedAt, long endedAt, long durationMs, String endReason, Integer winnerTeam,
+                        List<List<MatchPlayer>> teams) {
+    }
+
+    public record LeaderboardRow(int position, String uuid, String name, int rating, BeltInfo belt, Integer dan,
+                                 int wins, int losses) {
+    }
+
+    /** {@code /api/leaderboards/<kit>?season=<id>}. */
+    public record Leaderboard(String kit, SeasonInfo season, int placed, List<LeaderboardRow> entries) {
+    }
+}

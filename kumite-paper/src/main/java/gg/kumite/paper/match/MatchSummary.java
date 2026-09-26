@@ -78,7 +78,8 @@ public final class MatchSummary {
                 lines.add(rating(player.rating()));
             }
         }
-        String url = settings.get().linkFor(match.id());
+        // Bot fights are never stored: no page to link to.
+        String url = match.stored() ? settings.get().linkFor(match.id()) : null;
         if (url != null) {
             lines.add(messages.render(Message.MATCH_SUMMARY_LINK, placeholder("url", url), openUrl("link", url)));
         }

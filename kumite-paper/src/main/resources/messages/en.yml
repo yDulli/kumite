@@ -1240,6 +1240,57 @@ bot:
 
       <accent>▸ Click</accent> <muted>to fight</muted>
 
+# Web pages and their previews (config.yml → web). Plain text: no colors, no small caps.
+web:
+  home:
+    # Placeholders: <server>
+    title: "<server> · Practice PvP"
+    # Placeholders: <server>
+    description: "Player profiles, match results and leaderboards of <server>."
+  player:
+    # Placeholders: <player> <server>
+    title: "<player> · <server>"
+    # Placeholders: <player> <matches> <wins> <winrate> <best> (web.player.best or web.player.unranked)
+    description: "<best> · <matches> matches · <wins> wins · <winrate>% win rate"
+    # Placeholders: <belt> <rating> <kit>
+    best: "<belt> belt · <rating> in <kit>"
+    unranked: "Not ranked yet"
+  match:
+    # Placeholders: <kit> <players> (the names, "A vs B") <server>
+    title: "<kit> · <players>"
+    # Placeholders: <result> (web.match.won/draw/cancelled) <mode> <duration> <arena>
+    description: "<result> · <mode> · <duration> · <arena>"
+    # Placeholders: <winner>
+    won: "<winner> won"
+    draw: "Draw"
+    cancelled: "Cancelled"
+  leaderboard:
+    # Placeholders: <kit> <server>
+    title: "<kit> leaderboard · <server>"
+    # Placeholders: <kit> <season> <leader>
+    description: "The best <kit> players of <season>. First place: <leader>."
+  not-found:
+    # Placeholders: <server>
+    title: "Not found · <server>"
+  mode:
+    solo: "1v1"
+    duo: "2v2"
+    party: "Party vs Party"
+    split: "Party Split"
+    ffa: "Party FFA"
+    bot: "Bot fight"
+  # Words on the preview images.
+  image:
+    winner: "WINNER"
+    draw: "DRAW"
+    ranked: "RANKED"
+    matches: "MATCHES"
+    wins: "WINS"
+    win-rate: "WIN RATE"
+    # Placeholders: <kit>
+    top: "TOP <kit>"
+    tagline: "Practice, perfected."
+
 # Chat, join and quit messages (config.yml → chat). An empty text ("") hides a join or quit message.
 chat:
   # Every chat message. Placeholders: <rank> (config.yml → chat.rank) <player> <message>

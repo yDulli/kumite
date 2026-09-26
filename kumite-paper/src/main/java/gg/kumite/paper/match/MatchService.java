@@ -721,7 +721,7 @@ public final class MatchService {
                 .orElse(match.arenaId());
         return new FinishedMatch(match.id(), match.kit().id(), match.kit().kit().displayName(), arenaName,
                 duration(match, endedAt), over.reason(), over.winner(), match.score(), match.isRanked(), players,
-                match.rematchCommand());
+                match.rematchCommand(), match.mode() != MatchMode.BOT);
     }
 
     /** Titles for a new belt or the end of the placements, shown after the "Yame!" title. */

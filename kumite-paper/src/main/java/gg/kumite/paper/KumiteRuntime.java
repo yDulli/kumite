@@ -71,6 +71,8 @@ import gg.kumite.paper.storage.SettingsRepository;
 import gg.kumite.paper.storage.StatsRepository;
 import gg.kumite.paper.storage.StorageSettings;
 import gg.kumite.paper.util.BundledResources;
+import gg.kumite.paper.web.PaperWebData;
+import gg.kumite.paper.web.WebService;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -85,6 +87,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
@@ -101,7 +104,8 @@ public final class KumiteRuntime {
                             ArenaDraftService arenaDrafts, LobbyService lobby, MatchService matches,
                             QueueService queues, DuelService duels, RatingService ratings,
                             ScoreboardService scoreboards, HologramService holograms, PartyService parties,
-                            BotService bots, MenuLayouts menus, AtomicReference<HotbarSettings> hotbar,
+                            BotService bots, WebService web, MenuLayouts menus,
+                            AtomicReference<HotbarSettings> hotbar,
                             AtomicReference<Runnable> placeholders) {
     }
 
@@ -247,6 +251,14 @@ public final class KumiteRuntime {
                 scheduler, log);
         holograms.start();
         HologramCommands hologramCommands = new HologramCommands(holograms, kits, messages, log);
+        // The web pages read from their own threads: kits are copied for them, texts come as plain text.
+        PaperWebData webData = new PaperWebData(kits, seasons, leaderboards, players, ratingRepository, statsRepository,
+                matchRepository, ranked::get, () -> config.get().web().name(), messages::language);
+        WebService web = new WebService(webData, (message, placeholders) ->
+                PlainTextComponentSerializer.plainText().serialize(messages.render(message, placeholders)), log);
+        web.apply(config.get().web());
+        // Admins may change kits without a reload: keep the web copy fresh.
+        scheduler.runSyncTimer(() -> guarded(log, "refresh the kits of the web pages", web::refresh), 600, 600);
         // A new activity changes the hotbar, the sidebar and who is in the lobby. These run in the middle of match
         // and queue transitions, so a failure here is logged and never stops the transition.
         states.onChange(player -> guarded(log, "update the display of " + player.getName(), () -> {
@@ -277,7 +289,7 @@ public final class KumiteRuntime {
 
         KumiteRuntime runtime = new KumiteRuntime(plugin, log, buildInfo, configService, messages, database, io,
                 scheduler, new Services(states, kits, arenas, arenaDrafts, lobby, matches, queues, duels, ratings,
-                scoreboards, holograms, parties, bots, menus, hotbarSettings, placeholders), config, ranked);
+                scoreboards, holograms, parties, bots, web, menus, hotbarSettings, placeholders), config, ranked);
         runtime.registerListeners(
                 new MenuListener(scheduler, menus),
                 new PlayerListener(players, layouts, ratings, settings, states, lobby, () -> config.get().lobby(),
@@ -426,6 +438,7 @@ public final class KumiteRuntime {
         services.hotbar().set(loaded.hotbar());
         Bukkit.getOnlinePlayers().forEach(services.lobby()::refreshHotbar);
         services.lobby().applyWorldRules();
+        services.web().apply(loaded.config().web());
         services.kits().setKnockbackProfiles(loaded.knockback());
         log.setDebugCategories(loaded.config().debug().active());
         return new ReloadResult.Success(0, loaded.warnings().size(), List.copyOf(restartRequired));
@@ -440,6 +453,7 @@ public final class KumiteRuntime {
         if (placeholders != null) {
             placeholders.run();
         }
+        services.web().stop();
         services.holograms().shutdown();
         services.parties().shutdown();
         services.scoreboards().shutdown();

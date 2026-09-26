@@ -1240,6 +1240,57 @@ bot:
 
       <accent>▸ Klick</accent> <muted>zum Kämpfen</muted>
 
+# Webseiten und ihre Vorschauen (config.yml → web). Reiner Text: keine Farben, keine Small Caps.
+web:
+  home:
+    # Platzhalter: <server>
+    title: "<server> · Practice-PvP"
+    # Platzhalter: <server>
+    description: "Spielerprofile, Match-Ergebnisse und Bestenlisten von <server>."
+  player:
+    # Platzhalter: <player> <server>
+    title: "<player> · <server>"
+    # Platzhalter: <player> <matches> <wins> <winrate> <best> (web.player.best oder web.player.unranked)
+    description: "<best> · <matches> Matches · <wins> Siege · <winrate> % Siegquote"
+    # Platzhalter: <belt> <rating> <kit>
+    best: "<belt> Gürtel · <rating> in <kit>"
+    unranked: "Noch nicht platziert"
+  match:
+    # Platzhalter: <kit> <players> (die Namen, „A vs B“) <server>
+    title: "<kit> · <players>"
+    # Platzhalter: <result> (web.match.won/draw/cancelled) <mode> <duration> <arena>
+    description: "<result> · <mode> · <duration> · <arena>"
+    # Platzhalter: <winner>
+    won: "<winner> gewinnt"
+    draw: "Unentschieden"
+    cancelled: "Abgebrochen"
+  leaderboard:
+    # Platzhalter: <kit> <server>
+    title: "<kit>-Bestenliste · <server>"
+    # Platzhalter: <kit> <season> <leader>
+    description: "Die besten <kit>-Spieler von <season>. Platz 1: <leader>."
+  not-found:
+    # Platzhalter: <server>
+    title: "Nicht gefunden · <server>"
+  mode:
+    solo: "1v1"
+    duo: "2v2"
+    party: "Party gegen Party"
+    split: "Party-Split"
+    ffa: "Party-FFA"
+    bot: "Bot-Kampf"
+  # Wörter auf den Vorschaubildern.
+  image:
+    winner: "SIEGER"
+    draw: "UNENTSCHIEDEN"
+    ranked: "RANKED"
+    matches: "MATCHES"
+    wins: "SIEGE"
+    win-rate: "SIEGQUOTE"
+    # Platzhalter: <kit>
+    top: "TOP <kit>"
+    tagline: "Practice, perfected."
+
 # Chat, Join- und Quit-Nachrichten (config.yml → chat). Ein leerer Text ("") blendet eine Join-/Quit-Nachricht aus.
 chat:
   # Jede Chat-Nachricht. Platzhalter: <rank> (config.yml → chat.rank) <player> <message>

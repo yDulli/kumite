@@ -152,7 +152,8 @@ matches:
   # How long a duel request can be accepted.
   duel-timeout: 60s
   # Link to the match page in the match summary. {id} is replaced by the match id, e.g.
-  # "https://practice.example.com/match/{id}". Leave empty to hide the link.
+  # "https://practice.example.com/match/{id}". Leave empty to use Kumite's own match pages (web.public-url) or,
+  # without them, to hide the link.
   link: ""
 
 # Chat and join messages. The texts are in messages/<language>.yml → chat.
@@ -194,6 +195,26 @@ bots:
     medium: { reach: 2.8, charge: 0.8, accuracy: 0.75, speed: 0.24, strafe: 0.08, heal-at: 0.3, jump-reset: false, damage: 1.0 }
     hard: { reach: 3.0, charge: 0.92, accuracy: 0.88, speed: 0.27, strafe: 0.12, heal-at: 0.4, jump-reset: true, damage: 1.0 }
     expert: { reach: 3.0, charge: 1.0, accuracy: 0.95, speed: 0.29, strafe: 0.16, heal-at: 0.5, jump-reset: true, damage: 1.0 }
+
+# Web pages served by Kumite itself: player profiles, match pages and leaderboards, with Discord previews.
+# Read-only: the pages only show game data (names, stats, ratings), never addresses or settings.
+web:
+  # Start the web server.
+  enabled: false
+  # Address to listen on: "0.0.0.0" = every network, "127.0.0.1" = only this machine (behind a reverse proxy).
+  bind: "0.0.0.0"
+  # Port of the pages; open it in your firewall or at your host.
+  port: 8080
+  # The address players open, e.g. "https://stats.example.com" or "http://play.example.com:8080". Needed for the
+  # match link in the chat and for Discord previews. "" = no links (the pages still work on the port).
+  public-url: ""
+  # Name on the pages and in previews.
+  name: "Kumite"
+  # Requests per minute and visitor (pages, data, images; the files of the page itself don't count). 0 = no limit.
+  requests-per-minute: 120
+  # Behind a reverse proxy (nginx, Caddy, Cloudflare): take the visitor address from X-Forwarded-For. Only switch
+  # this on if the port can't be reached without the proxy, otherwise visitors could fake their address.
+  trust-proxy: false
 
 # Extra console output for troubleshooting. Toggle at runtime with /kumite debug [category].
 debug:
