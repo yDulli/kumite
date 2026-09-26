@@ -69,7 +69,7 @@ Kumite ist ein Practice-Plugin für **dedizierte PvP-Server**. Es schlägt Strik
 | Build | Java 21 als Toolchain, Gradle mit Kotlin DSL, Multi-Modul, Shadow (**relocaten!**), run-paper |
 | Versionen | Paper 1.21.x und neuer. Kompiliert gegen die niedrigste unterstützte API; getestet auf niedrigster und neuester Version. Laufzeit-Java der neuesten Paper-Version prüfen. |
 | API | **Nur Paper-API:** kein NMS, keine Reflection-Hacks |
-| Legacy-Kampf | 1.8-Gefühl über eine Kit-Regel: Angriffs-Cooldown per Attribut und Sweep-Angriffe aus |
+| Kampf | Immer der normale Kampf ab 1.9 mit Angriffs-Cooldown und Sweep-Angriffen – auch für Übungs-Bots. Der früher geplante Legacy-Kampf (Kit-Regel `legacy-combat`) wurde auf Wunsch des Auftraggebers entfernt (2026-09-26) |
 | Threads | Main-Thread wird **nie** blockiert. DB- und Datei-I/O asynchron, Schreibvorgänge gebündelt |
 | Folia | kommt später. Scheduling läuft nur über ein eigenes `Scheduler`-Interface (vorerst Bukkit-Implementierung) |
 | Befehle | Papers native Brigadier-API |
@@ -157,7 +157,6 @@ rules:
   hunger: true
   natural-regen: true
   fall-damage: true
-  legacy-combat: true         # kein Angriffs-Cooldown, kein Sweep
   pearl-cooldown: 15s
   max-duration: 10m
   knockback: default          # Profil aus knockback.yml

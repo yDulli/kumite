@@ -192,8 +192,10 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
 - Spieler nie per `PlayerMoveEvent#setTo(from)` in der Luft festhalten – der Server kickt sie wegen „floating“.
   Grenzen nur seitlich bremsen, Fallen durchlassen.
 - Menü-Icons zeigen Zahlen über `Items#amount` (setzt bei Nicht-Stapelbarem die Komponente `max_stack_size`).
-- Legacy-Kampf ist ein **transienter** Attribut-Modifier (`LegacyCombat`), nie den Basiswert ändern – der würde
-  mit dem Spieler gespeichert. `AttributeInstance#getDefaultValue` ist ab 26.1 veraltet.
+- **Kein Legacy-Kampf** (auf Wunsch entfernt, D100): Spieler kämpfen immer mit Angriffs-Cooldown. Bots halten ihn
+  über `AttackCooldown` ein (Schaden × (0,2 + 0,8 · Aufladung²), Schärfe × Aufladung, Angriffstempo je Waffe in
+  `BotWeapons`). Attribute nie am Basiswert ändern (würde mit dem Spieler gespeichert);
+  `AttributeInstance#getDefaultValue` ist ab 26.1 veraltet.
 - Lokale Bot-Server brauchen `difficulty peaceful`, sonst töten Mobs wartende Bots in der Lobby.
 - Ist Port 25565 belegt (z. B. ein eigener Server des Nutzers), den Testserver auf einen anderen Port legen und den
   Bots `KUMITE_PORT` mitgeben – fremde Prozesse nie beenden.

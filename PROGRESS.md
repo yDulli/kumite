@@ -573,6 +573,31 @@ Nutzerwunsch: Die Lobby-Hotbar war zu voll, die kleinen 3-Reihen-Menüs passten 
 Hinweis für bestehende Installationen: Der YamlMerger ergänzt nur fehlende Schlüssel – alte `menus.yml`/`hotbar.yml`
 behalten ihre kleinen Layouts und die volle Hotbar. Zum Umstellen beide Dateien löschen (werden neu geschrieben).
 
+### Nachtrag: normaler Kampf statt Legacy-Kampf (2026-09-26)
+
+Nutzerwunsch: kein Legacy-Kampf, weder in Matches noch gegen Bots – überall normaler Kampf mit Angriffs-Cooldown, und
+die Bots halten ihn ein.
+
+- [x] Kit-Regel `legacy-combat`, `LegacyCombat` (Attribut-Modifier) und die Sweep-Sperre entfernt; `KitYaml` schreibt
+  die Regel nicht mehr, alte Kit-Dateien mit der Zeile werden ohne Warnung gelesen
+- [x] core: `AttackCooldown` (Aufladung wie beim Server: `20 / Angriffstempo` Ticks, Schaden × (0,2 + 0,8·Aufladung²),
+  Schärfe × Aufladung) + Test; `BotWeapons` mit Angriffstempo je Waffe (Schwert 1,6, Axt 0,8–1,0, Dreizack 1,1, Faust 4)
+- [x] Bots schlagen erst, wenn ihre Waffe so weit aufgeladen ist wie die Schwierigkeit verlangt (`charge` statt
+  `hits-per-second`: leicht 0,6 · mittel 0,8 · schwer 0,92 · Experte 1,0), plus 0–2 Ticks Reaktionszeit; alte
+  Konfigurationen ohne `charge` nehmen den Wert der gleichnamigen Standard-Schwierigkeit
+- [x] Admin-Regelmenü (`/kumite kit rule <kit>`) ebenfalls 6 Reihen, Regeln mittig
+- [x] Abnahme: frische Kette (1.21.4) **M2 47/47 + 2/2, M3 29/29 + 2/2, M4 54/54, M5 51/51, M6 51/51**; danach m6 mit
+  neuer Messung **52/52** auf 1.21.4 und 1.21.11: Treffer des Experten-Bots (Diamantschwert) kommen frühestens nach
+  646 ms, im Median alle 700–750 ms (Schwert-Cooldown 625 ms); Experte gegen untätigen Spieler jetzt 15,7–17,3 s
+  (vorher 13 s). `m1` wurde nur angepasst (Regelmenü-Slot), nicht erneut ausgeführt.
+- [x] Public-Test-Server: `legacy-combat`-Zeilen aus den 7 Kits entfernt, `config.yml` (unverändert gegenüber dem alten
+  Standard) neu geschrieben; Sicherung in `backups\kumite-before-modern-combat-20260926-2237`
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| D100 | **Legacy-Kampf entfernt** (Spec-Änderung auf Wunsch des Auftraggebers): immer Kampf ab 1.9 mit Cooldown und Sweep | Einheitliches Kampfgefühl; weniger Sonderfälle |
+| D101 | **Bots halten den Angriffs-Cooldown ein** und rechnen Schaden wie der Server für Spieler; die Stärke steckt in `charge`, Treffsicherheit, Reichweite und Bewegung | Faire Übung: ein Bot kann nicht schneller zuschlagen als ein Spieler |
+
 ---
 
 ## Ideen für später
