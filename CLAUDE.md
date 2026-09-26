@@ -16,7 +16,7 @@ Bericht (Vorlage in `SPEC.md` §10) → auf OK warten.
 | Testserver (niedrigste Version, 1.21.4, Java 21) | `./gradlew runServer` |
 | Testserver (neueste stabile Version, 26.2, Java 25) | `./gradlew runServerLatest` |
 | Nur der Kompatibilitäts-Check gegen die neueste Paper-API | `./gradlew :kumite-paper:compileAgainstLatestPaperApi` |
-| Bot-Abnahme im Spiel (lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && npm install && npm run m1` bzw. `m2`, `m3`, `m4` |
+| Bot-Abnahme im Spiel (lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && npm install && npm run m1` bzw. `m2` … `m5` |
 | Abhängigkeits-Updates prüfen | Versionen stehen zentral in `gradle/libs.versions.toml` |
 
 - Das **einzige Plugin-JAR** liegt nach dem Build unter `kumite-paper/build/libs/Kumite-<version>.jar`.
@@ -62,9 +62,10 @@ kumite-paper/       Paper-Plugin
     lobby/     Lobby-Position (lobby.yml), Hotbar je Zustand, Lobby-Schutz, Spieler ausblenden, /kumite setlobby
     display/   Scoreboard (Seitenleiste, Leben unter dem Namen), Tab-Liste, Bestenlisten-Hologramme
     match/     Match-Ablauf (MatchService), Regeln/Stats (MatchListener), Zusammenfassung, Inventar-Ansicht, Spielerbefehle
-    queue/     Warteschlangen (unranked + ranked) + Menü
+    queue/     Warteschlangen (unranked, ranked, 2v2) + Menü
     ranked/    Ratings (Cache), Saisons, Bestenlisten, Anzeige von Gurt/Dan, /stats, /leaderboard, /kumite season
-    duel/      Duell-Anfragen + Kit-Auswahl
+    duel/      Duell-Anfragen (1v1 und Party gegen Party) + Kit-Auswahl
+    party/     Partys (PartyService), Befehle, Menüs, Party-Kämpfe (Split, FFA), Party-Chat
     hook/      Optionale Integrationen (PlaceholderAPI-Expansion; Klasse nur laden, wenn das Plugin da ist)
     menu/      Menü-Framework (Menu, MenuListener, Items)
     player/    Spielerzustand (Aktivitäten, Snapshots), Einstellungen (/settings), Legacy-Kampf, Join/Quit
@@ -136,7 +137,11 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
   (Snapshot, Wiederherstellung bei Quit/Stopp). Spielaktivitäten (Warteschlange, Match, Zuschauen) nutzen
   `enter/transfer/exit` ohne Snapshot und enden immer über `LobbyService.send` in der Lobby.
 - **Matches:** jeder Weg endet in `MatchService#cleanup` (Lobby, Arena-Freigabe). Neue Abbruchgründe über
-  `MatchCore` (`leave`, `timeout`, `abort`) führen, nie Spieler direkt teleportieren.
+  `MatchCore` (`leave`, `timeout`, `abort`) führen, nie Spieler direkt teleportieren. Neue Match-Arten über
+  `MatchService#start(teams, kit, origin, MatchMode, ranked)`; Startpositionen kommen aus `SpawnLayout`
+  (`Match#spawnOf`), nie aus `arena.spawn(team)` direkt. Nur 1v1 ist ranked.
+- **Partys:** Mitgliedschaft nur über `PartyService`; Änderungen melden sich über `PartyService#onChange` (Hotbar,
+  Seitenleiste, 2v2-Gruppen). Party-Mitglieder kämpfen nur gemeinsam – neue Warteschlangen/Duelle müssen das prüfen.
 - **Match-Ergebnisse** (Record, Ratings, Stats) nur über `MatchRepository#save(MatchResult)`: eine Transaktion, und
   alle Ergebnisse strikt nacheinander. Ratings/Stats von Online-Spielern liegen im `RatingService`-Cache (Laden beim
   Join nach `MatchRepository#flushed`), Bestenlisten im `LeaderboardService` – Menüs und Platzhalter lesen nie direkt

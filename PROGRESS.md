@@ -8,8 +8,8 @@ Stand pro Milestone, offene Punkte, Entscheidungen mit Begründung und Ideen fü
 | M1 – Kits und Arenen | ✅ fertig (2026-09-23), abgenommen |
 | M2 – Matches und Warteschlangen | ✅ fertig (2026-09-24), abgenommen |
 | M3 – Ranked, Stats und Saisons | ✅ fertig (2026-09-24), abgenommen |
-| M4 – Lobby, Menüs, Scoreboard, Kosmetik | ✅ fertig (2026-09-25), Abnahme ausstehend |
-| M5 – Partys und 2v2 | ⏳ offen |
+| M4 – Lobby, Menüs, Scoreboard, Kosmetik | ✅ fertig (2026-09-26), abgenommen (Design gilt dauerhaft) |
+| M5 – Partys und 2v2 | ✅ fertig (2026-09-26), Abnahme ausstehend |
 | M6 – Web-Profile und Match-Seiten | ⏳ offen |
 
 ---
@@ -407,6 +407,70 @@ Warnungen. Kompilieren gegen die neueste API: nur die bekannte `GameRule.getByNa
 - Das Aussehen im echten Client ist nicht automatisiert geprüft (Bots lesen Texte und Plätze, keine Farben) –
   Sichtprüfung im Spiel steht aus.
 - Umlaute (ä, ö, ü, ß) haben keine Small-Caps-Form und bleiben normal.
+
+---
+
+## M5 – Partys und 2v2
+
+### Aufgaben
+
+- [x] core: `Party`/`Parties` (Anführer, Einladungen mit Ablauf, Größenlimit, Anführerwechsel), `TeamQueue` (2v2 aus
+  Einzelspielern und Duos, Gruppen werden nie getrennt), `SpawnLayout` (Team-Spawns nebeneinander, FFA verteilt),
+  `TeamSplit` (zufällige gleich große Teams), `MatchMode`
+- [x] `/party create|invite|accept|deny|leave|kick|promote|disband|info|chat|fight|split|ffa`, Party-Chat mit `@`
+- [x] Party-Menüs: Party (Mitglieder, Einladen, Kämpfen, Verlassen/Auflösen), ohne Party (Erstellen, Einladungen),
+  Einladen aus der Online-Liste, Kampfmodi, Kit-Wahl, Party-Herausforderung
+- [x] Hotbar-Zustände `party-leader`/`party-member`; Lobby-Hotbar mit „2v2“ und „Party“; Party-Zeile in der Seitenleiste
+- [x] Matches mit beliebigen Teams: 2v2 (Warteschlange), Party gegen Party (`/duel` zwischen Anführern), Party-Split,
+  Party-FFA; eigene Startpositionen, Scoreboard für Team und FFA, Ankündigungen je Modus
+- [x] `/2v2 [kit]`: allein oder als Zweier-Party (Anführer), unranked
+- [x] V8 `matches.mode`; `/stats` zeigt den Modus im Verlauf
+- [x] Bot-Szenario `tools/bot/m5-acceptance.mjs` mit vier Clients
+
+### Abnahme
+
+| Kriterium | Ergebnis | Nachweis |
+|---|---|---|
+| Alle Modi mit vier Test-Clients durchgespielt | ✅ (Bots) | `m5-acceptance.mjs` mit vier Bots: 2v2 aus zwei Zweier-Partys und aus vier Einzelspielern, Party gegen Party, Party-Split (2 gegen 2, zufällig), Party-FFA (4 Spieler, jeder an eigener Position), Party-Chat, Einladen/Annehmen, Kick, Anführerwechsel, Auflösen – **51/51**. In der Datenbank: je Modus ein Match mit 4 Teilnehmern (`2v2`, `party`, `split`, `ffa`) |
+| Disconnects mitten im Match sauber behandelt | ✅ | Party gegen Party: ein Spieler trennt die Verbindung im Kampf → „KumiteFour left the match“, das Match läuft mit seinem Team weiter („Opponents left: 1“), das andere Team gewinnt, der Spieler verlässt die Party („left the party (1/8)“) und landet nach dem Wiederverbinden in der Lobby ohne Party. 2v2-Warteschlange: der Partner geht offline → das Duo fällt aus der Warteschlange, der Anführer wird informiert |
+
+Zusätzlich: 234 Tests grün (lokal 2 übersprungen: MySQL/MariaDB ohne Docker, in der CI). Bot-Kette auf frischem
+Plugin-Ordner (1.21.4): **M2 47/47 + 2/2, M3 29/29 + 2/2, M4 52/52, M5 51/51**, keine `WARN`/`ERROR` von Kumite.
+26.2 per Konsole: Upgrade auf Schema v8, Reload, keine Warnungen.
+
+### Messwerte
+
+| Messung | Wert |
+|---|---|
+| 2v2-Paarung | sofort beim Beitreten (Suche über die 24 ältesten Gruppen) |
+| Plugin-Start (1.21.4) · (26.2, Upgrade v7 → v8) | 2.324 ms · 1.153 ms |
+| Plugin-JAR | 832 KB |
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| D79 | **Partys nur im Speicher**; wer offline geht, verlässt die Party; geht der Anführer, führt das älteste Mitglied; allein Übriggebliebene behalten ihre Party | Keine veralteten Partys nach Neustarts; niemand bleibt ohne Anführer |
+| D80 | **Party-Mitglieder kämpfen nur gemeinsam:** Solo-Warteschlangen und Solo-Duelle sind gesperrt; Kämpfe startet nur der Anführer, und nur wenn alle Mitglieder frei sind | Keine halben Partys in Matches; klare Zuständigkeit |
+| D81 | **Party gegen Party über `/duel`** zwischen zwei Anführern (Herausforderung trägt ein Party-Kennzeichen); Einzelspieler können Party-Mitglieder nicht herausfordern | Ein Befehl für beides; Anfragen passen zum Zustand beim Senden |
+| D82 | **2v2 aus Einzelspielern und Duos** (`TeamQueue`): die ältesten Gruppen zuerst, Gruppen werden nie getrennt, Suche mit Backtracking statt „der Reihe nach auffüllen“ | Ein Greedy-Füllen blockiert Duos hinter drei Einzelspielern (Test) |
+| D83 | **Startpositionen:** Teams am Team-Spawn nebeneinander (1,2 Blöcke quer zur Blickrichtung); FFA gleichmäßig auf der Linie zwischen den Spawns, alle Blick zur Mitte; die Position gilt für jede Runde, den Respawn und die Countdown-Sperre | Funktioniert mit allen bestehenden Arenen (zwei Spawns), keine Überlappung |
+| D84 | **Nur 1v1 kann ranked sein**; 2v2 und Party-Modi zählen für die Allzeit-Statistik (Siege/Niederlagen/Kills), nicht fürs Rating | Spec: 2v2 unranked; Stats zeigen alle Kämpfe |
+| D85 | **`matches.mode`** (V8) statt die Art aus Herkunft und Teamgrößen abzuleiten | Verlauf und später die Match-Seiten (M6) zeigen den Modus direkt |
+| D86 | Party-Chat mit `@` am Nachrichtenanfang (einstellbar, `party.chat-prefix`) und `/party chat`; Prüfung im Chat-Thread nur über eine threadsichere Mitgliedsliste, Versand auf dem Main-Thread | Schnell zu tippen, ohne Race Conditions |
+
+### Abweichungen Spec ↔ echte API
+
+- Zusätzliche Befehle: `/2v2 [kit]`, `/party deny|promote|fight|split|ffa` (Menüs und Hotbar nutzen sie).
+- Datenmodell: `matches.mode` zusätzlich zur Spec (D85).
+
+### Offene Punkte
+
+- „Mit vier Test-Clients“ wurde mit vier Bots erfüllt; ein Durchlauf mit vier echten Clients steht noch aus.
+- Party-FFA in Arenen mit genau zwei Spawns verteilt die Spieler auf der Linie dazwischen – bei sehr schmalen
+  Plattformen können Spieler nah am Rand starten. Eigene FFA-Spawns pro Arena wären eine Erweiterung.
+- Revanche-Knopf nur nach 1v1; für Party-Matches startet der Anführer neu über das Menü.
+- Lasttest weiter offen (siehe M3/M4).
 
 ---
 
