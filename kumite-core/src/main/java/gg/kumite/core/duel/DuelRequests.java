@@ -22,8 +22,9 @@ public final class DuelRequests {
      * @param target    who was challenged
      * @param kit       kit id
      * @param expiresAt epoch millis after which it can no longer be accepted
+     * @param party     a challenge between two party leaders (their whole parties fight)
      */
-    public record Request(UUID sender, UUID target, String kit, long expiresAt) {
+    public record Request(UUID sender, UUID target, String kit, long expiresAt, boolean party) {
     }
 
     private record Key(UUID sender, UUID target) {
@@ -33,10 +34,15 @@ public final class DuelRequests {
 
     /** Opens (or replaces) the request from {@code sender} to {@code target}, open until {@code expiresAt}. */
     public Request send(UUID sender, UUID target, String kit, long expiresAt) {
+        return send(sender, target, kit, expiresAt, false);
+    }
+
+    /** Opens (or replaces) a request; {@code party} makes it a challenge between two parties. */
+    public Request send(UUID sender, UUID target, String kit, long expiresAt, boolean party) {
         if (sender.equals(target)) {
             throw new IllegalArgumentException("A player can't challenge themselves");
         }
-        Request request = new Request(sender, target, Objects.requireNonNull(kit), expiresAt);
+        Request request = new Request(sender, target, Objects.requireNonNull(kit), expiresAt, party);
         requests.put(new Key(sender, target), request);
         return request;
     }
