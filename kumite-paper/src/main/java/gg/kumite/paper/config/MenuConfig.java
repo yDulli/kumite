@@ -44,7 +44,8 @@ public final class MenuConfig {
                     }
                 }
             }
-            layouts.put(id.toLowerCase(Locale.ROOT), new MenuLayout(rows, border, filler, slots));
+            layouts.put(id.toLowerCase(Locale.ROOT), new MenuLayout(rows, border, filler, slots,
+                    menu.getBoolean("center", false)));
         }
         return new MenuSettings(layouts, MenuSounds.parse(yaml.getConfigurationSection("sounds"), warnings));
     }

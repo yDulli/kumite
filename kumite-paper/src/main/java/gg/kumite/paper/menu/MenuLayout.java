@@ -12,14 +12,20 @@ import org.bukkit.Material;
  * @param border item for the empty slots of the outer frame, or {@code null}
  * @param filler item for all other empty slots, or {@code null}
  * @param slots  named slots; single buttons use the first entry, content lists are filled in order
+ * @param center short lists sit in the middle: the rows in the middle of the list's rows, a last row that is not
+ *               full centered in it
  */
-public record MenuLayout(int rows, Material border, Material filler, Map<String, List<Integer>> slots) {
+public record MenuLayout(int rows, Material border, Material filler, Map<String, List<Integer>> slots, boolean center) {
 
     public MenuLayout {
         slots = Map.copyOf(slots);
         if (rows < 0 || rows > 6) {
             throw new IllegalArgumentException("rows must be between 0 and 6");
         }
+    }
+
+    public MenuLayout(int rows, Material border, Material filler, Map<String, List<Integer>> slots) {
+        this(rows, border, filler, slots, false);
     }
 
     /**
@@ -68,15 +74,68 @@ public record MenuLayout(int rows, Material border, Material filler, Map<String,
             }
             return result;
         }
-        for (int slot : configured) {
+        List<Integer> usable = configured.stream().filter(slot -> slot >= 0 && slot < menuSize).toList();
+        if (center && size < usable.size()) {
+            return centered(usable, size);
+        }
+        for (int slot : usable) {
             if (result.size() >= size) {
                 break;
             }
-            if (slot >= 0 && slot < menuSize) {
-                result.add(slot);
-            }
+            result.add(slot);
         }
         return result;
+    }
+
+    /**
+     * {@code size} slots from the middle of {@code slots}: the list is split into rows (runs of slots in the same menu
+     * row); the fewest rows that hold everything are taken from the middle, and a last row that is not full is
+     * centered in its row – with a gap in the middle where an even number can't sit exactly in the center.
+     */
+    static List<Integer> centered(List<Integer> slots, int size) {
+        List<List<Integer>> rows = new ArrayList<>();
+        for (int slot : slots) {
+            if (rows.isEmpty() || rows.getLast().getLast() / 9 != slot / 9) {
+                rows.add(new ArrayList<>());
+            }
+            rows.getLast().add(slot);
+        }
+        for (int count = 1; count <= rows.size(); count++) {
+            int first = (rows.size() - count) / 2;
+            int capacity = 0;
+            for (int row = first; row < first + count; row++) {
+                capacity += rows.get(row).size();
+            }
+            if (capacity < size) {
+                continue;
+            }
+            List<Integer> result = new ArrayList<>();
+            for (int row = first; row < first + count && result.size() < size; row++) {
+                List<Integer> slotsOfRow = rows.get(row);
+                int left = size - result.size();
+                if (left >= slotsOfRow.size()) {
+                    result.addAll(slotsOfRow);
+                } else {
+                    result.addAll(middle(slotsOfRow, left));
+                }
+            }
+            return result;
+        }
+        return slots.subList(0, Math.min(size, slots.size()));
+    }
+
+    /** {@code count} slots from the middle of one row. */
+    private static List<Integer> middle(List<Integer> row, int count) {
+        int width = row.size();
+        if (width % 2 == 1 && count % 2 == 0) {
+            // An even number in an odd row: leave the center slot free, so both halves mirror each other.
+            int start = (width - count - 1) / 2;
+            List<Integer> result = new ArrayList<>(row.subList(start, start + count / 2));
+            result.addAll(row.subList(start + count / 2 + 1, start + count + 1));
+            return result;
+        }
+        int start = (width - count) / 2;
+        return row.subList(start, start + count);
     }
 
     /** Whether a slot belongs to the outer frame of a menu with this many slots. */
