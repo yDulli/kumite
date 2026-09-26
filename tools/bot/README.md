@@ -28,6 +28,7 @@ In-game acceptance tests played by [Mineflayer](https://github.com/PrismarineJS/
 | `npm run m3` | Ranked menu, 5 placement games with progress, placement title, rating line with the repeated-opponent factor, forfeit in the countdown costs rating, leaderboard with Dan rank, `/stats` of another player, PlaceholderAPI values, new season with soft reset and browsable old season |
 | `npm run m3:after-restart` | Run after restarting the server: active season and all-time stats are still there |
 | `npm run m5` | Four players: party create/invite/accept, party chat (`@` and `/party chat`), party hotbars and sidebar line, solo queue/duel blocked in a party, 2v2 from two parties and from four single players, party against party with a disconnect in the fight, party split, party FFA (own start positions), kick, promote, disband, a partner quitting while the duo is queued |
+| `npm run m6` | Practice bots: lobby item and menus, a Sumo fight lost by stepping off, an expert bot beating an idle player, a player beating a harmless bot (with `KUMITE_PLUGIN_DIR`), rematch button, disconnect, party/kit/difficulty checks; chat format, join/quit/first-join messages, welcome; lobby world (noon, no rain, game rules), chests, armor stands, item pickup, double jump. Runs on 1.21.4 (zombie bots) and 1.21.11 (mannequins, `KUMITE_VERSION=1.21.11`) |
 | `npm run m4` | A brand-new player reaches a ranked match with the hotbar and menu alone (time from joining), queue hotbar and leave item, sidebar per state (lobby, queue, match, spectator), tab list, health below the name, lobby protection (drop, fall damage, void), `/settings` (scoreboard, hide players, duel requests, spectators), kit room (take, throw away, saved arrangement in a match), armor trims, leaderboard hologram, and – with `KUMITE_PLUGIN_DIR` – a `menus.yml` change applied by `/kumite reload` |
 
 ### Extra setup for `m2`
@@ -60,3 +61,12 @@ console smoke tests.
 
 - Four bots join: `KumiteBot` (operator), `KumiteRival`, `KumiteWatch` and `KumiteFour` – `max-players` at least 4.
 - Uses the premade Sumo kit and arena; can run on the data of `m4`.
+
+### Extra setup for `m6`
+
+- `KumiteBot` (operator), `KumiteRival` and a new `KumiteNew…` player every run – `max-players` at least 3.
+- Uses the premade kits and arenas; can run on the data of `m5`. A `hotbar.yml` from before M5b has no bot item
+  (hotbar states are opaque) – delete it once so the new default is written.
+- `KUMITE_PLUGIN_DIR=<server>/plugins/Kumite` adds a harmless `dummy` difficulty for the fight the player wins
+  (the file is restored afterwards).
+- PlaceholderAPI without LuckPerms: the chat line has no rank (`%luckperms_prefix%` stays unresolved and shows nothing).

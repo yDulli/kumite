@@ -14,7 +14,8 @@
     "m3": "node m3-acceptance.mjs",
     "m3:after-restart": "node m3-acceptance.mjs --after-restart",
     "m4": "node m4-acceptance.mjs",
-    "m5": "node m5-acceptance.mjs"
+    "m5": "node m5-acceptance.mjs",
+    "m6": "node m6-acceptance.mjs"
   },
   "dependencies": {
     "mineflayer": "4.39.0",
