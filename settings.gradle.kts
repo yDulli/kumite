@@ -25,6 +25,19 @@ dependencyResolutionManagement {
                 includeGroup("me.clip")
             }
         }
+        // Node.js for the frontend build (kumite-web); the node-gradle plugin must not add its own repository.
+        ivy("https://nodejs.org/dist/") {
+            name = "nodejs"
+            patternLayout {
+                artifact("v[revision]/[artifact](-v[revision]-[classifier]).[ext]")
+            }
+            metadataSources {
+                artifact()
+            }
+            content {
+                includeModule("org.nodejs", "node")
+            }
+        }
     }
 }
 
@@ -32,4 +45,4 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-include("kumite-api", "kumite-core", "kumite-paper")
+include("kumite-api", "kumite-core", "kumite-paper", "kumite-web")

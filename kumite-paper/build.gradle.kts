@@ -26,6 +26,19 @@ dependencies {
     testImplementation(libs.testcontainers.mariadb)
 }
 
+// The web pages from kumite-web, packed into the jar under web/.
+val webDistAttribute = Attribute.of("gg.kumite.web", String::class.java)
+val web = configurations.dependencyScope("web")
+val webFiles = configurations.resolvable("webFiles") {
+    extendsFrom(web.get())
+    attributes {
+        attribute(webDistAttribute, "dist")
+    }
+}
+dependencies {
+    web(project(":kumite-web"))
+}
+
 val gitCommit = providers.exec {
     commandLine("git", "rev-parse", "--short=10", "HEAD")
     isIgnoreExitValue = true
@@ -44,6 +57,9 @@ tasks.processResources {
     inputs.properties(props)
     filesMatching(listOf("plugin.yml", "kumite-build.properties")) {
         expand(props)
+    }
+    from(webFiles) {
+        into("web")
     }
 }
 

@@ -22,6 +22,10 @@ testcontainers = "2.0.5"
 
 shadow = "9.6.1"
 run-paper = "3.1.0"
+# Frontend build (kumite-web): Gradle downloads this Node.js LTS itself. Verified on nodejs.org / the Gradle Plugin
+# Portal on 2026-09-26.
+nodejs = "24.21.0"
+node-gradle = "7.1.0"
 
 [libraries]
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper-api" }
@@ -48,3 +52,4 @@ jdbc-drivers = ["sqlite-jdbc", "mysql-connector", "mariadb-connector"]
 [plugins]
 shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
 run-paper = { id = "xyz.jpenilla.run-paper", version.ref = "run-paper" }
+node-gradle = { id = "com.github.node-gradle.node", version.ref = "node-gradle" }

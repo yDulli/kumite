@@ -1,0 +1,188 @@
+// Types of the JSON API (gg.kumite.paper.web.WebModel) and a small hook to load it.
+import { useEffect, useState } from 'react';
+
+export interface KitInfo {
+  id: string;
+  name: string;
+  color: string | null;
+  ranked: boolean;
+  placed: number;
+}
+
+/** The ranked kit with the most placed players: where "Leaderboards" leads. */
+export function mainRankedKit(server: ServerInfo): KitInfo | undefined {
+  return server.kits.filter((kit) => kit.ranked).sort((a, b) => b.placed - a.placed)[0];
+}
+
+export interface SeasonInfo {
+  id: number;
+  name: string;
+  active: boolean;
+  startsAt: number;
+  endsAt: number | null;
+}
+
+export interface BeltInfo {
+  name: string;
+  color: string;
+  minRating: number;
+}
+
+export interface ServerInfo {
+  name: string;
+  language: string;
+  kits: KitInfo[];
+  seasons: SeasonInfo[];
+  currentSeason: number | null;
+  belts: BeltInfo[];
+  placements: number;
+}
+
+export interface Record {
+  matches: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  kills: number;
+  deaths: number;
+  winRate: number;
+  currentStreak: number;
+  bestStreak: number;
+}
+
+export interface Rating {
+  rating: number;
+  placed: boolean;
+  placementsLeft: number;
+  games: number;
+  wins: number;
+  losses: number;
+  peak: number;
+  belt: BeltInfo | null;
+  position: number | null;
+  dan: number | null;
+}
+
+export interface KitStanding {
+  kit: string;
+  record: Record;
+  rating: Rating | null;
+}
+
+export interface HistoryItem {
+  matchId: string;
+  kit: string;
+  mode: string;
+  ranked: boolean;
+  endedAt: number;
+  durationMs: number;
+  result: 'win' | 'loss' | 'draw' | 'aborted';
+  opponents: string[];
+  ratingBefore: number | null;
+  ratingAfter: number | null;
+}
+
+export interface PlayerProfile {
+  uuid: string;
+  name: string;
+  season: SeasonInfo | null;
+  total: Record;
+  kits: KitStanding[];
+  history: HistoryItem[];
+}
+
+export interface Combat {
+  hits: number;
+  longestCombo: number;
+  damageDealt: number;
+  damageTaken: number;
+  criticalHits: number;
+  potionsThrown: number;
+  potionsMissed: number;
+  potionAccuracy: number;
+  pearlsThrown: number;
+  goldenApplesEaten: number;
+  arrowsShot: number;
+  arrowsHit: number;
+  bowAccuracy: number;
+  health: number | null;
+}
+
+export interface MatchPlayer {
+  uuid: string;
+  name: string;
+  team: number;
+  winner: boolean;
+  ratingBefore: number | null;
+  ratingAfter: number | null;
+  combat: Combat;
+}
+
+export interface Match {
+  id: string;
+  kit: string;
+  arena: string;
+  mode: string;
+  ranked: boolean;
+  season: SeasonInfo | null;
+  startedAt: number;
+  endedAt: number;
+  durationMs: number;
+  endReason: string;
+  winnerTeam: number | null;
+  teams: MatchPlayer[][];
+}
+
+export interface LeaderboardRow {
+  position: number;
+  uuid: string;
+  name: string;
+  rating: number;
+  belt: BeltInfo | null;
+  dan: number | null;
+  wins: number;
+  losses: number;
+}
+
+export interface Leaderboard {
+  kit: string;
+  season: SeasonInfo;
+  placed: number;
+  entries: LeaderboardRow[];
+}
+
+export type Loaded<T> =
+  | { state: 'loading' }
+  | { state: 'missing' }
+  | { state: 'error' }
+  | { state: 'ready'; data: T };
+
+/** Loads an API path; reloads when the path changes. */
+export function useApi<T>(path: string | null): Loaded<T> {
+  const [loaded, setLoaded] = useState<Loaded<T>>({ state: 'loading' });
+  useEffect(() => {
+    if (path === null) {
+      return;
+    }
+    let current = true;
+    setLoaded({ state: 'loading' });
+    fetch(path, { headers: { Accept: 'application/json' } })
+      .then(async (response) => {
+        if (!current) return;
+        if (response.status === 404) {
+          setLoaded({ state: 'missing' });
+        } else if (!response.ok) {
+          setLoaded({ state: 'error' });
+        } else {
+          setLoaded({ state: 'ready', data: (await response.json()) as T });
+        }
+      })
+      .catch(() => current && setLoaded({ state: 'error' }));
+    return () => {
+      current = false;
+    };
+  }, [path]);
+  return loaded;
+}
+
+export const avatar = (uuid: string) => `/avatar/${uuid}.png`;
