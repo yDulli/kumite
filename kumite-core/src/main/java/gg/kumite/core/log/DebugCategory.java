@@ -13,7 +13,8 @@ public enum DebugCategory {
     SCHEDULER,
     COMMANDS,
     KITS,
-    ARENAS;
+    ARENAS,
+    WEB;
 
     /** Lower-case identifier used in config files and commands. */
     public String id() {
