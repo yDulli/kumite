@@ -7,23 +7,20 @@
 #    slot:     0–8
 #    material: the item, e.g. diamond_sword; player_head shows the player's own head
 #    action:   what a right-click does – the name of a Kumite command without "/":
-#              queue, ranked, 2v2, party, bot, kiteditor, stats, leaderboard, settings, leave – or any other command,
-#              e.g. "spawn" or "warp arena".
+#              queue, ranked, 2v2, party, bot, kiteditor, stats (the profile), leaderboard, settings, leave –
+#              or any other command, e.g. "spawn" or "warp arena".
 #  A state without items (e.g. "queue: {}") gives an empty hotbar. Items you delete stay deleted; states that
 #  later versions add appear automatically.
 # ──────────────────────────────────────────────────────────────────────────────
 
-# In the lobby (not queued, fighting or watching).
+# In the lobby (not queued, fighting or watching). Grouped: fights left, party in the middle, your things right.
 lobby:
   unranked: { slot: 0, material: iron_sword, action: queue }
   ranked: { slot: 1, material: diamond_sword, action: ranked }
-  duo: { slot: 2, material: golden_sword, action: 2v2 }
-  party: { slot: 3, material: nether_star, action: party }
-  kit-editor: { slot: 4, material: book, action: kiteditor }
-  bot: { slot: 5, material: zombie_head, action: bot }
-  stats: { slot: 6, material: player_head, action: stats }
-  leaderboard: { slot: 7, material: gold_ingot, action: leaderboard }
-  settings: { slot: 8, material: comparator, action: settings }
+  bot: { slot: 2, material: zombie_head, action: bot }
+  party: { slot: 4, material: nether_star, action: party }
+  kit-editor: { slot: 7, material: book, action: kiteditor }
+  profile: { slot: 8, material: player_head, action: stats }
 
 # While searching an opponent.
 queue:
@@ -32,12 +29,12 @@ queue:
 # In the lobby as the leader of a party.
 party-leader:
   fight: { slot: 0, material: diamond_sword, action: party fight }
-  party: { slot: 3, material: nether_star, action: party }
-  kit-editor: { slot: 4, material: book, action: kiteditor }
+  party: { slot: 4, material: nether_star, action: party }
+  kit-editor: { slot: 7, material: book, action: kiteditor }
   leave: { slot: 8, material: red_dye, action: party leave }
 
 # In the lobby as a member of a party (the leader starts the fights).
 party-member:
-  party: { slot: 3, material: nether_star, action: party }
-  kit-editor: { slot: 4, material: book, action: kiteditor }
+  party: { slot: 4, material: nether_star, action: party }
+  kit-editor: { slot: 7, material: book, action: kiteditor }
   leave: { slot: 8, material: red_dye, action: party leave }

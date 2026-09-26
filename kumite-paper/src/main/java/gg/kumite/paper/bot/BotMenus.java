@@ -11,6 +11,7 @@ import gg.kumite.paper.menu.Menu;
 import gg.kumite.paper.menu.MenuLayout;
 import gg.kumite.paper.menu.MenuLayouts;
 import gg.kumite.paper.menu.MenuSounds.Feedback;
+import gg.kumite.paper.menu.PlayTabs;
 import gg.kumite.paper.message.Message;
 import gg.kumite.paper.message.MessageService;
 import java.util.List;
@@ -84,6 +85,7 @@ public final class BotMenus {
                             new KitMenu(difficulty).open(click.player());
                         });
             }
+            PlayTabs.render(layout, messages, PlayTabs.Tab.BOT, size(), this::button);
             fill(layout);
         }
     }

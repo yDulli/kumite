@@ -76,6 +76,11 @@ final class LeaderboardMenus {
                             new Board(context, kit, season, viewer).open(click.player());
                         });
             }
+            button(layout, "back", -1, Items.of(Material.ARROW)
+                    .text(context.messages().lines(Message.KIT_PREVIEW_BACK_ICON)).build(), click -> {
+                        click.feedback(Feedback.NAVIGATE);
+                        click.player().performCommand("stats");
+                    });
             fill(layout);
         }
 

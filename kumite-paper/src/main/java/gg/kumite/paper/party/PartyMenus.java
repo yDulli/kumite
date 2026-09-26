@@ -125,7 +125,7 @@ public final class PartyMenus {
                     reopen();
                 });
             }
-            button(layout, "invite", 39, Items.of(Material.WRITABLE_BOOK).text(messages.lines(Message.PARTY_MENU_INVITE_ICON))
+            button(layout, "invite", 47, Items.of(Material.WRITABLE_BOOK).text(messages.lines(Message.PARTY_MENU_INVITE_ICON))
                     .build(), click -> {
                         if (!leader) {
                             click.deny(messages.lines(Message.PARTY_MENU_LEADER_ONLY));
@@ -134,7 +134,7 @@ public final class PartyMenus {
                         click.feedback(Feedback.NAVIGATE);
                         new InviteMenu(click.player()).open(click.player());
                     });
-            button(layout, "fight", 40, Items.of(Material.DIAMOND_SWORD).text(messages.lines(Message.PARTY_MENU_FIGHT_ICON,
+            button(layout, "fight", 49, Items.of(Material.DIAMOND_SWORD).text(messages.lines(Message.PARTY_MENU_FIGHT_ICON,
                     placeholder("size", party.size()))).build(), click -> {
                         if (!leader) {
                             click.deny(messages.lines(Message.PARTY_MENU_LEADER_ONLY));
@@ -143,7 +143,7 @@ public final class PartyMenus {
                         click.feedback(Feedback.NAVIGATE);
                         new FightMenu(click.player()).open(click.player());
                     });
-            button(layout, "leave", 41, Items.of(Material.RED_DYE).text(messages.lines(leader
+            button(layout, "leave", 51, Items.of(Material.RED_DYE).text(messages.lines(leader
                     ? Message.PARTY_MENU_DISBAND_ICON : Message.PARTY_MENU_LEAVE_ICON)).build(), click -> {
                         click.quiet();
                         click.player().closeInventory();
@@ -190,7 +190,7 @@ public final class PartyMenus {
                     });
             List<Party> invites = parties.invitesFor(viewer);
             if (invites.isEmpty()) {
-                item(layout, "empty", 13, Items.of(Material.PAPER).text(messages.lines(Message.PARTY_NONE_EMPTY)).build());
+                item(layout, "empty", 22, Items.of(Material.PAPER).text(messages.lines(Message.PARTY_NONE_EMPTY)).build());
             }
             List<Integer> slots = layout.content("invites", invites.size(), size());
             for (int i = 0; i < slots.size(); i++) {
@@ -285,7 +285,7 @@ public final class PartyMenus {
                 return;
             }
             int size = party.size();
-            button(layout, "duo", 10, Items.of(Material.IRON_SWORD).text(messages.lines(Message.PARTY_FIGHT_DUO_ICON,
+            button(layout, "duo", 19, Items.of(Material.IRON_SWORD).text(messages.lines(Message.PARTY_FIGHT_DUO_ICON,
                     placeholder("size", size))).build(), click -> {
                         if (size != 2) {
                             click.deny(messages.lines(Message.PARTY_FIGHT_DUO_DENIED, placeholder("size", size)));
@@ -294,7 +294,7 @@ public final class PartyMenus {
                         click.feedback(Feedback.NAVIGATE);
                         chooseKit(click.player(), MatchMode.DUO, kit -> queues.join(click.player(), kit, QueueService.Type.DUO));
                     });
-            button(layout, "split", 12, Items.of(Material.SHIELD).text(messages.lines(Message.PARTY_FIGHT_SPLIT_ICON,
+            button(layout, "split", 21, Items.of(Material.SHIELD).text(messages.lines(Message.PARTY_FIGHT_SPLIT_ICON,
                     placeholder("size", size))).build(), click -> {
                         if (size < 2) {
                             click.deny(messages.lines(Message.PARTY_FIGHT_TOO_SMALL));
@@ -303,7 +303,7 @@ public final class PartyMenus {
                         click.feedback(Feedback.NAVIGATE);
                         chooseKit(click.player(), MatchMode.SPLIT, kit -> fights.split(click.player(), kit));
                     });
-            button(layout, "ffa", 14, Items.of(Material.NETHERITE_AXE).text(messages.lines(Message.PARTY_FIGHT_FFA_ICON,
+            button(layout, "ffa", 23, Items.of(Material.NETHERITE_AXE).text(messages.lines(Message.PARTY_FIGHT_FFA_ICON,
                     placeholder("size", size))).build(), click -> {
                         if (size < 2) {
                             click.deny(messages.lines(Message.PARTY_FIGHT_TOO_SMALL));
@@ -312,12 +312,12 @@ public final class PartyMenus {
                         click.feedback(Feedback.NAVIGATE);
                         chooseKit(click.player(), MatchMode.FFA, kit -> fights.freeForAll(click.player(), kit));
                     });
-            button(layout, "duel", 16, Items.of(Material.GOLDEN_SWORD).text(messages.lines(Message.PARTY_FIGHT_DUEL_ICON))
+            button(layout, "duel", 25, Items.of(Material.GOLDEN_SWORD).text(messages.lines(Message.PARTY_FIGHT_DUEL_ICON))
                     .build(), click -> {
                         click.feedback(Feedback.NAVIGATE);
                         new PartiesMenu(click.player()).open(click.player());
                     });
-            button(layout, "back", 22, Items.of(Material.ARROW).text(messages.lines(Message.KIT_PREVIEW_BACK_ICON)).build(),
+            button(layout, "back", 49, Items.of(Material.ARROW).text(messages.lines(Message.KIT_PREVIEW_BACK_ICON)).build(),
                     click -> {
                         click.feedback(Feedback.NAVIGATE);
                         open(click.player());

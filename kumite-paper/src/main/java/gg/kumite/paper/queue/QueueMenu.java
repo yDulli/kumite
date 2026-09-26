@@ -9,6 +9,7 @@ import gg.kumite.paper.menu.Items;
 import gg.kumite.paper.menu.Menu;
 import gg.kumite.paper.menu.MenuLayout;
 import gg.kumite.paper.menu.MenuSounds.Feedback;
+import gg.kumite.paper.menu.PlayTabs;
 import gg.kumite.paper.message.Message;
 import gg.kumite.paper.message.MessageService;
 import gg.kumite.paper.queue.QueueService.Type;
@@ -108,6 +109,11 @@ final class QueueMenu extends Menu {
                         }
                     });
         }
+        PlayTabs.render(layout, messages, switch (type) {
+            case UNRANKED -> PlayTabs.Tab.UNRANKED;
+            case RANKED -> PlayTabs.Tab.RANKED;
+            case DUO -> PlayTabs.Tab.DUO;
+        }, size(), this::button);
         fill(layout);
     }
 

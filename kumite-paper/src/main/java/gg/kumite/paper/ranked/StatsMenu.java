@@ -38,9 +38,13 @@ final class StatsMenu extends Menu {
     private final MenuLayout layout;
     private final RankedDisplay display;
     private final LeaderboardService leaderboards;
+    private final boolean own;
 
+    /**
+     * @param own the viewer looks at their own stats: the menu is their profile with leaderboards and settings
+     */
     StatsMenu(PlayerProfile profile, KitService kits, MessageService messages, MenuLayout layout, RankedDisplay display,
-              LeaderboardService leaderboards) {
+              LeaderboardService leaderboards, boolean own) {
         super(layout.rows(kits.kits().size(), "kits"), messages.render(Message.STATS_TITLE,
                 placeholder("player", profile.name())));
         this.profile = profile;
@@ -49,6 +53,7 @@ final class StatsMenu extends Menu {
         this.layout = layout;
         this.display = display;
         this.leaderboards = leaderboards;
+        this.own = own;
     }
 
     @Override
@@ -106,6 +111,18 @@ final class StatsMenu extends Menu {
                     click -> {
                         click.feedback(Feedback.NAVIGATE);
                         click.player().performCommand("matchinv " + entry.matchId() + " " + profile.uuid());
+                    });
+        }
+        if (own) {
+            button(layout, "leaderboards", 48, Items.of(Material.GOLD_INGOT)
+                    .text(messages.lines(Message.STATS_LEADERBOARDS_ICON)).build(), click -> {
+                        click.feedback(Feedback.NAVIGATE);
+                        click.player().performCommand("leaderboard");
+                    });
+            button(layout, "settings", 50, Items.of(Material.COMPARATOR)
+                    .text(messages.lines(Message.STATS_SETTINGS_ICON)).build(), click -> {
+                        click.feedback(Feedback.NAVIGATE);
+                        click.player().performCommand("settings");
                     });
         }
         fill(layout);

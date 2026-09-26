@@ -859,6 +859,17 @@ season:
     sound: "block.note_block.pling:0.7:1"
 
 stats:
+  # Profil-Knöpfe (nur in den eigenen Statistiken).
+  leaderboards-icon: |-
+    <shine><bold>Bestenlisten</bold></shine>
+    <muted>Die besten Spieler jedes Kits</muted>
+
+    <accent>▸ Klick</accent> <muted>zum Öffnen</muted>
+  settings-icon: |-
+    <text><bold>Einstellungen</bold></text>
+    <muted>Duell-Anfragen, Zuschauer, Scoreboard</muted>
+
+    <accent>▸ Klick</accent> <muted>zum Öffnen</muted>
   # Menütitel von /stats. Platzhalter: <player>
   title: "<brand><bold>Statistik</bold></brand> <dark_gray>» <player></dark_gray>"
   # Kopf-Item (Name + Beschreibung). Platzhalter: <player> <matches> <wins> <losses> <draws> <winrate> <kills> <deaths> <best>
@@ -1155,6 +1166,31 @@ party:
       <muted>Keine andere Party online</muted>
       <muted>Partys erscheinen hier, sobald es sie gibt</muted>
 
+# Die Reiter unten in den Spiel-Menüs. Platzhalter: <state> (tabs.open oder tabs.switch)
+tabs:
+  unranked: |-
+    <brand><bold>Unranked</bold></brand>
+    <muted>Kämpfe zum Spaß, ohne Rating</muted>
+
+    <state>
+  ranked: |-
+    <shine><bold>Ranked</bold></shine>
+    <muted>Kämpfe um Rating und deinen Gürtel</muted>
+
+    <state>
+  2v2: |-
+    <frost><bold>2v2</bold></frost>
+    <muted>Allein oder mit deiner Zweier-Party</muted>
+
+    <state>
+  bot: |-
+    <victory><bold>Bot-Kampf</bold></victory>
+    <muted>Gegen einen Bot üben</muted>
+
+    <state>
+  open: "<success>● Geöffnet</success>"
+  switch: "<accent>▸ Klick</accent> <muted>zum Wechseln</muted>"
+
 # Übungs-Bots (/bot).
 bot:
   disabled: "<prefix><muted>Bot-Kämpfe sind auf diesem Server ausgeschaltet.</muted>"
@@ -1229,6 +1265,18 @@ chat:
     sound: "entity.player.levelup:0.4:1.6"
 
 settings:
+  # Icon oben in /settings.
+  info: |-
+    <brand><bold>Einstellungen</bold></brand>
+    <muted>Klick auf eine Einstellung oder die Scheibe</muted>
+    <muted>darunter schaltet sie an oder aus</muted>
+  # Die Scheibe unter einer Einstellung.
+  pane-on: |-
+    <success><bold>✔ An</bold></success>
+    <muted>Klick zum Ausschalten</muted>
+  pane-off: |-
+    <error><bold>✖ Aus</bold></error>
+    <muted>Klick zum Einschalten</muted>
   # Menütitel von /settings.
   title: "<brand><bold>Einstellungen</bold></brand>"
   # Steht unter der Beschreibung einer Einstellung, die an / aus ist.
@@ -1367,13 +1415,10 @@ hotbar:
   lobby:
     unranked: |-
       <brand><bold>Unranked</bold></brand> <muted>· Rechtsklick</muted>
-      <muted>Kämpfen ohne Rating-Einsatz</muted>
+      <muted>Kämpfe zum Spaß, ohne Rating</muted>
     ranked: |-
       <shine><bold>Ranked</bold></shine> <muted>· Rechtsklick</muted>
-      <muted>Kämpfe um Rating und deinen Gurt</muted>
-    duo: |-
-      <frost><bold>2v2</bold></frost> <muted>· Rechtsklick</muted>
-      <muted>Allein oder mit deiner Zweier-Party</muted>
+      <muted>Kämpfe um Rating und deinen Gürtel</muted>
     bot: |-
       <victory><bold>Bot-Kampf</bold></victory> <muted>· Rechtsklick</muted>
       <muted>Gegen einen Bot üben</muted>
@@ -1383,15 +1428,9 @@ hotbar:
     kit-editor: |-
       <frost><bold>Kit-Editor</bold></frost> <muted>· Rechtsklick</muted>
       <muted>Ordne deine Kits an</muted>
-    stats: |-
-      <victory><bold>Statistiken</bold></victory> <muted>· Rechtsklick</muted>
-      <muted>Deine Werte und letzten Matches</muted>
-    leaderboard: |-
-      <shine><bold>Bestenlisten</bold></shine> <muted>· Rechtsklick</muted>
-      <muted>Die Besten jedes Kits</muted>
-    settings: |-
-      <text><bold>Einstellungen</bold></text> <muted>· Rechtsklick</muted>
-      <muted>Duell-Anfragen, Zuschauer, Scoreboard</muted>
+    profile: |-
+      <shine><bold>Profil</bold></shine> <muted>· Rechtsklick</muted>
+      <muted>Statistiken, Bestenlisten und Einstellungen</muted>
   queue:
     leave: |-
       <defeat><bold>Warteschlange verlassen</bold></defeat> <muted>· Rechtsklick</muted>

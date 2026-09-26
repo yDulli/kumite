@@ -859,6 +859,17 @@ season:
     sound: "block.note_block.pling:0.7:1"
 
 stats:
+  # Profile buttons (only on your own stats).
+  leaderboards-icon: |-
+    <shine><bold>Leaderboards</bold></shine>
+    <muted>The best players of every kit</muted>
+
+    <accent>▸ Click</accent> <muted>to open</muted>
+  settings-icon: |-
+    <text><bold>Settings</bold></text>
+    <muted>Duel requests, spectators, scoreboard</muted>
+
+    <accent>▸ Click</accent> <muted>to open</muted>
   # Menu title of /stats. Placeholders: <player>
   title: "<brand><bold>Stats</bold></brand> <dark_gray>» <player></dark_gray>"
   # Head item (name + lore). Placeholders: <player> <matches> <wins> <losses> <draws> <winrate> <kills> <deaths> <best>
@@ -1155,6 +1166,31 @@ party:
       <muted>No other party online</muted>
       <muted>Parties appear here as soon as they exist</muted>
 
+# The tabs at the bottom of the play menus. Placeholders: <state> (tabs.open or tabs.switch)
+tabs:
+  unranked: |-
+    <brand><bold>Unranked</bold></brand>
+    <muted>Fight for fun, no rating at stake</muted>
+
+    <state>
+  ranked: |-
+    <shine><bold>Ranked</bold></shine>
+    <muted>Fight for rating and your belt</muted>
+
+    <state>
+  2v2: |-
+    <frost><bold>2v2</bold></frost>
+    <muted>Alone or with your party of two</muted>
+
+    <state>
+  bot: |-
+    <victory><bold>Bot fight</bold></victory>
+    <muted>Practice against a bot</muted>
+
+    <state>
+  open: "<success>● Open</success>"
+  switch: "<accent>▸ Click</accent> <muted>to switch</muted>"
+
 # Practice bots (/bot).
 bot:
   disabled: "<prefix><muted>Bot fights are switched off on this server.</muted>"
@@ -1229,6 +1265,18 @@ chat:
     sound: "entity.player.levelup:0.4:1.6"
 
 settings:
+  # Icon at the top of /settings.
+  info: |-
+    <brand><bold>Settings</bold></brand>
+    <muted>Click a setting or the pane below it</muted>
+    <muted>to switch it on or off</muted>
+  # The pane below a setting.
+  pane-on: |-
+    <success><bold>✔ On</bold></success>
+    <muted>Click to turn off</muted>
+  pane-off: |-
+    <error><bold>✖ Off</bold></error>
+    <muted>Click to turn on</muted>
   # Menu title of /settings.
   title: "<brand><bold>Settings</bold></brand>"
   # Added below the description of a setting that is on / off.
@@ -1371,9 +1419,6 @@ hotbar:
     ranked: |-
       <shine><bold>Ranked</bold></shine> <muted>· right-click</muted>
       <muted>Fight for rating and your belt</muted>
-    duo: |-
-      <frost><bold>2v2</bold></frost> <muted>· right-click</muted>
-      <muted>Alone or with your party of two</muted>
     bot: |-
       <victory><bold>Bot fight</bold></victory> <muted>· right-click</muted>
       <muted>Practice against a bot</muted>
@@ -1383,15 +1428,9 @@ hotbar:
     kit-editor: |-
       <frost><bold>Kit editor</bold></frost> <muted>· right-click</muted>
       <muted>Arrange your kits</muted>
-    stats: |-
-      <victory><bold>Statistics</bold></victory> <muted>· right-click</muted>
-      <muted>Your stats and latest matches</muted>
-    leaderboard: |-
-      <shine><bold>Leaderboards</bold></shine> <muted>· right-click</muted>
-      <muted>The best players of every kit</muted>
-    settings: |-
-      <text><bold>Settings</bold></text> <muted>· right-click</muted>
-      <muted>Duel requests, spectators, scoreboard</muted>
+    profile: |-
+      <shine><bold>Profile</bold></shine> <muted>· right-click</muted>
+      <muted>Stats, leaderboards and settings</muted>
   queue:
     leave: |-
       <defeat><bold>Leave the queue</bold></defeat> <muted>· right-click</muted>

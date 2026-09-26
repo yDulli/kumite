@@ -163,7 +163,8 @@ public final class RankedCommands {
                         return;
                     }
                     if (viewer.isOnline()) {
-                        StatsMenu menu = new StatsMenu(profile, kits, messages, menus.get("stats"), display, leaderboards);
+                        StatsMenu menu = new StatsMenu(profile, kits, messages, menus.get("stats"), display, leaderboards,
+                                viewer.getUniqueId().equals(profile.uuid()));
                         menu.open(viewer);
                         // Leaderboard positions arrive shortly after; show them when they do.
                         scheduler.runForEntityLater(viewer, () -> menu.refresh(viewer), null, 10);

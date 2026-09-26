@@ -277,6 +277,8 @@ public enum Message {
     STATS_HISTORY("stats.history", "result", "opponent", "kit", "mode", "rating", "ago", "duration"),
     STATS_HISTORY_RATING("stats.history-rating", "before", "after", "change"),
     STATS_HISTORY_EMPTY("stats.history-empty"),
+    STATS_LEADERBOARDS_ICON("stats.leaderboards-icon"),
+    STATS_SETTINGS_ICON("stats.settings-icon"),
     STATS_MODE_RANKED("stats.mode.ranked"),
     STATS_MODE_UNRANKED("stats.mode.unranked"),
     STATS_UNKNOWN_PLAYER("stats.unknown-player", "player"),
@@ -371,6 +373,13 @@ public enum Message {
     BOT_KITS_INFO("bot.kits.info", "difficulty"),
     BOT_KITS_KIT("bot.kits.kit", "kit", "difficulty"),
 
+    TAB_UNRANKED("tabs.unranked", "state"),
+    TAB_RANKED("tabs.ranked", "state"),
+    TAB_DUO("tabs.2v2", "state"),
+    TAB_BOT("tabs.bot", "state"),
+    TAB_OPEN("tabs.open"),
+    TAB_SWITCH("tabs.switch"),
+
     CHAT_FORMAT("chat.format", "rank", "player", "message"),
     CHAT_JOIN("chat.join", "player"),
     CHAT_FIRST_JOIN("chat.first-join", "player"),
@@ -387,6 +396,9 @@ public enum Message {
     SETTINGS_CHANGED("settings.changed", "setting", "state"),
     SETTINGS_STATE_ON("settings.state-on"),
     SETTINGS_STATE_OFF("settings.state-off"),
+    SETTINGS_INFO("settings.info"),
+    SETTINGS_PANE_ON("settings.pane-on"),
+    SETTINGS_PANE_OFF("settings.pane-off"),
 
     SCOREBOARD_TITLE("scoreboard.title", Placeholders.SCOREBOARD),
     SCOREBOARD_LOBBY("scoreboard.lobby", Placeholders.SCOREBOARD),

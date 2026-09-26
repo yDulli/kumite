@@ -31,7 +31,11 @@ class MenuAndHotbarConfigTest {
 
         assertThat(warnings).isEmpty();
         assertThat(menus).containsOnlyKeys(MENUS);
-        assertThat(menus.get("settings").filler()).isEqualTo(Material.GRAY_STAINED_GLASS_PANE);
+        assertThat(menus.get("editor").filler()).isEqualTo(Material.GRAY_STAINED_GLASS_PANE);
+        // Every bundled menu is a big chest.
+        assertThat(menus.values()).allSatisfy(layout -> assertThat(layout.rows()).isEqualTo(6));
+        assertThat(menus.get("queue").center()).isTrue();
+        assertThat(menus.get("queue").content("kits", 7, 54)).containsExactly(19, 20, 21, 22, 23, 24, 25);
         assertThat(menus.get("queue").border()).isEqualTo(Material.BLACK_STAINED_GLASS_PANE);
         assertThat(settings.sounds()).isEqualTo(MenuSounds.DEFAULT);
         assertThat(menus.get("stats").content("kits", 20, 54)).hasSize(14).startsWith(10, 11).endsWith(25);
@@ -105,7 +109,7 @@ class MenuAndHotbarConfigTest {
 
         assertThat(warnings).isEmpty();
         assertThat(hotbar.items(HotbarSettings.State.LOBBY)).extracting(HotbarSettings.Item::command)
-                .containsExactly("queue", "ranked", "2v2", "party", "kiteditor", "bot", "stats", "leaderboard", "settings");
+                .containsExactly("queue", "ranked", "bot", "party", "kiteditor", "stats");
         assertThat(hotbar.items(HotbarSettings.State.PARTY_LEADER)).extracting(HotbarSettings.Item::command)
                 .containsExactly("party fight", "party", "kiteditor", "party leave");
         assertThat(hotbar.items(HotbarSettings.State.PARTY_MEMBER)).extracting(HotbarSettings.Item::command)

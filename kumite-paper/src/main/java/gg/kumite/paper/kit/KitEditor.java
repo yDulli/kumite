@@ -251,42 +251,42 @@ public final class KitEditor {
             LoadedKit kit = session.kit;
             ItemStack[] contents = kit.contents();
             Trims.apply(contents, loadouts.trim(session.player.getUniqueId(), kit));
-            show("helmet", 0, contents[39]);
-            show("chestplate", 1, contents[38]);
-            show("leggings", 2, contents[37]);
-            show("boots", 3, contents[36]);
-            show("off-hand", 4, contents[LoadedKit.OFF_HAND]);
-            item(layout, "info", 8, Items.of(Material.BOOK)
+            show("helmet", 11, contents[39]);
+            show("chestplate", 20, contents[38]);
+            show("leggings", 29, contents[37]);
+            show("boots", 38, contents[36]);
+            show("off-hand", 21, contents[LoadedKit.OFF_HAND]);
+            item(layout, "info", 4, Items.of(Material.BOOK)
                     .text(messages.lines(session.room ? Message.KIT_EDITOR_INFO_ROOM_ICON : Message.KIT_EDITOR_INFO_ICON,
                             formatted("kit", kit.kit().displayName())))
                     .build());
             if (session.room) {
-                button(layout, "kit-room", 12, Items.of(Material.CHEST).text(messages.lines(Message.KIT_EDITOR_ROOM_ICON))
+                button(layout, "kit-room", 24, Items.of(Material.CHEST).text(messages.lines(Message.KIT_EDITOR_ROOM_ICON))
                         .build(), click -> {
                             click.feedback(Feedback.NAVIGATE);
                             session.show(new KitRoomMenu(session));
                         });
             }
             if (Trims.hasTrimmableArmor(kit)) {
-                button(layout, "trims", 14, Items.of(Material.SMITHING_TABLE)
+                button(layout, "trims", 33, Items.of(Material.SMITHING_TABLE)
                         .text(messages.lines(Message.KIT_EDITOR_TRIMS_ICON, trimName(session))).build(),
                         click -> {
                             click.feedback(Feedback.NAVIGATE);
                             session.show(new TrimMenu(session));
                         });
             }
-            button(layout, "save", 20, Items.of(Material.LIME_CONCRETE).text(messages.lines(Message.KIT_EDITOR_SAVE_ICON))
+            button(layout, "save", 47, Items.of(Material.LIME_CONCRETE).text(messages.lines(Message.KIT_EDITOR_SAVE_ICON))
                     .build(), click -> {
                         click.quiet();
                         session.save();
                     });
-            button(layout, "reset", 22, Items.of(Material.YELLOW_CONCRETE)
+            button(layout, "reset", 49, Items.of(Material.YELLOW_CONCRETE)
                     .text(messages.lines(Message.KIT_EDITOR_RESET_ICON)).build(), click -> {
                         click.quiet();
                         click.pulse();
                         session.reset();
                     });
-            button(layout, "cancel", 24, Items.of(Material.RED_CONCRETE)
+            button(layout, "cancel", 51, Items.of(Material.RED_CONCRETE)
                     .text(messages.lines(Message.KIT_EDITOR_CANCEL_ICON)).build(),
                     click -> {
                         click.quiet();
