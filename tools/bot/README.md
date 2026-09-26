@@ -27,6 +27,7 @@ In-game acceptance tests played by [Mineflayer](https://github.com/PrismarineJS/
 | `npm run m2:after-restart` | Run after restarting the server: the players of the stopped match join into the lobby |
 | `npm run m3` | Ranked menu, 5 placement games with progress, placement title, rating line with the repeated-opponent factor, forfeit in the countdown costs rating, leaderboard with Dan rank, `/stats` of another player, PlaceholderAPI values, new season with soft reset and browsable old season |
 | `npm run m3:after-restart` | Run after restarting the server: active season and all-time stats are still there |
+| `npm run m5` | Four players: party create/invite/accept, party chat (`@` and `/party chat`), party hotbars and sidebar line, solo queue/duel blocked in a party, 2v2 from two parties and from four single players, party against party with a disconnect in the fight, party split, party FFA (own start positions), kick, promote, disband, a partner quitting while the duo is queued |
 | `npm run m4` | A brand-new player reaches a ranked match with the hotbar and menu alone (time from joining), queue hotbar and leave item, sidebar per state (lobby, queue, match, spectator), tab list, health below the name, lobby protection (drop, fall damage, void), `/settings` (scoreboard, hide players, duel requests, spectators), kit room (take, throw away, saved arrangement in a match), armor trims, leaderboard hologram, and – with `KUMITE_PLUGIN_DIR` – a `menus.yml` change applied by `/kumite reload` |
 
 ### Extra setup for `m2`
@@ -54,3 +55,8 @@ console smoke tests.
 - The same `ranked.yml` as for `m3`; the scenario starts a season if none is running. It can run on the data of `m3`.
 - Optional: `KUMITE_PLUGIN_DIR=<server>/plugins/Kumite` – the scenario then edits `menus.yml`, reloads, checks the
   queue menu and restores the file.
+
+### Extra setup for `m5`
+
+- Four bots join: `KumiteBot` (operator), `KumiteRival`, `KumiteWatch` and `KumiteFour` – `max-players` at least 4.
+- Uses the premade Sumo kit and arena; can run on the data of `m4`.
