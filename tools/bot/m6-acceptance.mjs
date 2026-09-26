@@ -97,6 +97,10 @@ class Player {
     client.on('set_title_text', (packet) => log('title', plainText(packet.text)));
     client.on('set_title_subtitle', (packet) => log('subtitle', plainText(packet.text)));
     client.on('abilities', (packet) => { this.flags = packet.flags; });
+    this.hurt = [];
+    client.on('damage_event', (packet) => {
+      if (packet.entityId === bot.entity?.id) this.hurt.push(Date.now());
+    });
     client.on('entity_velocity', (packet) => {
       if (packet.entityId !== bot.entity?.id) return;
       // Before 1.21.9 the velocity is sent in 1/8000 blocks per tick (Mineflayer converts only that format).
@@ -357,9 +361,15 @@ async function botWins() {
   check('/bot nodebuff expert', !!(await rival.command('bot nodebuff expert', /Bot fight · Bot Expert · NoDebuff/, 8000)));
   await rival.waitFor(/Hajime!/, mark, 15000);
   const started = Date.now();
+  rival.hurt = [];
   const ended = await rival.waitFor(/^(Victory|Defeat)$/, mark, 60000);
   check('the expert bot beats a player who does nothing', ended && ended[1] === 'Defeat',
       ended ? `${((Date.now() - started) / 1000).toFixed(1)} s` : 'no end');
+  // A diamond sword charges in 12.5 ticks (0.625 s): the expert waits for full hits, so hits come no faster.
+  const gaps = rival.hurt.slice(1).map((time, i) => time - rival.hurt[i]).sort((a, b) => a - b);
+  const median = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 0;
+  check('the bot waits for its attack cooldown', gaps.length >= 5 && median >= 580,
+      `${rival.hurt.length} hits, median gap ${median} ms, shortest ${gaps[0] ?? '-'} ms`);
   await rival.waitFor(/\[Rematch\]/, mark, 5000);
   check('rematch button starts the same bot fight', rival.raw.slice(-10).some((json) => json.includes('/bot nodebuff expert')));
   check('no rating for bot fights', !rival.since(mark).some((line) => /Rating|Placement/.test(line)));
@@ -375,7 +385,7 @@ async function playerWins() {
   const file = path.join(dir, 'config.yml');
   const original = fs.readFileSync(file, 'utf8');
   const patched = original.replace(/(\n {2}difficulties:\n)/,
-      '$1    dummy: { reach: 0.5, hits-per-second: 0.5, accuracy: 0, speed: 0.05, strafe: 0, heal-at: 0, damage: 0 }\n');
+      '$1    dummy: { reach: 0.5, charge: 1, accuracy: 0, speed: 0.05, strafe: 0, heal-at: 0, damage: 0 }\n');
   try {
     fs.writeFileSync(file, patched);
     await admin.command('kumite reload', /reloaded/i, 10000);
