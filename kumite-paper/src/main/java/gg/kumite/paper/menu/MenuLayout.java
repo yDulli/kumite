@@ -9,10 +9,11 @@ import org.bukkit.Material;
  * The layout of one menu from menus.yml.
  *
  * @param rows   height in rows (1–6), 0 = as many as the content needs
- * @param filler item for empty slots, or {@code null}
+ * @param border item for the empty slots of the outer frame, or {@code null}
+ * @param filler item for all other empty slots, or {@code null}
  * @param slots  named slots; single buttons use the first entry, content lists are filled in order
  */
-public record MenuLayout(int rows, Material filler, Map<String, List<Integer>> slots) {
+public record MenuLayout(int rows, Material border, Material filler, Map<String, List<Integer>> slots) {
 
     public MenuLayout {
         slots = Map.copyOf(slots);
@@ -21,7 +22,10 @@ public record MenuLayout(int rows, Material filler, Map<String, List<Integer>> s
         }
     }
 
-    /** Rows needed for the content (used when {@code rows} is 0): enough for the highest slot. */
+    /**
+     * Rows needed for the content (used when {@code rows} is 0): enough for the highest used slot, plus a bottom row
+     * when the menu has a frame.
+     */
     public int rows(int contentSize, String contentSlots) {
         if (rows > 0) {
             return rows;
@@ -37,7 +41,11 @@ public record MenuLayout(int rows, Material filler, Map<String, List<Integer>> s
                 }
             }
         }
-        return Math.clamp(highest / 9 + 1, 1, 6);
+        int needed = highest / 9 + 1;
+        if (border != null) {
+            needed = Math.max(3, needed + 1);
+        }
+        return Math.clamp(needed, 1, 6);
     }
 
     /** The slot of a single button, or {@code fallback}. A negative value hides the button. */
@@ -69,5 +77,12 @@ public record MenuLayout(int rows, Material filler, Map<String, List<Integer>> s
             }
         }
         return result;
+    }
+
+    /** Whether a slot belongs to the outer frame of a menu with this many slots. */
+    public static boolean isFrame(int slot, int menuSize) {
+        int row = slot / 9;
+        int column = slot % 9;
+        return row == 0 || row == menuSize / 9 - 1 || column == 0 || column == 8;
     }
 }

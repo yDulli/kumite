@@ -9,6 +9,7 @@ import gg.kumite.paper.menu.Items;
 import gg.kumite.paper.menu.Menu;
 import gg.kumite.paper.menu.MenuLayout;
 import gg.kumite.paper.menu.MenuLayouts;
+import gg.kumite.paper.menu.MenuSounds.Feedback;
 import gg.kumite.paper.message.Message;
 import gg.kumite.paper.message.MessageService;
 import gg.kumite.paper.player.PlayerStateService;
@@ -261,20 +262,36 @@ public final class KitEditor {
                     .build());
             if (session.room) {
                 button(layout, "kit-room", 12, Items.of(Material.CHEST).text(messages.lines(Message.KIT_EDITOR_ROOM_ICON))
-                        .build(), click -> session.show(new KitRoomMenu(session)));
+                        .build(), click -> {
+                            click.feedback(Feedback.NAVIGATE);
+                            session.show(new KitRoomMenu(session));
+                        });
             }
             if (Trims.hasTrimmableArmor(kit)) {
                 button(layout, "trims", 14, Items.of(Material.SMITHING_TABLE)
                         .text(messages.lines(Message.KIT_EDITOR_TRIMS_ICON, trimName(session))).build(),
-                        click -> session.show(new TrimMenu(session)));
+                        click -> {
+                            click.feedback(Feedback.NAVIGATE);
+                            session.show(new TrimMenu(session));
+                        });
             }
             button(layout, "save", 20, Items.of(Material.LIME_CONCRETE).text(messages.lines(Message.KIT_EDITOR_SAVE_ICON))
-                    .build(), click -> session.save());
+                    .build(), click -> {
+                        click.quiet();
+                        session.save();
+                    });
             button(layout, "reset", 22, Items.of(Material.YELLOW_CONCRETE)
-                    .text(messages.lines(Message.KIT_EDITOR_RESET_ICON)).build(), click -> session.reset());
+                    .text(messages.lines(Message.KIT_EDITOR_RESET_ICON)).build(), click -> {
+                        click.quiet();
+                        click.pulse();
+                        session.reset();
+                    });
             button(layout, "cancel", 24, Items.of(Material.RED_CONCRETE)
                     .text(messages.lines(Message.KIT_EDITOR_CANCEL_ICON)).build(),
-                    click -> session.finish(Message.KIT_EDITOR_CANCELLED));
+                    click -> {
+                        click.quiet();
+                        session.finish(Message.KIT_EDITOR_CANCELLED);
+                    });
             fill(layout);
         }
 
@@ -329,17 +346,29 @@ public final class KitEditor {
             for (int i = 0; i < slots.size(); i++) {
                 ItemStack item = pool.get(i);
                 button(slots.get(i), item.clone(), click -> {
-                    if (!trashCursor(click.player())) {
-                        give(click.player(), item, click.isShift());
+                    if (trashCursor(click.player())) {
+                        click.quiet();
+                    } else if (give(click.player(), item, click.isShift())) {
+                        click.quiet();
+                        click.pulse();
+                    } else {
+                        click.deny(messages.lines(Message.KIT_ROOM_FULL_ICON));
                     }
                 });
             }
             button(layout, "trash", 53, Items.of(Material.LAVA_BUCKET).text(messages.lines(Message.KIT_ROOM_TRASH_ICON))
-                    .build(), click -> trashCursor(click.player()));
+                    .build(), click -> {
+                        if (trashCursor(click.player())) {
+                            click.quiet();
+                        }
+                    });
             item(layout, "info", 45, Items.of(Material.BOOK).text(messages.lines(Message.KIT_ROOM_INFO_ICON)).build());
             button(layout, "back", 49, Items.of(Material.ARROW).text(messages.lines(Message.KIT_PREVIEW_BACK_ICON)).build(),
                     click -> {
-                        if (!trashCursor(click.player())) {
+                        if (trashCursor(click.player())) {
+                            click.quiet();
+                        } else {
+                            click.feedback(Feedback.NAVIGATE);
                             session.show(session.editor);
                         }
                     });
@@ -360,7 +389,8 @@ public final class KitEditor {
             return true;
         }
 
-        private void give(Player player, ItemStack item, boolean fill) {
+        /** Puts copies into free storage slots (one, or all with shift); {@code false} if there was no room. */
+        private boolean give(Player player, ItemStack item, boolean fill) {
             PlayerInventory inventory = player.getInventory();
             int given = 0;
             for (int slot = 0; slot < KitLayout.STORAGE_SLOTS; slot++) {
@@ -373,7 +403,10 @@ public final class KitEditor {
                     }
                 }
             }
-            messages.send(player, given > 0 ? Message.KIT_ROOM_TAKEN : Message.KIT_ROOM_FULL);
+            if (given > 0) {
+                messages.send(player, Message.KIT_ROOM_TAKEN);
+            }
+            return given > 0;
         }
 
         @Override
@@ -416,7 +449,10 @@ public final class KitEditor {
                         .text(messages.lines(selected ? Message.KIT_TRIM_PATTERN_SELECTED : Message.KIT_TRIM_PATTERN,
                                 component("pattern", Trims.patternName(pattern))))
                         .glow(selected).build(),
-                        click -> choose(pattern, currentMaterial != null ? currentMaterial : defaultMaterial(materials)));
+                        click -> {
+                            click.feedback(Feedback.TOGGLE_ON);
+                            choose(pattern, currentMaterial != null ? currentMaterial : defaultMaterial(materials));
+                        });
             }
             List<Integer> materialSlots = layout.content("materials", materials.size(), size());
             for (int i = 0; i < materialSlots.size(); i++) {
@@ -426,7 +462,10 @@ public final class KitEditor {
                         .text(messages.lines(selected ? Message.KIT_TRIM_MATERIAL_SELECTED : Message.KIT_TRIM_MATERIAL,
                                 component("material", Trims.materialName(material))))
                         .glow(selected).build(),
-                        click -> choose(currentPattern != null ? currentPattern : patterns.getFirst(), material));
+                        click -> {
+                            click.feedback(Feedback.TOGGLE_ON);
+                            choose(currentPattern != null ? currentPattern : patterns.getFirst(), material);
+                        });
             }
             ItemStack[] contents = session.kit.contents();
             Trims.apply(contents, current);
@@ -437,9 +476,15 @@ public final class KitEditor {
                 }
             }
             button(layout, "clear", 53, Items.of(Material.BARRIER).text(messages.lines(Message.KIT_TRIM_CLEAR_ICON)).build(),
-                    click -> save(null));
+                    click -> {
+                        click.feedback(Feedback.TOGGLE_OFF);
+                        save(null);
+                    });
             button(layout, "back", 49, Items.of(Material.ARROW).text(messages.lines(Message.KIT_PREVIEW_BACK_ICON)).build(),
-                    click -> session.show(session.editor));
+                    click -> {
+                        click.feedback(Feedback.NAVIGATE);
+                        session.show(session.editor);
+                    });
             fill(layout);
         }
 

@@ -13,6 +13,7 @@ import gg.kumite.paper.match.MatchSummary;
 import gg.kumite.paper.menu.Items;
 import gg.kumite.paper.menu.Menu;
 import gg.kumite.paper.menu.MenuLayout;
+import gg.kumite.paper.menu.MenuSounds.Feedback;
 import gg.kumite.paper.message.Message;
 import gg.kumite.paper.message.MessageService;
 import gg.kumite.paper.storage.MatchRepository.HistoryEntry;
@@ -98,7 +99,10 @@ final class StatsMenu extends Menu {
                     component("rating", rating),
                     placeholder("ago", ago(now - entry.endedAt())),
                     placeholder("duration", MatchSummary.duration(entry.durationMillis())))).build(),
-                    click -> click.player().performCommand("matchinv " + entry.matchId() + " " + profile.uuid()));
+                    click -> {
+                        click.feedback(Feedback.NAVIGATE);
+                        click.player().performCommand("matchinv " + entry.matchId() + " " + profile.uuid());
+                    });
         }
         fill(layout);
     }

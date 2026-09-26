@@ -5,6 +5,9 @@
 #  Format: MiniMessage – https://docs.advntr.dev/minimessage/format.html
 #  Theme-Tags (Farben aus config.yml → theme):
 #    <primary> <accent> <text> <muted> <success> <error>
+#  Verlaufs-Tags (config.yml → theme.gradients): <brand>…</brand> <shine> <victory> <defeat> <frost>
+#  Normal schreiben: mit theme.small-caps erscheinen die Texte in der Small-Caps-Schrift („ᴋᴜᴍɪᴛᴇ“),
+#  außer Spielernamen, Zahlen, Befehlen und Admin-Meldungen.
 #  <prefix> fügt das Präfix unten ein. Platzhalter wie <time> stehen über der jeweiligen Nachricht.
 #
 #  Eine Nachricht ist entweder ein Text (geht in den Chat) oder ein Abschnitt mit beliebigen Teilen:
@@ -19,8 +22,8 @@
 #  Fehlende Nachrichten werden beim Start und bei /kumite reload automatisch ergänzt.
 # ──────────────────────────────────────────────────────────────────────────────
 
-# Wird dort eingesetzt, wo eine Nachricht <prefix> enthält.
-prefix: "<primary><bold>KUMITE</bold></primary> <muted>»</muted> "
+# Wird dort eingefügt, wo eine Nachricht <prefix> enthält.
+prefix: "<brand><bold>KUMITE</bold></brand> <dark_gray>»</dark_gray> "
 
 general:
   # Ein Befehl, der einen Spieler braucht, wurde von der Konsole ausgeführt.
@@ -336,133 +339,152 @@ admin:
 
 kit:
   room:
-    # Menü-Titel. Platzhalter: <kit>
-    title: "<primary>Kit-Raum</primary> <muted>·</muted> <kit>"
+    # Menütitel. Platzhalter: <kit>
+    title: "<brand><bold>Kit-Raum</bold></brand> <dark_gray>» <kit></dark_gray>"
     # Info-Item (Name + Beschreibung).
     info-icon: |-
-      <accent>Kit-Raum</accent>
-      <accent>Klick</accent> <muted>auf ein Item, um es zu nehmen</muted>
-      <accent>Shift-Klick</accent> <muted>füllt alle freien Plätze</muted>
-      <muted>Leg ein Item hier ab, um es wegzuwerfen</muted>
+      <shine><bold>Kit-Raum</bold></shine>
+      <dark_gray><st>                         </st></dark_gray>
+      <accent>▸ Klick</accent> <muted>auf ein Item, um es zu nehmen</muted>
+      <accent>▸ Shift-Klick</accent> <muted>füllt alle freien Plätze</muted>
+      <accent>▸ Item hier ablegen</accent> <muted>wirft es weg</muted>
     # Menü-Button (Name + Beschreibung).
     trash-icon: |-
-      <error><bold>Mülleimer</bold></error>
+      <defeat><bold>✖ Mülleimer</bold></defeat>
       <muted>Leg ein Item hier ab, um es wegzuwerfen</muted>
+    # Erscheint kurz statt des angeklickten Items, wenn das Inventar voll ist (Name + Beschreibung).
+    full-icon: |-
+      <error><bold>✖ Inventar voll</bold></error>
+      <muted>Wirf zuerst etwas weg</muted>
     taken:
-      actionbar: "<success>Ins Inventar gelegt</success>"
+      actionbar: "<success>✔ Ins Inventar gelegt</success>"
       sound: "entity.item.pickup:0.5:1.2"
     full:
-      actionbar: "<error>Dein Inventar ist voll</error>"
+      actionbar: "<error>✖ Dein Inventar ist voll</error>"
       sound: "block.note_block.bass:0.6:0.8"
     trashed:
-      actionbar: "<muted>Weggeworfen</muted>"
+      actionbar: "<muted>✖ Weggeworfen</muted>"
       sound: "block.lava.extinguish:0.3:1.6"
   trim:
-    # Menü-Titel. Platzhalter: <kit>
-    title: "<primary>Rüstungs-Trim</primary> <muted>·</muted> <kit>"
+    # Menütitel. Platzhalter: <kit>
+    title: "<brand><bold>Rüstungs-Trim</bold></brand> <dark_gray>» <kit></dark_gray>"
     # Muster-Icon (Name + Beschreibung). Platzhalter: <pattern>
     pattern: |-
       <text><pattern></text>
-      <accent>Klick</accent> <muted>wählt dieses Muster</muted>
+      <accent>▸ Klick</accent> <muted>wählt dieses Muster</muted>
     # Platzhalter: <pattern>
     pattern-selected: |-
-      <success><pattern></success>
-      <success>Ausgewählt</success>
+      <victory><bold><pattern></bold></victory>
+      <success>✔ Ausgewählt</success>
     # Material-Icon (Name + Beschreibung). Platzhalter: <material>
     material: |-
       <text><material></text>
-      <accent>Klick</accent> <muted>wählt dieses Material</muted>
+      <accent>▸ Klick</accent> <muted>wählt dieses Material</muted>
     # Platzhalter: <material>
     material-selected: |-
-      <success><material></success>
-      <success>Ausgewählt</success>
+      <victory><bold><material></bold></victory>
+      <success>✔ Ausgewählt</success>
     # Menü-Button (Name + Beschreibung).
     clear-icon: |-
-      <error><bold>Kein Trim</bold></error>
+      <defeat><bold>✖ Kein Trim</bold></defeat>
       <muted>Schlichte Rüstung für dieses Kit</muted>
     # Name eines Trims. Platzhalter: <pattern> <material>
-    name: "<pattern> <muted>·</muted> <material>"
+    name: "<pattern> <dark_gray>·</dark_gray> <material>"
     none: "keiner"
   select:
-    # Menü-Titel von /kiteditor.
-    title: "<primary>Kit-Editor</primary> <muted>· Kit wählen</muted>"
+    # Menütitel von /kiteditor.
+    title: "<brand><bold>Kit-Editor</bold></brand> <dark_gray>» Kit wählen</dark_gray>"
+    # Info-Item (Name + Beschreibung).
+    info: |-
+      <shine><bold>Kit-Editor</bold></shine>
+      <dark_gray><st>                         </st></dark_gray>
+      <muted>Ordne jedes Kit so an, wie du willst –</muted>
+      <muted>dein Layout gilt in jedem Match.</muted>
     # Beschreibung eines Kits ohne eigenes Layout.
     lore-default: |-
-      <muted>Layout: Standard</muted>
+      <dark_gray><st>                         </st></dark_gray>
+      <muted>▪ Layout:</muted> <text>Standard</text>
 
-      <accent>Klick</accent> <muted>zum Anordnen deiner Items</muted>
-      <accent>Rechtsklick</accent> <muted>für die Vorschau</muted>
+      <accent>▸ Klick</accent> <muted>zum Anordnen deiner Items</muted>
+      <accent>▸ Rechtsklick</accent> <muted>für die Vorschau</muted>
     # Beschreibung eines Kits mit eigenem Layout.
     lore-custom: |-
-      <success>Layout: dein eigenes</success>
+      <dark_gray><st>                         </st></dark_gray>
+      <muted>▪ Layout:</muted> <success>✔ dein eigenes</success>
 
-      <accent>Klick</accent> <muted>zum Anordnen deiner Items</muted>
-      <accent>Rechtsklick</accent> <muted>für die Vorschau</muted>
+      <accent>▸ Klick</accent> <muted>zum Anordnen deiner Items</muted>
+      <accent>▸ Rechtsklick</accent> <muted>für die Vorschau</muted>
     # Es gibt keine Kits.
     empty: "<prefix><muted>Es gibt noch keine Kits.</muted>"
   editor:
     # Info-Item eines Kits mit Kit-Raum (Name + Beschreibung). Platzhalter: <kit>
     info-room-icon: |-
       <kit>
+      <dark_gray><st>                         </st></dark_gray>
       <muted>Verschiebe Items in deinem Inventar.</muted>
       <muted>Hol dir Extra-Items aus dem Kit-Raum,</muted>
       <muted>leg Items dort ab, um sie wegzuwerfen.</muted>
     # Menü-Button (Name + Beschreibung).
     room-icon: |-
-      <accent><bold>Kit-Raum</bold></accent>
+      <shine><bold>Kit-Raum</bold></shine>
       <muted>Extra-Items für dieses Kit wählen</muted>
+
+      <accent>▸ Klick</accent> <muted>zum Öffnen</muted>
     # Menü-Button (Name + Beschreibung). Platzhalter: <trim>
     trims-icon: |-
-      <accent><bold>Rüstungs-Trim</bold></accent>
-      <muted>Aktuell:</muted> <text><trim></text>
+      <frost><bold>Rüstungs-Trim</bold></frost>
+      <muted>▪ Aktuell:</muted> <text><trim></text>
       <muted>Nur Optik, keine Wirkung im Kampf</muted>
-    # Menü-Titel. Platzhalter: <kit>
-    title: "<primary>Layout bearbeiten</primary> <muted>·</muted> <kit>"
+
+      <accent>▸ Klick</accent> <muted>zum Ändern</muted>
+    # Menütitel. Platzhalter: <kit>
+    title: "<brand><bold>Layout bearbeiten</bold></brand> <dark_gray>» <kit></dark_gray>"
     # Platzhalter: <kit>
     opened:
-      actionbar: "<text>Ordne deine Items an und klick dann auf</text> <success>Speichern</success>"
+      actionbar: "<text>Ordne deine Items an und klick dann auf</text> <success>✔ Speichern</success>"
       sound: "item.armor.equip_generic:0.7:1.2"
     # Menü-Button (Name + Beschreibung).
     save-icon: |-
-      <success><bold>Speichern</bold></success>
+      <victory><bold>✔ Speichern</bold></victory>
       <muted>Dieses Layout in jedem Match nutzen</muted>
     # Menü-Button (Name + Beschreibung).
     reset-icon: |-
-      <accent><bold>Standard</bold></accent>
-      <muted>Alles dorthin, wo das Kit es vorsieht</muted>
+      <shine><bold>↺ Standard</bold></shine>
+      <muted>Alles dorthin, wo das Kit es hat</muted>
     # Menü-Button (Name + Beschreibung).
     cancel-icon: |-
-      <error><bold>Abbrechen</bold></error>
+      <defeat><bold>✖ Abbrechen</bold></defeat>
       <muted>Ohne Speichern verlassen</muted>
     # Info-Item (Name + Beschreibung). Platzhalter: <kit>
     info-icon: |-
       <kit>
+      <dark_gray><st>                         </st></dark_gray>
       <muted>Verschiebe Items in deinem Inventar.</muted>
       <muted>Rüstung und Zweithand bleiben wie gezeigt.</muted>
     # Platzhalter: <kit>
     saved:
-      actionbar: "<success>Layout gespeichert</success> <muted>·</muted> <kit>"
+      actionbar: "<success>✔ Layout gespeichert</success> <dark_gray>·</dark_gray> <kit>"
       sound: "block.note_block.pling:0.7:1.6"
     # Platzhalter: <kit>
     reset:
-      actionbar: "<accent>Standard-Layout</accent> <muted>– Speichern klicken, um es zu behalten</muted>"
+      actionbar: "<shine>↺ Standard-Layout</shine> <muted>– klick auf Speichern, um es zu behalten</muted>"
       sound: "block.note_block.hat:0.6:1.2"
     # Editor ohne Speichern geschlossen.
     cancelled:
       actionbar: "<muted>Kit-Editor ohne Speichern geschlossen</muted>"
     # Das Inventar passte nicht zum Kit (sollte nicht vorkommen).
     invalid:
-      chat: "<prefix><error>Deine Items passen nicht zum Kit</error> <muted>– das Layout wurde wiederhergestellt, bitte noch einmal.</muted>"
+      chat: "<prefix><error>Deine Items passen nicht zum Kit</error> <muted>– das Layout wurde zurückgesetzt, bitte versuch es nochmal.</muted>"
       sound: "block.note_block.bass:0.7:0.8"
     # Platzhalter: <kit>
     outdated: "<prefix><text>Die Items von</text> <kit> <text>haben sich geändert – dein altes Layout passt nicht mehr, du startest mit dem Standard.</text>"
   preview:
-    # Menü-Titel. Platzhalter: <kit>
-    title: "<primary>Vorschau</primary> <muted>·</muted> <kit>"
-    # Zurück-Button (Name + Beschreibung).
+    # Menütitel. Platzhalter: <kit>
+    title: "<brand><bold>Vorschau</bold></brand> <dark_gray>» <kit></dark_gray>"
+    # Zurück-Knopf (Name + Beschreibung).
     back-icon: |-
-      <text>Zurück</text>
-      <muted>zur Kit-Liste</muted>
+      <text>◀ Zurück</text>
+      <muted>zur Liste</muted>
 
 arena:
   # Ein Spieler will außerhalb der Arena oder über der Bauhöhe bauen.
@@ -472,62 +494,84 @@ arena:
 queue:
   menu:
     # Menütitel von /queue.
-    title: "<primary>Warteschlange</primary> <muted>· Unranked 1v1</muted>"
+    title: "<brand><bold>Unranked</bold></brand> <dark_gray>» 1v1</dark_gray>"
+    # Info-Item oben (Name + Beschreibung). Platzhalter: <player> <season> <queued> <fighting>
+    info: |-
+      <brand><bold>Unranked</bold></brand> <dark_gray>» 1v1</dark_gray>
+      <dark_gray><st>                         </st></dark_gray>
+      <muted>▪ Wartend:</muted> <accent><queued></accent>
+      <muted>▪ Im Kampf:</muted> <accent><fighting></accent>
+
+      <muted>Wähl ein Kit – du kämpfst gegen den</muted>
+      <muted>Nächsten, der es auch wählt.</muted>
     # Kit-Icon (Name + Beschreibung). Platzhalter: <kit> <queued> <fighting>
     kit: |-
       <kit>
-      <muted>Wartend:</muted> <text><queued></text>
-      <muted>Im Kampf:</muted> <text><fighting></text>
+      <dark_gray><st>                         </st></dark_gray>
+      <muted>▪ Wartend:</muted> <accent><queued></accent>
+      <muted>▪ Im Kampf:</muted> <accent><fighting></accent>
 
-      <accent>Klick</accent> <muted>zum Beitreten</muted>
+      <accent>▸ Klick</accent> <muted>zum Beitreten</muted>
     # Kit-Icon der Warteschlange, in der der Spieler ist. Platzhalter: <kit> <queued> <fighting>
     kit-queued: |-
       <kit>
-      <muted>Wartend:</muted> <text><queued></text>
-      <muted>Im Kampf:</muted> <text><fighting></text>
+      <dark_gray><st>                         </st></dark_gray>
+      <muted>▪ Wartend:</muted> <accent><queued></accent>
+      <muted>▪ Im Kampf:</muted> <accent><fighting></accent>
 
-      <success>Du suchst gerade</success>
-      <accent>Klick</accent> <muted>zum Verlassen</muted>
+      <success>✔ Du suchst gerade</success>
+      <accent>▸ Klick</accent> <muted>zum Verlassen</muted>
   # /queue, solange es kein Kit gibt.
   no-kits: "<prefix><muted>Es gibt noch keine Kits.</muted>"
   # Platzhalter: <kit>
   joined:
-    actionbar: "<text>Suche</text> <kit><text>…</text>"
+    actionbar: "<success>✔</success> <text>Suche</text> <kit><text>…</text>"
     sound: "block.note_block.hat:0.6:1.4"
   # Jede Sekunde während der Suche. Platzhalter: <kit> <time>
   searching:
-    actionbar: "<text>Suche</text> <kit> <muted>· <time> · /leave zum Abbrechen</muted>"
+    actionbar: "<text>Suche</text> <kit> <dark_gray>·</dark_gray> <accent><time></accent> <dark_gray>·</dark_gray> <muted>/leave zum Abbrechen</muted>"
   # Platzhalter: <kit>
   left:
-    actionbar: "<muted>Warteschlange verlassen:</muted> <kit>"
+    actionbar: "<muted>✖ Warteschlange verlassen:</muted> <kit>"
     sound: "block.note_block.hat:0.6:0.9"
   # Platzhalter: <ping> <limit>
   ping-too-high: "<prefix><error>Dein Ping ist zu hoch für die Warteschlange</error> <muted>(<ping> ms, Limit <limit> ms).</muted>"
   ranked-menu:
     # Menütitel von /ranked.
-    title: "<primary>Ranked</primary> <muted>· 1v1</muted>"
+    title: "<shine><bold>Ranked</bold></shine> <dark_gray>» 1v1</dark_gray>"
+    # Info-Item oben (Name + Beschreibung). Platzhalter: <player> <season> <queued> <fighting>
+    info: |-
+      <shine><bold>Ranked</bold></shine> <dark_gray>» <season></dark_gray>
+      <dark_gray><st>                         </st></dark_gray>
+      <muted>▪ Wartend:</muted> <accent><queued></accent>
+      <muted>▪ Im Kampf:</muted> <accent><fighting></accent>
+
+      <muted>Kämpfe um Rating und deinen Gurt.</muted>
+      <muted>Die ersten 5 Spiele platzieren dich.</muted>
     # Kit-Icon (Name + Beschreibung). Platzhalter: <kit> <queued> <fighting> <standing> (dein Gurt und Rating)
     kit: |-
       <kit>
+      <dark_gray><st>                         </st></dark_gray>
       <standing>
-      <muted>Wartend:</muted> <text><queued></text> <muted>· Im Kampf:</muted> <text><fighting></text>
+      <muted>▪ Wartend:</muted> <accent><queued></accent> <dark_gray>·</dark_gray> <muted>Im Kampf:</muted> <accent><fighting></accent>
 
-      <accent>Klick</accent> <muted>zur Gegnersuche</muted>
+      <accent>▸ Klick</accent> <muted>zur Gegnersuche</muted>
     # Kit-Icon der Warteschlange, in der der Spieler ist. Platzhalter: <kit> <queued> <fighting> <standing>
     kit-queued: |-
       <kit>
+      <dark_gray><st>                         </st></dark_gray>
       <standing>
-      <muted>Wartend:</muted> <text><queued></text> <muted>· Im Kampf:</muted> <text><fighting></text>
+      <muted>▪ Wartend:</muted> <accent><queued></accent> <dark_gray>·</dark_gray> <muted>Im Kampf:</muted> <accent><fighting></accent>
 
-      <success>Du suchst gerade</success>
-      <accent>Klick</accent> <muted>zum Verlassen</muted>
+      <success>✔ Du suchst gerade</success>
+      <accent>▸ Klick</accent> <muted>zum Verlassen</muted>
   # Platzhalter: <kit>
   ranked-joined:
-    actionbar: "<text>Suche</text> <primary>Ranked</primary> <kit><text>…</text>"
+    actionbar: "<success>✔</success> <text>Suche</text> <shine>Ranked</shine> <kit><text>…</text>"
     sound: "block.note_block.hat:0.6:1.4"
   # Jede Sekunde während der Suche. Platzhalter: <kit> <time> <range> (akzeptierter Rating-Abstand, wächst mit der Wartezeit)
   ranked-searching:
-    actionbar: "<primary>Ranked</primary> <kit> <muted>· ±<range> · <time> · /leave zum Abbrechen</muted>"
+    actionbar: "<shine>Ranked</shine> <kit> <dark_gray>·</dark_gray> <muted>±<range></muted> <dark_gray>·</dark_gray> <accent><time></accent> <dark_gray>·</dark_gray> <muted>/leave zum Abbrechen</muted>"
 
 match:
   # Keine Arena trägt einen der Arena-Tags des Kits. Platzhalter: <kit>
@@ -547,16 +591,16 @@ match:
   arena-unavailable: "<prefix><error>Es konnte keine Arena vorbereitet werden – das Match fällt aus.</error> <muted>Bitte versuch es gleich nochmal.</muted>"
   # Jede Sekunde des Countdowns. Platzhalter: <seconds> <round>
   countdown:
-    title: "<primary><bold><seconds></bold></primary>"
+    title: "<brand><bold><seconds></bold></brand>"
     subtitle: "<muted>Runde <round></muted>"
     sound: "block.note_block.hat:0.8:1.2"
   # Der Kampf beginnt. Platzhalter: <round>
   start:
-    title: "<primary><bold>Hajime!</bold></primary>"
+    title: "<brand><bold>Hajime!</bold></brand>"
     sound: "entity.ender_dragon.flap:0.6:1.2"
   # Eine Runde eines Best-of-Kits ist entschieden. Platzhalter: <winner> <round> <score>
   round-won:
-    title: "<accent><winner></accent>"
+    title: "<shine><bold><winner></bold></shine>"
     subtitle: "<muted>gewinnt Runde <round> ·</muted> <text><score></text>"
     sound: "block.note_block.pling:0.7:1.2"
   # Platzhalter: <player>
@@ -567,30 +611,30 @@ match:
   # Für jeden Kämpfer am Ende des Matches.
   end:
     victory:
-      title: "<primary><bold>Yame!</bold></primary>"
-      subtitle: "<success>Sieg</success>"
+      title: "<brand><bold>Yame!</bold></brand>"
+      subtitle: "<victory><bold>Sieg</bold></victory>"
       sound: "ui.toast.challenge_complete:0.6:1"
     defeat:
-      title: "<primary><bold>Yame!</bold></primary>"
-      subtitle: "<error>Niederlage</error>"
+      title: "<brand><bold>Yame!</bold></brand>"
+      subtitle: "<defeat><bold>Niederlage</bold></defeat>"
       sound: "block.note_block.bass:0.7:0.7"
     draw:
-      title: "<primary><bold>Yame!</bold></primary>"
+      title: "<brand><bold>Yame!</bold></brand>"
       subtitle: "<text>Unentschieden</text> <muted>– Zeit abgelaufen</muted>"
       sound: "block.note_block.pling:0.7:1"
     aborted:
-      title: "<primary><bold>Yame!</bold></primary>"
+      title: "<brand><bold>Yame!</bold></brand>"
       subtitle: "<muted>Match abgebrochen</muted>"
       sound: "block.note_block.bass:0.7:0.8"
     # Für Zuschauer. Platzhalter: <winner>
     spectator:
-      title: "<primary><bold>Yame!</bold></primary>"
-      subtitle: "<accent><winner></accent> <muted>gewinnt</muted>"
+      title: "<brand><bold>Yame!</bold></brand>"
+      subtitle: "<shine><winner></shine> <muted>gewinnt</muted>"
       sound: "block.note_block.pling:0.7:1.2"
   # Das Ergebnis oben in der Zusammenfassung.
   result:
-    victory: "<success><bold>Sieg</bold></success>"
-    defeat: "<error><bold>Niederlage</bold></error>"
+    victory: "<victory><bold>Sieg</bold></victory>"
+    defeat: "<defeat><bold>Niederlage</bold></defeat>"
     draw: "<text><bold>Unentschieden</bold></text>"
     aborted: "<muted><bold>Abgebrochen</bold></muted>"
     # Für Zuschauer. Platzhalter: <winner>
@@ -603,8 +647,8 @@ match:
   summary:
     # Platzhalter: <result> <kit> <arena> <duration> <score>
     header: |-
-      <muted><strikethrough>                                                  </strikethrough></muted>
-      <result> <muted>·</muted> <kit> <muted>· <arena> · <duration> · <score></muted>
+      <dark_gray><strikethrough>                                                  </strikethrough></dark_gray>
+      <result> <dark_gray>·</dark_gray> <kit> <muted>· <arena> · <duration> · <score></muted>
     # Ein Block pro Spieler. Leben und Schaden in Herzen.
     # Platzhalter: <name> <health> <hits> <combo> <crits> <dealt> <taken> <inventory> (Knopf: <inventory>…</inventory>)
     player: |-
@@ -617,8 +661,8 @@ match:
     # Nur wenn matches.link in der config.yml gesetzt ist. Platzhalter: <url> <link> (Knopf: <link>…</link>)
     link: "<link><accent>[Match-Seite]</accent></link> <muted><url></muted>"
     # Nur für die Kämpfer. Platzhalter: <opponent> <rematch> (Knopf: <rematch>…</rematch>)
-    rematch: "<rematch><primary><bold>[Revanche]</bold></primary></rematch> <muted>gegen <opponent></muted>"
-    footer: "<muted><strikethrough>                                                  </strikethrough></muted>"
+    rematch: "<rematch><brand><bold>[Revanche]</bold></brand></rematch> <muted>gegen <opponent></muted>"
+    footer: "<dark_gray><strikethrough>                                                  </strikethrough></dark_gray>"
     # Ranked: die Rating-Änderung. Platzhalter: <before> <after> <change> <belt> <note>
     rating: " <muted>Rating</muted> <text><before></text> <muted>→</muted> <accent><after></accent> <muted>(<change>) ·</muted> <belt><note>"
     # Ranked, während der Platzierungsspiele. Platzhalter: <done> <total>
@@ -629,7 +673,7 @@ match:
     repeat-note: " <muted>(<percent>% – derselbe Gegner erneut)</muted>"
   inventory:
     # Menütitel der Inventar-Ansicht. Platzhalter: <name>
-    title: "<primary>Inventar</primary> <muted>·</muted> <text><name></text>"
+    title: "<brand><bold>Inventar</bold></brand> <dark_gray>» <name></dark_gray>"
     # Menü-Item (Name + Beschreibung). Platzhalter: <health> <food> <potionsleft>
     state: |-
       <text>Leben und Hunger</text>
@@ -661,7 +705,7 @@ duel:
   received:
     chat: |-
       <prefix><accent><player></accent> <text>fordert dich heraus:</text> <kit><text>!</text>
-      <accept><success><bold>[Annehmen]</bold></success></accept> <deny><error><bold>[Ablehnen]</bold></error></deny> <muted>· <seconds>s gültig</muted>
+      <accept><victory><bold>[Annehmen]</bold></victory></accept> <deny><defeat><bold>[Ablehnen]</bold></defeat></deny> <muted>· <seconds>s gültig</muted>
     sound: "entity.experience_orb.pickup:0.8:0.8"
   # An den Herausforderer. Platzhalter: <player>
   denied: "<prefix><accent><player></accent> <muted>hat deine Herausforderung abgelehnt.</muted>"
@@ -677,11 +721,17 @@ duel:
   target-busy: "<prefix><accent><player></accent> <error>ist gerade beschäftigt.</error>"
   menu:
     # Menütitel von /duel [spieler]. Platzhalter: <player>
-    title: "<primary>Duell</primary> <muted>·</muted> <text><player></text>"
+    title: "<brand><bold>Duell</bold></brand> <dark_gray>» <player></dark_gray>"
+    # Info-Item: der herausgeforderte Spieler (Name + Beschreibung). Platzhalter: <player>
+    info: |-
+      <brand><bold>Duell</bold></brand> <dark_gray>» <player></dark_gray>
+      <dark_gray><st>                         </st></dark_gray>
+      <muted>Wähl das Kit der Herausforderung.</muted>
     # Kit-Icon (Name + Beschreibung). Platzhalter: <kit>
     kit: |-
       <kit>
-      <accent>Klick</accent> <muted>zum Herausfordern</muted>
+      <dark_gray><st>                         </st></dark_gray>
+      <accent>▸ Klick</accent> <muted>zum Herausfordern</muted>
 
 spectate:
   # Ein Kämpfer hat Zuschauer ausgeschaltet. Platzhalter: <player>
@@ -733,7 +783,7 @@ ranked:
 season:
   # An alle Spieler online. Platzhalter: <season>
   started:
-    chat: "<prefix><primary><bold><season></bold></primary> <text>hat begonnen – die Ratings wurden sanft zurückgesetzt, die Platzierungsspiele entscheiden über deinen neuen Gurt.</text>"
+    chat: "<prefix><shine><bold><season></bold></shine> <text>hat begonnen – die Ratings wurden sanft zurückgesetzt, die Platzierungsspiele entscheiden über deinen neuen Gurt.</text>"
     sound: "entity.ender_dragon.growl:0.4:1.2"
   # An alle Spieler online. Platzhalter: <season>
   ended:
@@ -742,149 +792,169 @@ season:
 
 stats:
   # Menütitel von /stats. Platzhalter: <player>
-  title: "<primary>Statistik</primary> <muted>·</muted> <text><player></text>"
+  title: "<brand><bold>Statistik</bold></brand> <dark_gray>» <player></dark_gray>"
   # Kopf-Item (Name + Beschreibung). Platzhalter: <player> <matches> <wins> <losses> <draws> <winrate> <kills> <deaths> <best>
   overview: |-
-    <text><bold><player></bold></text>
-    <muted>Matches:</muted> <text><matches></text> <muted>· Siegquote</muted> <text><winrate>%</text>
-    <muted>Siege</muted> <success><wins></success> <muted>· Niederlagen</muted> <error><losses></error> <muted>· Unentschieden</muted> <text><draws></text>
-    <muted>Kills</muted> <text><kills></text> <muted>· Tode</muted> <text><deaths></text>
-    <muted>Längste Siegesserie:</muted> <text><best></text>
+    <shine><bold><player></bold></shine>
+    <dark_gray><st>                         </st></dark_gray>
+    <muted>▪ Matches:</muted> <accent><matches></accent> <dark_gray>·</dark_gray> <muted>Siegquote</muted> <accent><winrate>%</accent>
+    <muted>▪ Siege</muted> <success><wins></success> <dark_gray>·</dark_gray> <muted>Niederlagen</muted> <error><losses></error> <dark_gray>·</dark_gray> <muted>Unentschieden</muted> <text><draws></text>
+    <muted>▪ Kills</muted> <text><kills></text> <dark_gray>·</dark_gray> <muted>Tode</muted> <text><deaths></text>
+    <muted>▪ Längste Siegesserie:</muted> <accent><best></accent>
   # Kit-Item (Name + Beschreibung). Platzhalter: <kit> <wins> <losses> <draws> <winrate> <kills> <deaths> <streak> <best> <standing>
   kit: |-
     <kit>
+    <dark_gray><st>                         </st></dark_gray>
     <standing>
-    <muted>Siege</muted> <success><wins></success> <muted>· Niederlagen</muted> <error><losses></error> <muted>· Unentschieden</muted> <text><draws></text>
-    <muted>Siegquote</muted> <text><winrate>%</text> <muted>· Kills</muted> <text><kills></text> <muted>· Tode</muted> <text><deaths></text>
-    <muted>Siegesserie</muted> <text><streak></text> <muted>(beste <best>)</muted>
+    <muted>▪ Siege</muted> <success><wins></success> <muted>· Niederlagen</muted> <error><losses></error> <muted>· Unentschieden</muted> <text><draws></text>
+    <muted>▪ Siegquote</muted> <accent><winrate>%</accent> <dark_gray>·</dark_gray> <muted>Kills</muted> <text><kills></text> <dark_gray>·</dark_gray> <muted>Tode</muted> <text><deaths></text>
+    <muted>▪ Siegesserie</muted> <accent><streak></accent> <muted>(beste <best>)</muted>
   # Stand-Zeile von Kits ohne Ranked-Warteschlange.
   unranked-kit: "<muted>Nur unranked</muted>"
   # Eines der letzten Matches (Name + Beschreibung). Platzhalter: <result> <opponent> <kit> <mode> <rating> <ago> <duration>
   history: |-
-    <result> <muted>gegen</muted> <text><opponent></text>
-    <kit> <muted>·</muted> <mode> <rating>
+    <result> <dark_gray>gegen</dark_gray> <text><opponent></text>
+    <dark_gray><st>                         </st></dark_gray>
+    <kit> <dark_gray>·</dark_gray> <mode> <rating>
     <muted>vor <ago> · <duration></muted>
 
-    <accent>Klick</accent> <muted>für das Inventar</muted>
+    <accent>▸ Klick</accent> <muted>zeigt das Inventar</muted>
   # Rating-Änderung eines Ranked-Matches im Verlauf. Platzhalter: <before> <after> <change>
   history-rating: "<muted>· <before> →</muted> <text><after></text> <muted>(<change>)</muted>"
   # Statt des Verlaufs.
   history-empty: "<muted>Noch keine Matches</muted>"
   mode:
-    ranked: "<primary>Ranked</primary>"
+    ranked: "<shine>Ranked</shine>"
     unranked: "<muted>Unranked</muted>"
   # Platzhalter: <player>
   unknown-player: "<prefix><error>Kumite kennt keinen Spieler namens</error> <accent><player></accent><error>.</error>"
 
 leaderboard:
   # Menütitel von /leaderboard. Platzhalter: <season>
-  kits-title: "<primary>Bestenlisten</primary> <muted>·</muted> <text><season></text>"
+  kits-title: "<shine><bold>Bestenlisten</bold></shine> <dark_gray>» <season></dark_gray>"
+  # Info-Item der Kit-Auswahl (Name + Beschreibung). Platzhalter: <season>
+  kits-info: |-
+    <shine><bold>Bestenlisten</bold></shine> <dark_gray>» <season></dark_gray>
+    <dark_gray><st>                         </st></dark_gray>
+    <muted>Die Besten jedes Ranked-Kits.</muted>
   # Kit-Icon (Name + Beschreibung). Platzhalter: <kit> <leader> <rating> <placed>
   kit-icon: |-
     <kit>
-    <muted>Spitze:</muted> <accent><leader></accent> <muted>(<rating>)</muted>
-    <muted>Platzierte Spieler:</muted> <text><placed></text>
+    <dark_gray><st>                         </st></dark_gray>
+    <muted>▪ Spitze:</muted> <shine><leader></shine> <muted>(<rating>)</muted>
+    <muted>▪ Platzierte Spieler:</muted> <accent><placed></accent>
 
-    <accent>Klick</accent> <muted>für die Top 21</muted>
+    <accent>▸ Klick</accent> <muted>für die Top 21</muted>
   # Menütitel der Bestenliste eines Kits. Platzhalter: <kit> <season>
-  title: "<kit> <muted>·</muted> <text><season></text>"
+  title: "<kit> <dark_gray>» <season></dark_gray>"
   loading: "<muted>Wird geladen…</muted>"
   empty: |-
     <muted>Noch niemand platziert</muted>
     <muted>Spiel Ranked und sei der Erste!</muted>
   # Ein Spieler (Name + Beschreibung). Platzhalter: <position> <player> <standing> <wins> <losses> <games> <peak>
   entry: |-
-    <accent>#<position></accent> <text><player></text>
+    <shine>#<position></shine> <text><player></text>
+    <dark_gray><st>                         </st></dark_gray>
     <standing>
-    <muted>Siege</muted> <success><wins></success> <muted>· Niederlagen</muted> <error><losses></error> <muted>· Spiele</muted> <text><games></text>
-    <muted>Bestwert</muted> <text><peak></text>
+    <muted>▪ Siege</muted> <success><wins></success> <dark_gray>·</dark_gray> <muted>Niederlagen</muted> <error><losses></error> <dark_gray>·</dark_gray> <muted>Spiele</muted> <text><games></text>
+    <muted>▪ Bestwert</muted> <accent><peak></accent>
   # Der Betrachter (Name + Beschreibung). Platzhalter: <position> <standing>
   self: |-
-    <text>Du</text> <muted>· #<position></muted>
+    <frost><bold>Du</bold></frost> <dark_gray>· #<position></dark_gray>
     <standing>
   back: |-
-    <text>Zurück</text>
+    <text>◀ Zurück</text>
     <muted>zu allen Kits</muted>
   # Platzhalter: <season>
   previous-season: |-
-    <text>Vorherige Saison</text>
+    <text>◀ Vorherige Saison</text>
     <muted><season></muted>
   # Platzhalter: <season>
   next-season: |-
-    <text>Nächste Saison</text>
+    <text>Nächste Saison ▶</text>
     <muted><season></muted>
   nothing: "<prefix><muted>Es gibt noch keine Bestenliste.</muted>"
 
 settings:
-  # Menü-Titel von /settings.
-  title: "<primary>Einstellungen</primary>"
+  # Menütitel von /settings.
+  title: "<brand><bold>Einstellungen</bold></brand>"
   # Steht unter der Beschreibung einer Einstellung, die an / aus ist.
   enabled: |-
 
-    <success>An</success> <muted>· Klick zum Ausschalten</muted>
+    <success>✔ An</success> <muted>· Klick zum Ausschalten</muted>
   disabled: |-
 
-    <error>Aus</error> <muted>· Klick zum Einschalten</muted>
+    <error>✖ Aus</error> <muted>· Klick zum Einschalten</muted>
+  # Bestätigung nach einem Klick. Platzhalter: <setting> <state>
+  changed:
+    actionbar: "<setting> <dark_gray>»</dark_gray> <state>"
+  state-on: "<success>✔ An</success>"
+  state-off: "<error>✖ Aus</error>"
   # Einstellung (Name + Beschreibung).
   duel-requests: |-
-    <text>Duell-Anfragen</text>
+    <brand><bold>Duell-Anfragen</bold></brand>
     <muted>Andere dürfen dich herausfordern</muted>
   allow-spectators: |-
-    <text>Zuschauer</text>
+    <frost><bold>Zuschauer</bold></frost>
     <muted>Andere dürfen deinen Matches zuschauen</muted>
   scoreboard: |-
-    <text>Scoreboard</text>
+    <shine><bold>Scoreboard</bold></shine>
     <muted>Das Scoreboard rechts anzeigen</muted>
   show-players: |-
-    <text>Spieler in der Lobby</text>
+    <victory><bold>Spieler in der Lobby</bold></victory>
     <muted>Die anderen Spieler in der Lobby sehen</muted>
 
 # Die Seitenleiste. Eine Zeile pro Reihe, höchstens 15. Eine Zeile, deren Platzhalter gerade keinen Wert hat, fällt weg
 # (z. B. <potions> bei Kits ohne Wurftränke, <range> in Unranked-Warteschlangen, <score> bei Matches mit einer Runde).
 # Überall verfügbar: <online> <fighting> <queued> <season> <player> <ping>
 scoreboard:
-  title: "<primary><bold>KUMITE</bold></primary>"
+  title: "<brand><bold>KUMITE</bold></brand>"
   lobby: |-
-    <muted>────────────────</muted>
-    <text>Online:</text> <accent><online></accent>
-    <text>Im Kampf:</text> <accent><fighting></accent>
-    <text>Suchen:</text> <accent><queued></accent>
+    <dark_gray><st>                      </st></dark_gray>
+    <brand>●</brand> <text>Online:</text> <accent><online></accent>
+    <brand>●</brand> <text>Im Kampf:</text> <accent><fighting></accent>
+    <brand>●</brand> <text>Suchen:</text> <accent><queued></accent>
 
-    <text>Saison:</text> <accent><season></accent>
-    <muted>────────────────</muted>
+    <shine>★</shine> <text>Saison:</text> <accent><season></accent>
+
+    <muted>Practice, perfected.</muted>
+    <dark_gray><st>                      </st></dark_gray>
   # Zusätzlich: <kit> <mode> <time> <range>
   queue: |-
-    <muted>────────────────</muted>
+    <dark_gray><st>                      </st></dark_gray>
     <text>Suche</text> <kit>
     <muted><mode></muted>
-    <text>Zeit:</text> <accent><time></accent>
-    <text>Bereich:</text> <accent>±<range></accent>
 
-    <text>Online:</text> <accent><online></accent>
-    <muted>────────────────</muted>
+    <brand>●</brand> <text>Zeit:</text> <accent><time></accent>
+    <brand>●</brand> <text>Bereich:</text> <accent>±<range></accent>
+    <brand>●</brand> <text>Online:</text> <accent><online></accent>
+
+    <muted>/leave zum Abbrechen</muted>
+    <dark_gray><st>                      </st></dark_gray>
   # Zusätzlich: <kit> <opponent> <opponent_ping> <hits> <combo> <timer> <remaining> <score> <round> <potions>
   match: |-
-    <muted>────────────────</muted>
-    <text>Gegner:</text> <accent><opponent></accent>
-    <muted>Ping:</muted> <text><ping></text> <muted>vs</muted> <text><opponent_ping></text>
+    <dark_gray><st>                      </st></dark_gray>
+    <defeat>⚔</defeat> <text>Gegner:</text> <accent><opponent></accent>
+    <muted>Ping: <ping> vs <opponent_ping></muted>
 
-    <text>Treffer:</text> <accent><hits></accent>
-    <text>Combo:</text> <accent><combo></accent>
-    <text>Tränke:</text> <accent><potions></accent>
-    <text>Stand:</text> <accent><score></accent>
+    <brand>●</brand> <text>Treffer:</text> <accent><hits></accent>
+    <brand>●</brand> <text>Combo:</text> <accent><combo></accent>
+    <brand>●</brand> <text>Tränke:</text> <accent><potions></accent>
+    <brand>●</brand> <text>Stand:</text> <accent><score></accent>
 
-    <text>Zeit:</text> <accent><timer></accent>
-    <muted>────────────────</muted>
+    <shine>★</shine> <text>Zeit:</text> <accent><timer></accent>
+    <dark_gray><st>                      </st></dark_gray>
   # Zusätzlich: <kit> <first> <first_health> <second> <second_health> <timer>
   spectator: |-
-    <muted>────────────────</muted>
+    <dark_gray><st>                      </st></dark_gray>
     <text>Zuschauen</text> <kit>
-    <accent><first></accent> <error><first_health>❤</error>
-    <accent><second></accent> <error><second_health>❤</error>
-    <text>Zeit:</text> <accent><timer></accent>
 
+    <brand>●</brand> <accent><first></accent> <error><first_health>❤</error>
+    <brand>●</brand> <accent><second></accent> <error><second_health>❤</error>
+
+    <shine>★</shine> <text>Zeit:</text> <accent><timer></accent>
     <muted>/leave zum Beenden</muted>
-    <muted>────────────────</muted>
+    <dark_gray><st>                      </st></dark_gray>
   # Steht im Match unter dem Namen der anderen Spieler (neben ihrem Leben).
   health: "<error>❤</error>"
 
@@ -892,21 +962,22 @@ scoreboard:
 tablist:
   header: |-
 
-    <primary><bold>KUMITE</bold></primary>
+    <brand><bold>KUMITE</bold></brand>
     <muted>Practice, perfected.</muted>
 
   footer: |-
 
-    <text>Online</text> <accent><online></accent> <muted>·</muted> <text>Im Kampf</text> <accent><fighting></accent> <muted>·</muted> <text>Ping</text> <accent><ping> ms</accent>
+    <muted>Online</muted> <accent><online></accent> <dark_gray>┃</dark_gray> <muted>Im Kampf</muted> <accent><fighting></accent> <dark_gray>┃</dark_gray> <muted>Ping</muted> <accent><ping> ms</accent>
 
 # Bestenlisten-Hologramme (/kumite hologram).
 hologram:
   # Platzhalter: <kit> <season>
   title: |-
-    <primary><bold>TOP</bold></primary> <kit>
+    <brand><bold>TOP</bold></brand> <kit>
     <muted>Saison <season></muted>
+    <dark_gray><st>                      </st></dark_gray>
   # Eine Zeile pro Spieler. Platzhalter: <position> <player> <standing> <wins> <losses>
-  entry: "<accent>#<position></accent> <text><player></text> <muted>·</muted> <standing>"
+  entry: "<shine>#<position></shine> <text><player></text> <dark_gray>»</dark_gray> <standing>"
   loading: "<muted>Lädt…</muted>"
   empty: "<muted>Noch niemand platziert</muted>"
 
@@ -914,23 +985,23 @@ hologram:
 hotbar:
   lobby:
     unranked: |-
-      <primary>Unranked</primary> <muted>· Rechtsklick</muted>
+      <brand><bold>Unranked</bold></brand> <muted>· Rechtsklick</muted>
       <muted>Kämpfen ohne Rating-Einsatz</muted>
     ranked: |-
-      <accent>Ranked</accent> <muted>· Rechtsklick</muted>
-      <muted>Kämpfe um Rating und Gürtel</muted>
+      <shine><bold>Ranked</bold></shine> <muted>· Rechtsklick</muted>
+      <muted>Kämpfe um Rating und deinen Gurt</muted>
     kit-editor: |-
-      <text>Kit-Editor</text> <muted>· Rechtsklick</muted>
+      <frost><bold>Kit-Editor</bold></frost> <muted>· Rechtsklick</muted>
       <muted>Ordne deine Kits an</muted>
     stats: |-
-      <text>Statistiken</text> <muted>· Rechtsklick</muted>
+      <victory><bold>Statistiken</bold></victory> <muted>· Rechtsklick</muted>
       <muted>Deine Werte und letzten Matches</muted>
     leaderboard: |-
-      <text>Bestenlisten</text> <muted>· Rechtsklick</muted>
+      <shine><bold>Bestenlisten</bold></shine> <muted>· Rechtsklick</muted>
       <muted>Die Besten jedes Kits</muted>
     settings: |-
-      <text>Einstellungen</text> <muted>· Rechtsklick</muted>
+      <text><bold>Einstellungen</bold></text> <muted>· Rechtsklick</muted>
       <muted>Duell-Anfragen, Zuschauer, Scoreboard</muted>
   queue:
     leave: |-
-      <error>Warteschlange verlassen</error> <muted>· Rechtsklick</muted>
+      <defeat><bold>Warteschlange verlassen</bold></defeat> <muted>· Rechtsklick</muted>

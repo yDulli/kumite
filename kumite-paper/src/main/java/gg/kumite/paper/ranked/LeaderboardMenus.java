@@ -10,6 +10,7 @@ import gg.kumite.paper.menu.Items;
 import gg.kumite.paper.menu.Menu;
 import gg.kumite.paper.menu.MenuLayout;
 import gg.kumite.paper.menu.MenuLayouts;
+import gg.kumite.paper.menu.MenuSounds.Feedback;
 import gg.kumite.paper.message.Message;
 import gg.kumite.paper.message.MessageService;
 import gg.kumite.paper.storage.RatingRepository.LeaderboardEntry;
@@ -55,6 +56,8 @@ final class LeaderboardMenus {
         protected void render() {
             clear();
             List<LoadedKit> kits = context.kits();
+            item(layout, "info", -1, Items.of(Material.GOLD_INGOT).text(context.messages().lines(Message.LEADERBOARD_KITS_INFO,
+                    placeholder("season", season.name()))).build());
             List<Integer> slots = layout.content("kits", kits.size(), size());
             for (int i = 0; i < slots.size(); i++) {
                 LoadedKit kit = kits.get(i);
@@ -68,7 +71,10 @@ final class LeaderboardMenus {
                         placeholder("leader", leader == null ? "-" : leader.name()),
                         placeholder("rating", leader == null ? "-" : String.valueOf(leader.rating().displayRating())),
                         placeholder("placed", board.map(LeaderboardService.Board::placed).orElse(0)))).build(),
-                        click -> new Board(context, kit, season, viewer).open(click.player()));
+                        click -> {
+                            click.feedback(Feedback.NAVIGATE);
+                            new Board(context, kit, season, viewer).open(click.player());
+                        });
             }
             fill(layout);
         }
@@ -135,15 +141,24 @@ final class LeaderboardMenus {
                         component("standing", context.display().standing(own, position)))).build());
             }
             button(layout, "back", 45, Items.of(Material.OAK_DOOR).text(messages.lines(Message.LEADERBOARD_BACK)).build(),
-                    click -> new Kits(context, season, viewer).open(click.player()));
+                    click -> {
+                        click.feedback(Feedback.NAVIGATE);
+                        new Kits(context, season, viewer).open(click.player());
+                    });
             context.seasons().neighbour(season.id(), -1).ifPresent(previous -> button(layout, "previous-season", 48,
                     Items.of(Material.ARROW).text(messages.lines(Message.LEADERBOARD_PREVIOUS_SEASON,
                             placeholder("season", previous.name()))).build(),
-                    click -> new Board(context, kit, previous, viewer).open(click.player())));
+                    click -> {
+                        click.feedback(Feedback.NAVIGATE);
+                        new Board(context, kit, previous, viewer).open(click.player());
+                    }));
             context.seasons().neighbour(season.id(), 1).ifPresent(next -> button(layout, "next-season", 50,
                     Items.of(Material.ARROW).text(messages.lines(Message.LEADERBOARD_NEXT_SEASON,
                             placeholder("season", next.name()))).build(),
-                    click -> new Board(context, kit, next, viewer).open(click.player())));
+                    click -> {
+                        click.feedback(Feedback.NAVIGATE);
+                        new Board(context, kit, next, viewer).open(click.player());
+                    }));
             fill(layout);
         }
 

@@ -51,11 +51,11 @@ public final class MessageService {
         boolean textSent = false;
 
         if (!template.chat().isEmpty()) {
-            audience.sendMessage(current.render(template.chat(), resolver));
+            audience.sendMessage(current.render(message, template.chat(), resolver));
             textSent = true;
         }
         if (!template.actionbar().isEmpty()) {
-            Component actionbar = current.render(template.actionbar(), resolver);
+            Component actionbar = current.render(message, template.actionbar(), resolver);
             if (player) {
                 audience.sendActionBar(actionbar);
             } else if (!textSent) {
@@ -64,8 +64,8 @@ public final class MessageService {
             }
         }
         if (template.hasTitle()) {
-            Component title = current.render(template.title(), resolver);
-            Component subtitle = current.render(template.subtitle(), resolver);
+            Component title = current.render(message, template.title(), resolver);
+            Component subtitle = current.render(message, template.subtitle(), resolver);
             if (player) {
                 audience.showTitle(Title.title(title, subtitle, TITLE_TIMES));
             } else if (!textSent) {
@@ -80,7 +80,7 @@ public final class MessageService {
     /** Renders the chat part of a message, e.g. for item lore or menus. */
     public Component render(Message message, TagResolver... placeholders) {
         MessageBundle current = bundle;
-        return current.render(current.template(message).chat(), TagResolver.resolver(placeholders));
+        return current.render(message, current.template(message).chat(), TagResolver.resolver(placeholders));
     }
 
     /**
@@ -92,7 +92,7 @@ public final class MessageService {
         TagResolver resolver = TagResolver.resolver(placeholders);
         List<Component> lines = new ArrayList<>();
         for (String line : current.template(message).chat().split("\n", -1)) {
-            lines.add(current.render(line, resolver));
+            lines.add(current.render(message, line, resolver));
         }
         return lines;
     }

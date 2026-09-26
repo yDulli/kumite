@@ -28,6 +28,17 @@ theme:
   success: "#22C55E"
   # Errors and denied actions.
   error: "#E5484D"
+  # Gradients for the message files: <name>text</name>, e.g. <brand>Kumite</brand>. Add your own with two or more
+  # colors; names must not be MiniMessage tags (gold, red, bold …). Gradients you delete stay deleted.
+  gradients:
+    brand: ["#FF416C", "#FF8A3D"]
+    shine: ["#F7971E", "#FFE259"]
+    victory: ["#22C55E", "#A8E063"]
+    defeat: ["#CB2D3E", "#EF473A"]
+    frost: ["#4FACFE", "#00F2FE"]
+  # Write player-facing texts in the small-caps font ("ᴋᴜᴍɪᴛᴇ"). Player names, numbers, commands and admin
+  # messages stay as they are. Letters without a small-caps form (ä, ö, ü, ß) stay normal too.
+  small-caps: true
 
 # Where Kumite stores players, ratings and matches.
 storage:

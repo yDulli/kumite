@@ -7,7 +7,9 @@ import gg.kumite.paper.storage.StorageSettings;
 import gg.kumite.paper.storage.StorageType;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -40,7 +42,7 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
                            PlayerSettings playerSettings, DisplaySettings display, DebugSettings debug) {
 
     /** User-owned sections of config.yml whose entries are never re-added. */
-    public static final Set<String> OPAQUE_PATHS = Set.of("storage.properties");
+    public static final Set<String> OPAQUE_PATHS = Set.of("storage.properties", "theme.gradients");
 
     private static final Pattern LANGUAGE = Pattern.compile("[a-z0-9_-]{1,16}");
 
@@ -68,7 +70,9 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
                 values.color("theme.text", Theme.DEFAULT.text()),
                 values.color("theme.muted", Theme.DEFAULT.muted()),
                 values.color("theme.success", Theme.DEFAULT.success()),
-                values.color("theme.error", Theme.DEFAULT.error()));
+                values.color("theme.error", Theme.DEFAULT.error()),
+                parseGradients(yaml, warnings),
+                values.bool("theme.small-caps", true));
 
         return new KumiteConfig(yaml.getInt("config-version", 1), language, theme,
                 parseStorage(yaml, values, dataFolder), parseArenas(values), parseLobby(yaml, warnings),
@@ -76,6 +80,49 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
                 new DisplaySettings(values.bool("scoreboard.enabled", true), values.bool("scoreboard.health-below-name", true),
                         values.bool("tablist.enabled", true)),
                 parseDebug(yaml, warnings));
+    }
+
+    /** Standard MiniMessage and theme tags a gradient must not replace. */
+    private static final Set<String> RESERVED_TAGS = Set.of("primary", "accent", "text", "muted", "success", "error",
+            "prefix", "gradient", "rainbow", "bold", "b", "italic", "i", "em", "underlined", "u", "strikethrough", "st",
+            "obfuscated", "obf", "reset", "color", "c", "colour", "click", "hover", "key", "lang", "tr", "translate",
+            "insert", "font", "newline", "br", "transition", "selector", "score", "nbt", "pride", "shadow", "black",
+            "dark_blue", "dark_green", "dark_aqua", "dark_red", "dark_purple", "gold", "gray", "grey", "dark_gray",
+            "dark_grey", "blue", "green", "aqua", "red", "light_purple", "yellow", "white");
+    private static final Pattern GRADIENT_NAME = Pattern.compile("[a-z0-9_-]{1,32}");
+
+    /** theme.gradients: name → list of at least two hex colors. */
+    private static Map<String, List<String>> parseGradients(ConfigurationSection yaml, List<String> warnings) {
+        ConfigurationSection section = yaml.getConfigurationSection("theme.gradients");
+        if (section == null) {
+            return Theme.DEFAULT_GRADIENTS;
+        }
+        Map<String, List<String>> gradients = new HashMap<>();
+        for (String name : section.getKeys(false)) {
+            String where = "config.yml: theme.gradients." + name;
+            if (!GRADIENT_NAME.matcher(name).matches() || RESERVED_TAGS.contains(name)) {
+                warnings.add(where + " – the name must be a-z, 0-9, _ or - and not a MiniMessage tag, skipped");
+                continue;
+            }
+            List<String> colors = new ArrayList<>();
+            for (String color : section.getStringList(name)) {
+                TextColor parsed = TextColor.fromHexString(color.strip());
+                if (parsed == null) {
+                    warnings.add(where + " – '" + color + "' is not a hex color like #E5484D, skipped");
+                    colors = null;
+                    break;
+                }
+                colors.add(parsed.asHexString());
+            }
+            if (colors == null || colors.size() < 2) {
+                if (colors != null) {
+                    warnings.add(where + " needs at least two colors, skipped");
+                }
+                continue;
+            }
+            gradients.put(name, List.copyOf(colors));
+        }
+        return gradients;
     }
 
     private static LobbySettings parseLobby(ConfigurationSection yaml, List<String> warnings) {

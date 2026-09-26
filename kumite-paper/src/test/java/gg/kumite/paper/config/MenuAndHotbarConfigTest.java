@@ -3,6 +3,8 @@ package gg.kumite.paper.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.kumite.paper.menu.MenuLayout;
+import gg.kumite.paper.menu.MenuSettings;
+import gg.kumite.paper.menu.MenuSounds;
 import gg.kumite.paper.util.BundledResources;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,13 +25,46 @@ class MenuAndHotbarConfigTest {
     void theBundledMenusAreValidAndComplete() throws Exception {
         List<String> warnings = new ArrayList<>();
 
-        Map<String, MenuLayout> menus = MenuConfig.parse(yaml("menus.yml"), warnings);
+        MenuSettings settings = MenuConfig.parse(yaml("menus.yml"), warnings);
+        Map<String, MenuLayout> menus = settings.layouts();
 
         assertThat(warnings).isEmpty();
         assertThat(menus).containsOnlyKeys(MENUS);
         assertThat(menus.get("settings").filler()).isEqualTo(Material.GRAY_STAINED_GLASS_PANE);
+        assertThat(menus.get("queue").border()).isEqualTo(Material.BLACK_STAINED_GLASS_PANE);
+        assertThat(settings.sounds()).isEqualTo(MenuSounds.DEFAULT);
         assertThat(menus.get("stats").content("kits", 20, 54)).hasSize(14).startsWith(10, 11).endsWith(25);
         assertThat(menus.get("leaderboard").slot("self", -1)).isEqualTo(49);
+    }
+
+    @Test
+    void framedMenusGetARowBelowTheirContent() {
+        MenuLayout framed = new MenuLayout(0, Material.BLACK_STAINED_GLASS_PANE, null,
+                Map.of("info", List.of(4), "kits", MenuConfig.slots(List.of("10-16", "19-25"))));
+
+        assertThat(framed.rows(3, "kits")).isEqualTo(3);
+        assertThat(framed.rows(9, "kits")).isEqualTo(4);
+        assertThat(MenuLayout.isFrame(0, 27)).isTrue();
+        assertThat(MenuLayout.isFrame(17, 27)).isTrue();
+        assertThat(MenuLayout.isFrame(13, 27)).isFalse();
+        assertThat(MenuLayout.isFrame(22, 27)).isTrue();
+    }
+
+    @Test
+    void brokenSoundsKeepTheirDefault() throws Exception {
+        List<String> warnings = new ArrayList<>();
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.loadFromString("""
+                sounds:
+                  click: "not a sound"
+                  error: ""
+                """);
+
+        MenuSounds sounds = MenuConfig.parse(yaml, warnings).sounds();
+
+        assertThat(warnings).hasSize(1);
+        assertThat(sounds.click()).isEqualTo(MenuSounds.DEFAULT.click());
+        assertThat(sounds.error()).isNull();
     }
 
     @Test
@@ -53,7 +88,7 @@ class MenuAndHotbarConfigTest {
                     back: 60
                 """);
 
-        MenuLayout queue = MenuConfig.parse(yaml, warnings).get("queue");
+        MenuLayout queue = MenuConfig.parse(yaml, warnings).layouts().get("queue");
 
         assertThat(warnings).hasSize(4);
         assertThat(queue.rows()).isZero();

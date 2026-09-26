@@ -5,6 +5,7 @@ import static gg.kumite.paper.message.MessageService.formatted;
 import gg.kumite.paper.menu.Items;
 import gg.kumite.paper.menu.Menu;
 import gg.kumite.paper.menu.MenuLayout;
+import gg.kumite.paper.menu.MenuSounds.Feedback;
 import gg.kumite.paper.message.Message;
 import gg.kumite.paper.message.MessageService;
 import java.util.List;
@@ -48,6 +49,7 @@ final class KitMenus {
         @Override
         protected void render() {
             clear();
+            item(layout, "info", -1, Items.of(Material.WRITABLE_BOOK).text(messages.lines(Message.KIT_SELECT_INFO)).build());
             List<Integer> slots = layout.content("kits", kits.size(), size());
             for (int i = 0; i < slots.size(); i++) {
                 LoadedKit kit = kits.get(i);
@@ -59,6 +61,7 @@ final class KitMenus {
                         .glow(custom)
                         .build();
                 button(slots.get(i), icon, click -> {
+                    click.feedback(Feedback.NAVIGATE);
                     if (click.isRight()) {
                         preview.accept(kit);
                     } else {
@@ -108,7 +111,10 @@ final class KitMenus {
             show(50, items[LoadedKit.OFF_HAND]);
             if (back != null) {
                 button(53, Items.of(Material.ARROW).text(messages.lines(Message.KIT_PREVIEW_BACK_ICON)).build(),
-                        click -> back.run());
+                        click -> {
+                            click.feedback(Feedback.NAVIGATE);
+                            back.run();
+                        });
             }
             item(49, Items.from(kit.icon()).name(messages.format(kit.kit().displayName())).build());
         }

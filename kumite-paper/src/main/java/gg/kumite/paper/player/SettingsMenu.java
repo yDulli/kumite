@@ -1,10 +1,13 @@
 package gg.kumite.paper.player;
 
+import static gg.kumite.paper.message.MessageService.component;
+
 import gg.kumite.core.player.PlayerSettings;
 import gg.kumite.core.player.PlayerSettings.Toggle;
 import gg.kumite.paper.menu.Items;
 import gg.kumite.paper.menu.Menu;
 import gg.kumite.paper.menu.MenuLayout;
+import gg.kumite.paper.menu.MenuSounds.Feedback;
 import gg.kumite.paper.message.Message;
 import gg.kumite.paper.message.MessageService;
 import java.util.List;
@@ -45,6 +48,9 @@ final class SettingsMenu extends Menu {
             button(layout, toggle.id(), DEFAULT_SLOTS[i], Items.of(icon(toggle, on)).text(text).loreLines(state)
                     .glow(on).build(), click -> {
                         settings.set(click.player(), settings.get(click.player().getUniqueId()).with(toggle, !on));
+                        click.feedback(on ? Feedback.TOGGLE_OFF : Feedback.TOGGLE_ON);
+                        messages.send(click.player(), Message.SETTINGS_CHANGED, component("setting", text.getFirst()),
+                                component("state", messages.render(on ? Message.SETTINGS_STATE_OFF : Message.SETTINGS_STATE_ON)));
                         render();
                     });
         }

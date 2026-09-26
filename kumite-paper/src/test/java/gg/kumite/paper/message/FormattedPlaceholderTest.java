@@ -13,7 +13,10 @@ import org.junit.jupiter.api.Test;
 
 class FormattedPlaceholderTest {
 
-    private final MessageBundle bundle = MessageBundle.load(new YamlConfiguration(), "en", Theme.DEFAULT, new ArrayList<>());
+    private static final Theme PLAIN = new Theme(Theme.DEFAULT.primary(), Theme.DEFAULT.accent(), Theme.DEFAULT.text(),
+            Theme.DEFAULT.muted(), Theme.DEFAULT.success(), Theme.DEFAULT.error());
+
+    private final MessageBundle bundle = MessageBundle.load(new YamlConfiguration(), "en", PLAIN, new ArrayList<>());
 
     @Test
     void anUnclosedColorInAKitNameDoesNotLeakIntoTheRestOfTheMessage() {

@@ -27,6 +27,7 @@ import gg.kumite.paper.ranked.RankedDisplay;
 import gg.kumite.paper.ranked.RatingService;
 import gg.kumite.paper.ranked.SeasonService;
 import gg.kumite.paper.scheduler.PaperScheduler;
+import gg.kumite.paper.storage.Season;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -130,7 +131,7 @@ public final class QueueService {
             ratings.load(player.getUniqueId());
         }
         new QueueMenu(this, shown, messages, menus.get(rankedMenu ? "ranked" : "queue"), display, ratings, player,
-                rankedMenu).open(player);
+                rankedMenu, seasons.active().map(Season::name).orElse("-")).open(player);
     }
 
     void menuOpened(QueueMenu menu) {

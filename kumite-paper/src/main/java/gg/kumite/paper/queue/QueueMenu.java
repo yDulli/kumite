@@ -8,6 +8,7 @@ import gg.kumite.paper.kit.LoadedKit;
 import gg.kumite.paper.menu.Items;
 import gg.kumite.paper.menu.Menu;
 import gg.kumite.paper.menu.MenuLayout;
+import gg.kumite.paper.menu.MenuSounds.Feedback;
 import gg.kumite.paper.message.Message;
 import gg.kumite.paper.message.MessageService;
 import gg.kumite.paper.ranked.RankedDisplay;
@@ -32,9 +33,10 @@ final class QueueMenu extends Menu {
     private final RatingService ratings;
     private final Player viewer;
     private final boolean ranked;
+    private final String season;
 
     QueueMenu(QueueService queues, List<LoadedKit> kits, MessageService messages, MenuLayout layout,
-              RankedDisplay display, RatingService ratings, Player viewer, boolean ranked) {
+              RankedDisplay display, RatingService ratings, Player viewer, boolean ranked, String season) {
         super(layout.rows(kits.size(), "kits"),
                 messages.render(ranked ? Message.QUEUE_RANKED_MENU_TITLE : Message.QUEUE_MENU_TITLE));
         this.queues = queues;
@@ -45,6 +47,7 @@ final class QueueMenu extends Menu {
         this.ratings = ratings;
         this.viewer = viewer;
         this.ranked = ranked;
+        this.season = season;
     }
 
     @Override
@@ -52,6 +55,16 @@ final class QueueMenu extends Menu {
         queues.menuOpened(this);
         clear();
         QueueService.Queued queued = queues.queued(viewer.getUniqueId()).orElse(null);
+        int totalQueued = 0;
+        int totalFighting = 0;
+        for (LoadedKit kit : kits) {
+            totalQueued += queues.queued(kit.id(), ranked);
+            totalFighting += queues.fighting(kit.id(), ranked);
+        }
+        item(layout, "info", -1, Items.head(viewer.getUniqueId(), viewer.getName()).text(messages.lines(
+                ranked ? Message.QUEUE_RANKED_MENU_INFO : Message.QUEUE_MENU_INFO,
+                placeholder("player", viewer.getName()), placeholder("season", season),
+                placeholder("queued", totalQueued), placeholder("fighting", totalFighting))).build());
         List<Integer> slots = layout.content("kits", kits.size(), size());
         for (int i = 0; i < slots.size(); i++) {
             LoadedKit kit = kits.get(i);
@@ -75,8 +88,19 @@ final class QueueMenu extends Menu {
                     .amount(Math.max(1, waiting + fighting))
                     .glow(inThisQueue)
                     .build(), click -> {
-                        click.player().closeInventory();
-                        queues.join(click.player(), kit, ranked);
+                        Player player = click.player();
+                        player.closeInventory();
+                        queues.join(player, kit, ranked);
+                        boolean queuedNow = queues.queued(player.getUniqueId())
+                                .filter(entry -> entry.kit().equals(kit.id()) && entry.ranked() == ranked).isPresent();
+                        if (queuedNow) {
+                            click.feedback(Feedback.SUCCESS);
+                        } else if (inThisQueue) {
+                            click.feedback(Feedback.TOGGLE_OFF);
+                        } else {
+                            // Refused or still loading: the message that says why brings its own sound.
+                            click.quiet();
+                        }
                     });
         }
         fill(layout);

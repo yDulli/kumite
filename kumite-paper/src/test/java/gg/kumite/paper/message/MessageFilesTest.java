@@ -97,7 +97,8 @@ class MessageFilesTest {
 
         assertThat(received).singleElement()
                 .extracting(PlainTextComponentSerializer.plainText()::serialize)
-                .isEqualTo("P only action bar");
+                // The prefix is branding and uses the theme's small caps even in front of admin messages.
+                .isEqualTo("ᴘ only action bar");
     }
 
     private YamlConfiguration yaml(String language) throws IOException, InvalidConfigurationException {

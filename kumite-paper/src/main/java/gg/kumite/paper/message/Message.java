@@ -81,6 +81,7 @@ public enum Message {
     KIT_SELECT_LORE_DEFAULT("kit.select.lore-default"),
     KIT_SELECT_LORE_CUSTOM("kit.select.lore-custom"),
     KIT_SELECT_EMPTY("kit.select.empty"),
+    KIT_SELECT_INFO("kit.select.info"),
     KIT_EDITOR_TITLE("kit.editor.title", "kit"),
     KIT_EDITOR_OPENED("kit.editor.opened", "kit"),
     KIT_EDITOR_SAVE_ICON("kit.editor.save-icon"),
@@ -100,6 +101,7 @@ public enum Message {
     KIT_ROOM_TRASH_ICON("kit.room.trash-icon"),
     KIT_ROOM_TAKEN("kit.room.taken"),
     KIT_ROOM_FULL("kit.room.full"),
+    KIT_ROOM_FULL_ICON("kit.room.full-icon"),
     KIT_ROOM_TRASHED("kit.room.trashed"),
     KIT_TRIM_TITLE("kit.trim.title", "kit"),
     KIT_TRIM_PATTERN("kit.trim.pattern", "pattern"),
@@ -156,6 +158,7 @@ public enum Message {
     ARENA_BUILD_DENIED("arena.build-denied"),
 
     QUEUE_MENU_TITLE("queue.menu.title"),
+    QUEUE_MENU_INFO("queue.menu.info", "player", "season", "queued", "fighting"),
     QUEUE_MENU_KIT("queue.menu.kit", "kit", "queued", "fighting"),
     QUEUE_MENU_KIT_QUEUED("queue.menu.kit-queued", "kit", "queued", "fighting"),
     QUEUE_NO_KITS("queue.no-kits"),
@@ -164,6 +167,7 @@ public enum Message {
     QUEUE_LEFT("queue.left", "kit"),
     QUEUE_PING_TOO_HIGH("queue.ping-too-high", "ping", "limit"),
     QUEUE_RANKED_MENU_TITLE("queue.ranked-menu.title"),
+    QUEUE_RANKED_MENU_INFO("queue.ranked-menu.info", "player", "season", "queued", "fighting"),
     QUEUE_RANKED_MENU_KIT("queue.ranked-menu.kit", "kit", "queued", "fighting", "standing"),
     QUEUE_RANKED_MENU_KIT_QUEUED("queue.ranked-menu.kit-queued", "kit", "queued", "fighting", "standing"),
     QUEUE_RANKED_JOINED("queue.ranked-joined", "kit"),
@@ -235,6 +239,7 @@ public enum Message {
     DUEL_TARGET_BUSY("duel.target-busy", "player"),
     DUEL_MENU_TITLE("duel.menu.title", "player"),
     DUEL_MENU_KIT("duel.menu.kit", "kit"),
+    DUEL_MENU_INFO("duel.menu.info", "player"),
 
     SPECTATE_STARTED("spectate.started", "player", "kit"),
     SPECTATE_ENDED("spectate.ended"),
@@ -256,6 +261,7 @@ public enum Message {
     STATS_UNKNOWN_PLAYER("stats.unknown-player", "player"),
 
     LEADERBOARD_KITS_TITLE("leaderboard.kits-title", "season"),
+    LEADERBOARD_KITS_INFO("leaderboard.kits-info", "season"),
     LEADERBOARD_KIT_ICON("leaderboard.kit-icon", "kit", "leader", "rating", "placed"),
     LEADERBOARD_TITLE("leaderboard.title", "kit", "season"),
     LEADERBOARD_LOADING("leaderboard.loading"),
@@ -274,6 +280,9 @@ public enum Message {
     SETTINGS_ALLOW_SPECTATORS("settings.allow-spectators"),
     SETTINGS_SCOREBOARD("settings.scoreboard"),
     SETTINGS_SHOW_PLAYERS("settings.show-players"),
+    SETTINGS_CHANGED("settings.changed", "setting", "state"),
+    SETTINGS_STATE_ON("settings.state-on"),
+    SETTINGS_STATE_OFF("settings.state-off"),
 
     SCOREBOARD_TITLE("scoreboard.title", Placeholders.SCOREBOARD),
     SCOREBOARD_LOBBY("scoreboard.lobby", Placeholders.SCOREBOARD),

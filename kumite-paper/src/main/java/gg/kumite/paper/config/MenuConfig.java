@@ -1,6 +1,8 @@
 package gg.kumite.paper.config;
 
 import gg.kumite.paper.menu.MenuLayout;
+import gg.kumite.paper.menu.MenuSettings;
+import gg.kumite.paper.menu.MenuSounds;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -10,18 +12,18 @@ import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 
 /**
- * Reads menus.yml into {@link MenuLayout}s. Invalid entries are skipped with a warning.
+ * Reads menus.yml: a {@link MenuLayout} per menu and the click sounds. Invalid entries are skipped with a warning.
  */
 public final class MenuConfig {
 
     private MenuConfig() {
     }
 
-    public static Map<String, MenuLayout> parse(ConfigurationSection yaml, List<String> warnings) {
+    public static MenuSettings parse(ConfigurationSection yaml, List<String> warnings) {
         Map<String, MenuLayout> layouts = new HashMap<>();
         for (String id : yaml.getKeys(false)) {
             ConfigurationSection menu = yaml.getConfigurationSection(id);
-            if (menu == null) {
+            if (menu == null || id.equals("sounds")) {
                 continue;
             }
             int rows = menu.getInt("rows", 0);
@@ -29,16 +31,8 @@ public final class MenuConfig {
                 warnings.add("menus.yml: " + id + ".rows must be between 0 and 6, using 0");
                 rows = 0;
             }
-            Material filler = null;
-            String fillerName = menu.getString("filler", "").strip();
-            if (!fillerName.isEmpty()) {
-                filler = Material.matchMaterial(fillerName);
-                // Whether it is an item (not e.g. water) needs the server's registries; Menu#fill checks that.
-                if (filler == null || HotbarSettings.isAir(filler) || filler.isLegacy()) {
-                    warnings.add("menus.yml: " + id + ".filler '" + fillerName + "' is not an item, using none");
-                    filler = null;
-                }
-            }
+            Material border = decoration(menu, id, "border", warnings);
+            Material filler = decoration(menu, id, "filler", warnings);
             Map<String, List<Integer>> slots = new HashMap<>();
             ConfigurationSection slotSection = menu.getConfigurationSection("slots");
             if (slotSection != null) {
@@ -50,9 +44,24 @@ public final class MenuConfig {
                     }
                 }
             }
-            layouts.put(id.toLowerCase(Locale.ROOT), new MenuLayout(rows, filler, slots));
+            layouts.put(id.toLowerCase(Locale.ROOT), new MenuLayout(rows, border, filler, slots));
         }
-        return layouts;
+        return new MenuSettings(layouts, MenuSounds.parse(yaml.getConfigurationSection("sounds"), warnings));
+    }
+
+    /** A decoration material ("" = none). */
+    private static Material decoration(ConfigurationSection menu, String id, String key, List<String> warnings) {
+        String name = menu.getString(key, "").strip();
+        if (name.isEmpty()) {
+            return null;
+        }
+        Material material = Material.matchMaterial(name);
+        // Whether it is an item (not e.g. water) needs the server's registries; Menu#fill checks that.
+        if (material == null || HotbarSettings.isAir(material) || material.isLegacy()) {
+            warnings.add("menus.yml: " + id + "." + key + " '" + name + "' is not an item, using none");
+            return null;
+        }
+        return material;
     }
 
     /** A number, a range like "10-16" or a list of both. */

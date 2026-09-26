@@ -1,5 +1,6 @@
 package gg.kumite.paper.menu;
 
+import gg.kumite.paper.scheduler.PaperScheduler;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -14,10 +15,18 @@ import org.bukkit.event.player.PlayerDropItemEvent;
  */
 public final class MenuListener implements Listener {
 
+    private final PaperScheduler scheduler;
+    private final MenuLayouts menus;
+
+    public MenuListener(PaperScheduler scheduler, MenuLayouts menus) {
+        this.scheduler = scheduler;
+        this.menus = menus;
+    }
+
     @EventHandler(priority = EventPriority.LOW)
     public void onClick(InventoryClickEvent event) {
         if (event.getView().getTopInventory().getHolder(false) instanceof Menu menu) {
-            menu.handleClick(event);
+            menu.handleClick(event, new Menu.FeedbackContext(scheduler, menus.sounds()));
         }
     }
 

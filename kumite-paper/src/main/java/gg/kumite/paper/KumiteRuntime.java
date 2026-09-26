@@ -246,7 +246,7 @@ public final class KumiteRuntime {
                 scheduler, new Services(states, kits, arenas, arenaDrafts, lobby, matches, queues, duels, ratings,
                 scoreboards, holograms, menus, hotbarSettings, placeholders), config, ranked);
         runtime.registerListeners(
-                new MenuListener(),
+                new MenuListener(scheduler, menus),
                 new PlayerListener(players, layouts, ratings, settings, states, lobby, () -> config.get().lobby(),
                         scoreboards, visibility, log),
                 new LobbyListener(lobby, hotbar),

@@ -81,7 +81,7 @@ public final class DuelService implements Listener {
             messages.send(sender, Message.QUEUE_NO_KITS);
             return;
         }
-        new DuelKitMenu(all, messages, menus.get("duel"), target.getName(), kit -> {
+        new DuelKitMenu(all, messages, menus.get("duel"), target, kit -> {
             Player current = Bukkit.getPlayer(target.getUniqueId());
             if (current == null) {
                 messages.send(sender, Message.GENERAL_PLAYER_NOT_FOUND, placeholder("player", target.getName()));

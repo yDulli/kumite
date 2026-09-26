@@ -1,12 +1,15 @@
 package gg.kumite.paper.menu;
 
+import gg.kumite.paper.menu.MenuSounds.Feedback;
+import gg.kumite.paper.scheduler.PaperScheduler;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
-import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -19,13 +22,47 @@ import org.bukkit.inventory.ItemStack;
 /**
  * A chest menu. Every click in it is cancelled; buttons react to clicks. Subclasses fill it in {@link #render()}
  * and can call it again to refresh.
+ *
+ * <p>Every click gets feedback: the click sound by default, or what the button reports through {@link Click} –
+ * a sound for success, errors, toggles or navigation, a short glow of the clicked item, or a barrier that shows
+ * why something didn't work.
  */
 public abstract class Menu implements InventoryHolder {
 
-    private static final Sound CLICK = Sound.sound(Key.key("ui.button.click"), Sound.Source.MASTER, 0.4f, 1.6f);
+    /** Ticks the clicked item glows after {@link Click#pulse()}. */
+    private static final long PULSE_TICKS = 6;
+    /** Ticks a {@link Click#deny} barrier stays before the icon comes back. */
+    private static final long DENY_TICKS = 30;
 
-    /** A click on a button. */
-    public record Click(Player player, ClickType type) {
+    /** Shared services for click feedback, set by the {@link MenuListener}. */
+    record FeedbackContext(PaperScheduler scheduler, MenuSounds sounds) {
+    }
+
+    /** A click on a button, with ways to answer it. */
+    public static final class Click {
+
+        private final Player player;
+        private final ClickType type;
+        private final Menu menu;
+        private final int slot;
+        private final FeedbackContext context;
+        private boolean answered;
+
+        Click(Player player, ClickType type, Menu menu, int slot, FeedbackContext context) {
+            this.player = player;
+            this.type = type;
+            this.menu = menu;
+            this.slot = slot;
+            this.context = context;
+        }
+
+        public Player player() {
+            return player;
+        }
+
+        public ClickType type() {
+            return type;
+        }
 
         public boolean isRight() {
             return type.isRightClick();
@@ -33,6 +70,52 @@ public abstract class Menu implements InventoryHolder {
 
         public boolean isShift() {
             return type.isShiftClick();
+        }
+
+        /** Plays the sound of what the click did (instead of the plain click sound). */
+        public void feedback(Feedback feedback) {
+            answered = true;
+            Sound sound = context.sounds().sound(feedback);
+            if (sound != null) {
+                player.playSound(sound);
+            }
+        }
+
+        /** No menu sound: the action sends a message with its own sound. */
+        public void quiet() {
+            answered = true;
+        }
+
+        /** Lets the clicked item glow for a moment (or stop glowing, if it already does). */
+        public void pulse() {
+            ItemStack current = menu.getInventory().getItem(slot);
+            if (current == null || current.isEmpty()) {
+                return;
+            }
+            ItemStack glowing = current.clone();
+            boolean glows = current.hasItemMeta() && current.getItemMeta().hasEnchantmentGlintOverride()
+                    && current.getItemMeta().getEnchantmentGlintOverride();
+            glowing.editMeta(meta -> meta.setEnchantmentGlintOverride(!glows));
+            menu.getInventory().setItem(slot, glowing);
+            restoreLater(glowing, current, PULSE_TICKS);
+        }
+
+        /** Shows a barrier with the reason in place of the clicked item for a moment, with the error sound. */
+        public void deny(List<Component> reason) {
+            feedback(Feedback.ERROR);
+            ItemStack current = menu.getInventory().getItem(slot);
+            ItemStack barrier = Items.of(Material.BARRIER).text(reason).build();
+            menu.getInventory().setItem(slot, barrier);
+            restoreLater(barrier, current, DENY_TICKS);
+        }
+
+        private void restoreLater(ItemStack shown, ItemStack original, long ticks) {
+            context.scheduler().runForEntityLater(player, () -> {
+                // Only if nothing else changed the slot meanwhile (e.g. the menu was rendered again).
+                if (shown.equals(menu.getInventory().getItem(slot))) {
+                    menu.getInventory().setItem(slot, original);
+                }
+            }, null, ticks);
         }
     }
 
@@ -71,20 +154,36 @@ public abstract class Menu implements InventoryHolder {
         buttons.clear();
     }
 
-    /** Fills every empty slot with the layout's filler item (call at the end of {@link #render()}). */
+    /**
+     * Fills the empty slots: the outer frame with the layout's border item, the rest with its filler item (call at the
+     * end of {@link #render()}).
+     */
     protected final void fill(MenuLayout layout) {
-        if (layout.filler() == null || !layout.filler().isItem()) {
+        ItemStack border = decoration(layout.border());
+        ItemStack filler = decoration(layout.filler());
+        if (border == null && filler == null) {
             return;
         }
-        ItemStack filler = Items.of(layout.filler()).name(Component.space()).build();
-        filler.editMeta(meta -> meta.setHideTooltip(true));
         Inventory inventory = getInventory();
         for (int slot = 0; slot < inventory.getSize(); slot++) {
             ItemStack current = inventory.getItem(slot);
             if (current == null || current.isEmpty()) {
-                inventory.setItem(slot, filler);
+                ItemStack decoration = border != null && MenuLayout.isFrame(slot, inventory.getSize()) ? border : filler;
+                if (decoration != null) {
+                    inventory.setItem(slot, decoration);
+                }
             }
         }
+    }
+
+    /** A decoration item without tooltip, or {@code null} if the material is not an item. */
+    private static ItemStack decoration(Material material) {
+        if (material == null || !material.isItem()) {
+            return null;
+        }
+        ItemStack item = Items.of(material).name(Component.space()).build();
+        item.editMeta(meta -> meta.setHideTooltip(true));
+        return item;
     }
 
     /** Places a button if the layout gives it a slot inside the menu. */
@@ -129,7 +228,7 @@ public abstract class Menu implements InventoryHolder {
         return inventory;
     }
 
-    final void handleClick(InventoryClickEvent event) {
+    final void handleClick(InventoryClickEvent event, FeedbackContext feedback) {
         boolean top = event.getClickedInventory() == getInventory();
         if (!top && allowsOwnInventory() && isSafeOwnInventoryClick(event)) {
             return;
@@ -143,8 +242,11 @@ public abstract class Menu implements InventoryHolder {
         }
         Consumer<Click> action = buttons.get(event.getSlot());
         if (action != null) {
-            player.playSound(CLICK);
-            action.accept(new Click(player, event.getClick()));
+            Click click = new Click(player, event.getClick(), this, event.getSlot(), feedback);
+            action.accept(click);
+            if (!click.answered) {
+                click.feedback(Feedback.CLICK);
+            }
         } else {
             onBlankClick(player);
         }
