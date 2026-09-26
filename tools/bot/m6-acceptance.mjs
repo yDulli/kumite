@@ -373,6 +373,10 @@ async function botWins() {
   await rival.waitFor(/\[Rematch\]/, mark, 5000);
   check('rematch button starts the same bot fight', rival.raw.slice(-10).some((json) => json.includes('/bot nodebuff expert')));
   check('no rating for bot fights', !rival.since(mark).some((line) => /Rating|Placement/.test(line)));
+  if (process.env.KUMITE_WEB) {
+    // Bot fights are not stored, so they have no match page to link to.
+    check('no match link after a bot fight', !rival.since(mark).some((line) => /\/match\//.test(line)));
+  }
   await waitUntil(() => rival.inLobby(), 12000);
 }
 
@@ -438,6 +442,42 @@ async function botRules() {
   check('back in the lobby after reconnecting', await waitUntil(() => rival.inLobby(), 8000));
 }
 
+/** The match link of the chat summary leads to the real page (needs web.enabled and KUMITE_WEB=<public-url>). */
+async function webPages() {
+  const web = process.env.KUMITE_WEB;
+  if (!web) {
+    console.log('  (KUMITE_WEB not set – skipping the web pages)');
+    return;
+  }
+  const mark = rival.mark();
+  await admin.command('duel KumiteRival sumo', /Challenged KumiteRival/, 3000);
+  await rival.waitFor(/challenges you/, mark, 3000);
+  await rival.command('duel accept KumiteBot');
+  await rival.waitFor(/Hajime!/, mark, 15000);
+  rival.bot.setControlState('back', true);
+  await rival.waitFor(/^(Victory|Defeat)$/, mark, 15000);
+  rival.bot.clearControlStates();
+  const link = await rival.waitFor(/\[Match page\] (\S+\/match\/([0-9A-Z]{26}))/, mark, 5000);
+  check('the summary links to the match page', !!link, link?.[1]);
+  await waitUntil(() => rival.inLobby() && admin.inLobby(), 12000);
+  if (!link) return;
+  const page = await fetch(link[1]);
+  const html = await page.text();
+  check('the link opens the match page', page.status === 200 && html.includes('<div id="root">')
+      && /og:title" content="[^"]*KumiteBot[^"]*KumiteRival|og:title" content="[^"]*KumiteRival[^"]*KumiteBot/.test(html),
+      `${page.status} ${html.match(/<title>(.*?)<\/title>/)?.[1]}`);
+  const match = await (await fetch(`${web}/api/matches/${link[2]}`)).json();
+  const names = match.teams.flat().map((player) => player.name).sort().join(', ');
+  check('the page data has both players and the winner', names === 'KumiteBot, KumiteRival'
+      && match.teams.flat().filter((player) => player.winner).map((player) => player.name).join() === 'KumiteBot',
+      names);
+  const image = await fetch(`${web}/og/match/${link[2]}.png`);
+  check('the preview image exists', image.status === 200 && image.headers.get('content-type') === 'image/png');
+  const profile = await fetch(`${web}/api/players/KumiteRival`);
+  const history = profile.ok ? (await profile.json()).history : [];
+  check('the match shows in the profile', history.some((item) => item.matchId === link[2]));
+}
+
 async function lobbyProtection() {
   const at = rival.bot.entity.position.floored();
   // Empty hands: hotbar items would open their menu instead of the block.
@@ -499,7 +539,7 @@ async function lobbyProtection() {
 }
 
 async function main() {
-  const steps = [joinAndChat, lobbyWorld, botMenu, playTabs, botWins, playerWins, botRules, lobbyProtection];
+  const steps = [joinAndChat, lobbyWorld, botMenu, playTabs, botWins, playerWins, botRules, webPages, lobbyProtection];
   for (const step of steps) {
     console.log(`── ${step.name}`);
     try {

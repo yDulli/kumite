@@ -69,4 +69,6 @@ console smoke tests.
   (hotbar states are opaque) – delete it once so the new default is written.
 - `KUMITE_PLUGIN_DIR=<server>/plugins/Kumite` adds a harmless `dummy` difficulty for the fight the player wins
   (the file is restored afterwards).
+- With `web.enabled: true` and `KUMITE_WEB=<web.public-url>` the scenario also plays a duel, opens the match link of
+  the chat summary and checks the page, the API data, the preview image and the profile history.
 - PlaceholderAPI without LuckPerms: the chat line has no rank (`%luckperms_prefix%` stays unresolved and shows nothing).
