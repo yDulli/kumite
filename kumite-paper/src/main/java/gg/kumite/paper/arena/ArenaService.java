@@ -515,7 +515,12 @@ public final class ArenaService {
             if (error != null) {
                 pool.markBroken(slot);
                 instances[slot.index()] = null;
-                log.error("Building arena '" + arena.id() + "' in slot #" + slot.index() + " failed", error);
+                if (stopping) {
+                    // A server stopped right after starting: the pool was still being built.
+                    log.debug(DebugCategory.ARENAS, () -> "Building slot #" + slot.index() + " cancelled by the shutdown");
+                } else {
+                    log.error("Building arena '" + arena.id() + "' in slot #" + slot.index() + " failed", error);
+                }
                 return;
             }
             instances[slot.index()] = new ArenaInstance(slot, arena, world, origin, settings.maxJournalEntries());
