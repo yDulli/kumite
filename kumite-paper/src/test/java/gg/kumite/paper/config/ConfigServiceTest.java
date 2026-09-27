@@ -49,7 +49,10 @@ class ConfigServiceTest {
         assertThat(loaded.knockback()).containsOnlyKeys("default", "sumo");
         assertThat(loaded.knockback().get("sumo").vertical()).isEqualTo(0.85);
         assertThat(config.arenas().tickBudget()).isEqualTo(Duration.ofMillis(3));
-        assertThat(config.arenas().maxArenaWidth()).isEqualTo(768);
+        assertThat(config.arenas().slotSpacing()).isEqualTo(256);
+        assertThat(config.arenas().maxArenaWidth()).isEqualTo(128);
+        assertThat(config.arenas().viewDistance()).isEqualTo(6);
+        assertThat(config.arenas().simulationDistance()).isEqualTo(4);
         assertThat(config.lobby()).isEqualTo(LobbySettings.DEFAULT);
         assertThat(config.chat()).isEqualTo(ChatSettings.DEFAULT);
         assertThat(config.bots()).isEqualTo(BotSettings.DEFAULT);
@@ -69,6 +72,19 @@ class ConfigServiceTest {
         assertThat(loaded.config().bots().difficulty("sweaty").charge()).isEqualTo(0.7);
         // Deleted difficulties stay deleted after the next start.
         assertThat(service().load().config().bots().difficulties()).doesNotContainKey("easy");
+    }
+
+    @Test
+    void arenaViewDistanceKeepsTheServersOrUsesAtLeastTwo() throws Exception {
+        service().load();
+        replaceInConfig("  view-distance: 6", "  view-distance: 0");
+        assertThat(service().load().config().arenas().viewDistance()).isZero();
+        replaceInConfig("  view-distance: 0", "  view-distance: 1");
+        assertThat(service().load().config().arenas().viewDistance()).isEqualTo(2);
+        replaceInConfig("  view-distance: 1", "  view-distance: 99");
+        LoadedConfig loaded = service().load();
+        assertThat(loaded.config().arenas().viewDistance()).isEqualTo(6);
+        assertThat(loaded.warnings()).singleElement().asString().contains("arenas.view-distance");
     }
 
     @Test

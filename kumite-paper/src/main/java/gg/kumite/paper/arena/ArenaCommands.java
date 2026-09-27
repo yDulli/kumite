@@ -88,7 +88,7 @@ public final class ArenaCommands {
                 .then(Commands.literal("pool")
                         .executes(this::pool)
                         .then(Commands.literal("build").then(arenaArgument()
-                                .then(Commands.argument("count", IntegerArgumentType.integer(1, 64))
+                                .then(Commands.argument("count", IntegerArgumentType.integer(1, 4096))
                                         .executes(this::build)))))
                 .then(Commands.literal("try")
                         .executes(context -> support.withPlayer(context, tests::end))

@@ -13,6 +13,9 @@ import java.time.Duration;
  * @param maxJournalEntries changed blocks above which an instance is rebuilt instead of restored
  * @param verifyAfterReset  compare every block with the template after a reset
  * @param fireSpread        fire spreads and burns blocks
+ * @param viewDistance      view distance in the arena world in chunks, 0 = the server's
+ * @param simulationDistance simulation distance in the arena world in chunks (at most the view distance), 0 = the
+ *                           server's
  */
 public record ArenaSettings(
         int slotSpacing,
@@ -22,11 +25,16 @@ public record ArenaSettings(
         int warmInstances,
         int maxJournalEntries,
         boolean verifyAfterReset,
-        boolean fireSpread
+        boolean fireSpread,
+        int viewDistance,
+        int simulationDistance
 ) {
 
-    /** Air kept between an arena and its cell border on each side. */
-    public static final int CELL_MARGIN = 128;
+    /**
+     * Air kept between an arena and its cell border on each side. Small on purpose: every copy keeps the chunks around
+     * it loaded (a plugin ticket loads a ring of about 13 chunks), and close copies share that ring (M8 load test).
+     */
+    public static final int CELL_MARGIN = 64;
 
     /** Widest arena that fits into a slot. */
     public int maxArenaWidth() {

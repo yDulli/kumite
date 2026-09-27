@@ -13,10 +13,11 @@ import org.bukkit.GameMode;
  * @param alwaysDay      the lobby world stays at noon
  * @param clearWeather   the lobby world stays clear
  * @param noMobs         no mobs spawn in the lobby world
+ * @param noLocatorBar   the lobby world has no locator bar (1.21.6+)
  */
 public record LobbySettings(GameMode gameMode, boolean teleportOnJoin, boolean protect, int voidY, boolean doubleJump,
-                            boolean alwaysDay, boolean clearWeather, boolean noMobs) {
+                            boolean alwaysDay, boolean clearWeather, boolean noMobs, boolean noLocatorBar) {
 
     public static final LobbySettings DEFAULT = new LobbySettings(GameMode.ADVENTURE, true, true, -80, true, true, true,
-            true);
+            true, true);
 }

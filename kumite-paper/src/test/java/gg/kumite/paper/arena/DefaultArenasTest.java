@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.kumite.core.arena.ArenaTemplate;
 import gg.kumite.core.arena.ArenaTemplateCodec;
+import gg.kumite.paper.config.ArenaSettings;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
@@ -57,7 +58,7 @@ class DefaultArenasTest {
     void fitIntoTheDefaultSlotAndSurviveSaving() throws Exception {
         for (DefaultArenas.Generated arena : DefaultArenas.all()) {
             ArenaTemplate template = arena.template();
-            assertThat(Math.max(template.sizeX(), template.sizeZ())).isLessThan(1024 - 2 * 128);
+            assertThat(Math.max(template.sizeX(), template.sizeZ())).isLessThanOrEqualTo(256 - 2 * ArenaSettings.CELL_MARGIN);
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             ArenaTemplateCodec.write(template, bytes);
             assertThat(ArenaTemplateCodec.read(new ByteArrayInputStream(bytes.toByteArray())).hash())

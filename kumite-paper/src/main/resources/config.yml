@@ -77,9 +77,10 @@ storage:
 # Arena instances. Every match gets its own copy of an arena template in the world "kumite_arenas".
 # That world is managed by Kumite and recreated empty on every start – never build in it.
 arenas:
-  # Distance between two instances in blocks, keeps them out of each other's view distance.
-  # Arenas can be at most slot-spacing minus 256 blocks wide. Changing it requires a restart.
-  slot-spacing: 1024
+  # Distance between two instances in blocks. Arenas can be at most slot-spacing minus 128 blocks wide, and the gap
+  # between two copies should be larger than players can see (view-distance below): Kumite warns on startup if not.
+  # Keep it small: every copy keeps the chunks around it in memory, and close copies share them. Requires a restart.
+  slot-spacing: 256
   # Maximum number of instances at the same time (one per running match). Requires a restart.
   max-instances: 256
   # Y level of the lowest layer of every instance. Requires a restart.
@@ -96,6 +97,13 @@ arenas:
     verify: true
   # Fire spreads and burns blocks inside arenas.
   fire-spread: false
+  # View distance in the arena world in chunks (2–32, 0 = the server's view-distance). Arenas are small and every
+  # match needs the chunks around its own copy: a short distance lets many matches start at once. Requires a restart.
+  view-distance: 6
+  # Simulation distance in the arena world in chunks (2–32, at most view-distance, 0 = the server's): how far from a
+  # player entities (arrows, pearls) and blocks are ticked. 4 covers arenas up to about 100 blocks and keeps few chunks
+  # ticking with many matches. Requires a restart.
+  simulation-distance: 4
 
 # The lobby ("Dojo"): where players wait between matches. Set its position in game with /kumite setlobby
 # (until then the spawn of the main world is used). Kumite resets players there: empty inventory, full health.
@@ -116,6 +124,8 @@ lobby:
   always-day: true
   clear-weather: true
   no-mobs: true
+  # No locator bar in the lobby world (1.21.6+): with many players it costs a lot of server time. Arenas never have it.
+  no-locator-bar: true
 
 # Defaults of the personal settings (/settings) for players who never changed them.
 player-settings:

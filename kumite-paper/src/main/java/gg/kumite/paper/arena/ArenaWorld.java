@@ -43,6 +43,13 @@ final class ArenaWorld {
             throw new IOException("The server refused to create the world " + NAME);
         }
         world.setAutoSave(false);
+        // Every match needs (and at first generates) the chunks around its own instance: arenas are small, short
+        // distances let many matches start at once and keep few chunks ticking (M8 load test).
+        if (settings.viewDistance() > 0) {
+            world.setViewDistance(settings.viewDistance());
+        }
+        int simulation = settings.simulationDistance() > 0 ? settings.simulationDistance() : world.getSimulationDistance();
+        world.setSimulationDistance(Math.min(simulation, world.getViewDistance()));
         world.setDifficulty(Difficulty.NORMAL);
         world.setSpawnLocation(0, settings.baseY() + 64, 0);
         world.setStorm(false);
@@ -56,6 +63,9 @@ final class ArenaWorld {
         GameRules.set(world, false, "spawn_phantoms", "doInsomnia");
         GameRules.set(world, 0, "random_tick_speed", "randomTickSpeed");
         GameRules.set(world, false, "show_advancement_messages", "announceAdvancements");
+        // 1.21.6+: the locator bar would point to the players of every other arena, and updating it costs every
+        // player's move times the players in the world (the server stalled with 200 players in the M8 load test).
+        GameRules.set(world, false, "locator_bar", "locatorBar");
         GameRules.set(world, 0, null, "spawnChunkRadius");
         if (!GameRules.set(world, settings.fireSpread() ? 128 : 0, "fire_spread_radius_around_player", null)) {
             GameRules.set(world, settings.fireSpread(), null, "doFireTick");

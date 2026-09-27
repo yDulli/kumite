@@ -232,10 +232,19 @@ public final class ArenaService {
                     + " block state(s) are unknown to this server version and were replaced by air");
         }
         Box managed = arena.managedBox();
-        if (Math.max(managed.sizeX(), managed.sizeZ()) > settings.maxArenaWidth()) {
+        int width = Math.max(managed.sizeX(), managed.sizeZ());
+        if (width > settings.maxArenaWidth()) {
             warnings.add("arenas/" + definition.id() + " is wider than " + settings.maxArenaWidth()
                     + " blocks (arenas.slot-spacing is too small), skipped");
             return;
+        }
+        // Players see about one chunk further than the view distance: neighboring copies closer than that show up.
+        int viewDistance = settings.viewDistance() > 0 ? settings.viewDistance() : Bukkit.getViewDistance();
+        int visible = (viewDistance + 1) * 16;
+        if (settings.slotSpacing() - width < visible) {
+            warnings.add("arenas/" + definition.id() + ": copies are only " + (settings.slotSpacing() - width)
+                    + " blocks apart, players see about " + visible + " – raise arenas.slot-spacing or lower"
+                    + " arenas.view-distance");
         }
         arenas.put(definition.id(), arena);
     }

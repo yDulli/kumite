@@ -104,8 +104,8 @@ public final class LobbyService {
     }
 
     /**
-     * The lobby world's rules from config.yml: always noon, clear weather, no mobs. Changes the world's game rules, so
-     * only switched options are touched.
+     * The lobby world's rules from config.yml: always noon, clear weather, no mobs, no locator bar. Changes the world's
+     * game rules, so only switched options are touched.
      */
     public void applyWorldRules() {
         World world = location().getWorld();
@@ -121,6 +121,10 @@ public final class LobbyService {
         }
         if (current.noMobs()) {
             GameRules.set(world, false, "spawn_mobs", "doMobSpawning");
+        }
+        if (current.noLocatorBar()) {
+            // 1.21.6+: every player is a waypoint for everyone in the world – costly with many players (M8 load test).
+            GameRules.set(world, false, "locator_bar", "locatorBar");
         }
     }
 

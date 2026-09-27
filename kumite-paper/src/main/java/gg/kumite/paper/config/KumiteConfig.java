@@ -169,7 +169,8 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
         return new LobbySettings(gameMode, yaml.getBoolean("lobby.teleport-on-join", true),
                 yaml.getBoolean("lobby.protect", true), yaml.getInt("lobby.void-y", -80),
                 yaml.getBoolean("lobby.double-jump", true), yaml.getBoolean("lobby.always-day", true),
-                yaml.getBoolean("lobby.clear-weather", true), yaml.getBoolean("lobby.no-mobs", true));
+                yaml.getBoolean("lobby.clear-weather", true), yaml.getBoolean("lobby.no-mobs", true),
+                yaml.getBoolean("lobby.no-locator-bar", true));
     }
 
     private static PartySettings parseParty(ConfigurationSection yaml, Values values) {
@@ -253,14 +254,22 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
             tickBudget = Duration.ofMillis(3);
         }
         return new ArenaSettings(
-                values.intInRange("arenas.slot-spacing", 1024, 512, 16_384),
+                values.intInRange("arenas.slot-spacing", 256, 192, 16_384),
                 values.intInRange("arenas.max-instances", 256, 1, 4096),
                 values.intInRange("arenas.base-y", 64, -32, 256),
                 tickBudget,
                 values.intInRange("arenas.warm-instances", 2, 0, 64),
                 values.intInRange("arenas.reset.max-journal-entries", 20_000, 1, 10_000_000),
                 values.bool("arenas.reset.verify", true),
-                values.bool("arenas.fire-spread", false));
+                values.bool("arenas.fire-spread", false),
+                arenaDistance(values, "arenas.view-distance", 6),
+                arenaDistance(values, "arenas.simulation-distance", 4));
+    }
+
+    /** 0 keeps the server's distance; the server accepts 2 to 32. */
+    private static int arenaDistance(Values values, String path, int fallback) {
+        int distance = values.intInRange(path, fallback, 0, 32);
+        return distance == 1 ? 2 : distance;
     }
 
     private static DebugSettings parseDebug(ConfigurationSection yaml, List<String> warnings) {
