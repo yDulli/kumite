@@ -17,6 +17,7 @@ Bericht (Vorlage in `SPEC.md` §10) → auf OK warten.
 | Testserver (neueste stabile Version, 26.2, Java 25) | `./gradlew runServerLatest` |
 | Nur der Kompatibilitäts-Check gegen die neueste Paper-API | `./gradlew :kumite-paper:compileAgainstLatestPaperApi` |
 | Bot-Abnahme im Spiel (lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && npm install && npm run m1` bzw. `m2` … `m7` |
+| Lasttest (200 Clients, 100 Matches, spark + JFR; lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && LOAD_SERVER_DIR=<server> LOAD_SERVER_JAR=paper.jar npm run load` |
 | Webseiten allein bauen (Typecheck + Vite) | `./gradlew :kumite-web:buildWeb` |
 | Webseiten mit Live-Reload gegen einen Testserver (`web.enabled: true`, Port 8080) | `cd kumite-web && npm install && npm run dev` |
 | Abhängigkeits-Updates prüfen | Versionen stehen zentral in `gradle/libs.versions.toml` |
@@ -124,8 +125,13 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
   Neuere API nur mit Laufzeit-Prüfung und Fallback.
 - **Schwere Main-Thread-Arbeit** (Blöcke setzen/prüfen) nur als `TickBudget.Job` über den `ArenaService`: Jobs prüfen die
   Deadline oft und setzen Blöcke mit `applyPhysics = false`.
+- **Periodische Arbeit pro Spieler** (Anzeigen, Texte) über die Ticks verteilen statt alle Spieler in einem Tick
+  (`ScoreboardService`: ein Zwanzigstel pro Tick, gleiche Zeilen pro Runde einmal rendern). Mit 200 Spielern machte die
+  Seitenleiste sonst jeden 20. Tick ~40 ms (M8).
 - **Arena-Welt:** jede Blockänderung dort muss entweder durch `ArenaListener` ins Journal einer aufzeichnenden Instanz
-  laufen oder abgebrochen werden. Neue Blockänderungs-Events dort ergänzen.
+  laufen oder abgebrochen werden. Neue Blockänderungs-Events dort ergänzen. Sicht-/Simulationsdistanz und Raster
+  (`arenas.view-distance`, `simulation-distance`, `slot-spacing`) sind auf viele parallele Matches ausgelegt (M8);
+  Gamerules der Welt in `ArenaWorld#create` (Locator-Bar aus).
 - **Menüs:** von `Menu` ableiten; Klicks sind standardmäßig abgebrochen. Eigenes Inventar nur mit `allowsOwnInventory()`.
   Layout immer aus `menus.yml` über `MenuLayouts#get("name")`: `layout.rows(…)`, `layout.content(…)` für Listen,
   `button/item(layout, "slot-name", fallback, …)` für Einzelknöpfe, am Ende `fill(layout)` (Rahmen + Füllung). Neues
@@ -252,5 +258,15 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
 - Vorschaubilder brauchen eine Schrift: `Font.createFont` mit der Inter aus `og/`; auf Servern ohne Schrift-Support
   werden die Bilder ohne Text gezeichnet (Warnung im Log), nie ein Fehler.
 - `sun.net.httpserver.maxReqTime/maxRspTime` setzt Kumite nur, wenn sie leer sind (gegen langsame Verbindungen).
+- **Plugin-Chunk-Tickets** (`addPluginChunkTicket`, Level 31) halten einen Ring von ~13 Chunks teilweise erzeugter
+  Chunks (je 24 Sektionen) geladen: ~27 MB pro Arena-Kopie bei 1024 Blöcken Abstand. Eng liegende Kopien teilen den Ring
+  – deshalb `slot-spacing` 256. Einen kleineren Ticket-Level gibt die API nicht her.
+- **Locator-Bar (ab 1.21.6):** jeder Spieler ist Wegpunkt für alle in derselben Welt, n² Updates pro Bewegung – mit 200
+  Spielern in einer Welt stand der Server (Watchdog). In Kumite-Welten per Gamerule `locator_bar`/`locatorBar` aus.
+- 1.21.11 setzt den Angriffs-Cooldown beim Schwung-Paket zurück: Clients/Tests schicken erst den Angriff, dann den
+  Schwung (wie das Spiel).
+- JDK-Werkzeuge (`jcmd`, `javap`, `jfr`) liegen nicht im PATH (nur der `javapath`-Shim): Pfad über
+  `java -XshowSettings:properties -version` → `java.home`. Profile per JFR, nicht mit dem spark-Profiler (lädt hoch).
+- `paper chunkinfo <welt>` zeigt geladene/tickende Chunks pro Welt – hilfreich bei Lastfragen.
 - Beim Schreiben von Skripten über das Bash-Tool können `\n`-Escapes in Heredocs zu echten Zeilenumbrüchen werden – Skripte mit
   Backslashes per Write-Tool als Datei anlegen.

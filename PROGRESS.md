@@ -771,6 +771,97 @@ Zusätzlich: 261 Tests grün (lokal 2 übersprungen: MySQL/MariaDB ohne Docker).
 
 ---
 
+## M8 – Lastprobe
+
+Ziel aus SPEC §8: 100 parallele 1v1-Matches auf einem 8-GB-Server ohne spürbaren Tick-Einbruch durch Kumite, gemessen
+mit spark. Gemessen auf dem Entwicklungsrechner (Ryzen 5 5500, 6 Kerne/12 Threads, 16 GB): Server und 200 Clients
+teilen sich die Kerne, die Werte sind also eher zu hoch als zu niedrig.
+
+### Aufgaben
+
+- [x] Lastclients `tools/bot/load/swarm.mjs`: 200 schlanke Clients (minecraft-protocol, ohne Mineflayer-Welt und
+  -Physik) in 4 Node-Prozessen – anstellen (`/queue classic`), zum Gegner laufen, mit voller Aufladung schlagen (etwa
+  jeder zweite Schwung trifft), nach dem Match neu anstellen
+- [x] `load-test.mjs` startet den Server selbst und misst drei Phasen à 60 s (Leerlauf, 200 Spieler in der Lobby,
+  alle im Kampf) mit `spark tps`/`spark health`, `paper chunkinfo` und einer Java-Flight-Recorder-Aufnahme;
+  `JfrShare.java` wertet sie aus (Kumite-Anteil am Main-Thread, Einstiegspunkte, GC-Pausen). Nichts wird hochgeladen
+- [x] Seitenleiste: Aktualisierung über 20 Ticks verteilt, gerenderte Zeilen werden pro Runde für alle mit gleichen
+  Werten wiederverwendet (vorher alle Spieler in einem Tick)
+- [x] Arena-Welt: eigene Sichtweite (`arenas.view-distance: 6`) und Simulationsdistanz (`arenas.simulation-distance: 4`)
+- [x] Enges Arena-Raster: `arenas.slot-spacing` 256 statt 1024, Rand 64 statt 128 Blöcke (Arenen bis 128 Blöcke breit);
+  Warnung beim Start, wenn sich Kopien bei der eingestellten Sichtweite sehen könnten
+- [x] Locator-Bar (1.21.6+) aus: in der Arena-Welt immer, in der Lobby über `lobby.no-locator-bar` (Standard an)
+- [x] `kumite arena pool build` erlaubt bis `max-instances` Kopien (vorher höchstens 64)
+- [x] Tests: Config (Sicht-/Simulationsdistanz, Abstand), Standard-Arenen passen ins neue Raster
+
+### Abnahme
+
+| Kriterium | Ergebnis | Nachweis |
+|---|---|---|
+| 100 parallele 1v1-Matches ohne spürbaren Tick-Einbruch durch Kumite, gemessen mit spark | ✅ mit Einschränkung (s. u.) | 1.21.4, 200 Clients, 6 GB Heap mit Aikar-Flags, laufende Match-Wechsel (Ø 92, min 77 Matches gleichzeitig, 800 Anmeldungen zur Warteschlange im Lauf): **TPS 20,0**, Tick Median 14,2 ms · 95 % 31,3 ms · max 103 ms; **Kumite 2,7 ms pro Tick** (14 % des Main-Threads). Dauerkampf ohne Wechsel (100 Matches): Median 9,7 ms · 95 % 17,5 ms, Kumite 1,5 ms. 1.21.11: TPS 19,8–20, Median 16,8 ms · 95 % 58,5 ms, Kumite 3,1 ms |
+
+Einschränkung: Einzelne Ticks bis ~150 ms entstehen durch G1-Pausen (Young GC bei 3–4 GB belegtem Heap), nicht durch
+Kumite. Ohne die Änderungen dieses Milestones lief der Heap voll (GC-Pausen bis 1,3 s) und auf 1.21.11 blieb der Server
+ganz stehen (Watchdog „has not responded for 25 seconds“, s. Locator-Bar).
+
+Zusätzlich: 262 Tests grün (lokal 2 übersprungen: MySQL/MariaDB ohne Docker). Bot-Kette auf frischem Plugin-Ordner (1.21.4, Web aus): **M2 47/47 + 2/2, M3 29/29 + 2/2, M4 54/54, M5 51/51, M6 52/52, M7 20/20**, keine `WARN`/`ERROR` von Kumite.
+
+### Messwerte
+
+Kampfphase, je 60 s, 200 Clients auf 1.21.4 (außer letzte Zeile):
+
+| Lauf | Stand | Tick Median / 95 % / max | Heap (spark) | längste GC-Pause | Kumite ms/Tick |
+|---|---|---|---|---|---|
+| 1 | M7-Stand (Pool nicht vorgebaut: `pool build` erlaubte nur 64) | 4,0 / 43,9 / 145 ms | 4,5 / 5 GB | – | 2,4 (Seitenleiste allein 31 % des Main-Threads) |
+| A | Seitenleiste verteilt, Arena-Sichtweite 10 | 9,8 / 42,5 / 1.336 ms | voll | 1.242 ms | 1,7 |
+| B | + Arena-Sichtweite 6 | 7,6 / 11,5 / 101 ms | 4,7 / 5 GB | 1.059 ms | 1,3 |
+| C | + 6 GB Heap, Aikar-Flags | 6,8 / 11,1 / 139 ms | 5,2 / 6 GB | 130 ms | 1,3 |
+| E | + Raster 256, Simulation 4 | 9,7 / 17,5 / 138 ms | 2,5 / 6 GB | 126 ms | 1,5 |
+| F | wie E, Schwarm mit Match-Wechseln | 14,2 / 31,3 / 103 ms | 3,5 / 6 GB | 119 ms | 2,7 |
+| 1.21.11 | wie F, Locator-Bar aus | 16,8 / 58,5 / 155 ms | 4,4 / 6 GB | 137 ms | 3,1 |
+
+- B–E: Der Schwarm schickte den Schwung vor dem Angriff; die Treffer waren dadurch schwach, Matches endeten kaum (Dauerkampf).
+  F und 1.21.11 mit korrigierter Reihenfolge – realistischer Wechsel aus Start, Kampf, Ende, Neu-Anstellen.
+- Lobby mit 200 Spielern an einem Punkt: Median 8 ms (1.21.4) bzw. 14 ms (1.21.11), Kumite 0,05–0,7 ms – der Rest ist
+  Vanilla-Entity-Tracking. 95 % vorher 32,7 ms (Seitenleiste in einem Tick), nachher 8,6 ms.
+- Speicher nach dem Bau von 110 Kopien: vorher ~3,2 GB nach GC (≈ 96.000 geladene Chunks: jede Kopie hält über ihr
+  Plugin-Ticket einen Ring von ~29×29 teilweise erzeugten Chunks mit je 24 Sektionen), mit Raster 256 ~2 GB belegt.
+- Tickende Chunks im Kampf: 18.464 (Simulation 6) → 9.264 (Simulation 4).
+- 110 Kopien der Dojo-Arena bauen: 64–89 s, höchstens 1,6–2,1 ms Arena-Arbeit pro Tick (Budget 3 ms).
+- Kumite im Kampf verteilt sich auf Seitenleiste (~5 %), `/queue` (~2 %), Treffer (~2 %), Match-Ende (~2 %),
+  Arena-Reset/-Prüfung (~1 %), Sichtbarkeit (~1 %) – kein einzelner großer Posten mehr.
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| D120 | **Lastclients auf Protokollebene** statt Mineflayer, Lasttest startet den Server selbst | 200 Mineflayer-Bots mit Welt und Physik bräuchten mehrere GB und Kerne; so bleibt die Last beim Server |
+| D121 | **Profil per Java Flight Recorder**, spark für TPS/Tick-Zeiten | Der spark-Profiler lädt Profile auf spark.lucko.me hoch, und async-profiler gibt es unter Windows nicht; JFR bleibt lokal und ist im JDK |
+| D122 | **Seitenleiste über 20 Ticks verteilt** + Zeilen-Cache pro Runde | Gleiche Arbeit, aber kein 40-ms-Tick pro Sekunde; gleiche Zeilen (Online, Saison, Kit) werden einmal gerendert |
+| D123 | **Eigene Sicht- (6) und Simulationsdistanz (4) für die Arena-Welt** | Arenen sind klein; weniger Chunks pro Match (Erzeugen, Senden, Ticken) – bei Sichtweite 10 lief der Speicher voll |
+| D124 | **Raster 256 statt 1024 Blöcke, Rand 64** | Plugin-Tickets halten einen Ring von ~13 Chunks um jede Kopie geladen; eng liegende Kopien teilen ihn (Speicher im Kampf 5,2 → 2,5 GB). Mit Sichtweite 6 bleiben sie außer Sicht; Warnung, falls nicht |
+| D125 | **Locator-Bar aus** (Arena-Welt immer, Lobby abschaltbar) | Ab 1.21.6 ist jeder Spieler ein Wegpunkt für alle in derselben Welt: n² Updates pro Bewegung, und in der Arena würde sie Spieler anderer Arenen zeigen |
+| D126 | **Maßstab „8-GB-Server“ = 6 GB Heap mit Aikar-Flags** | So empfiehlt Paper Server einzurichten; mit Standard-Flags und 5 GB lief der Heap bei 100 Matches voll |
+
+### Abweichungen Spec ↔ echte API
+
+- Spec: „gemessen mit spark“ – Tick-Zeiten, CPU und Speicher mit spark; das Profil per JFR (D121).
+- Paper-Plugin-Tickets haben einen festen Level (31); einen kleineren Ring um Arena-Chunks gibt die API nicht her.
+
+### Offene Punkte
+
+- G1-Pausen bis ~150 ms bei 100 Matches. Weiter senken ließe sich der Speicher, indem leere Kopien nach Leerlauf
+  freigegeben (Pool schrumpft nach Spitzen) oder die Arena-Welt gespeichert und leere Kopien entladen werden –
+  eine Architekturentscheidung für später.
+- 1.21.11: Papers Ticket-Aufräumen (`purgeStaleTickets`) kostet bei vielen Teleports ~17 % des Main-Threads – nicht Kumite.
+- 200 Spieler an einem Punkt der Lobby kosten 8–14 ms (Vanilla-Entity-Tracking); verteilte Lobby-Spawns wären eine Idee.
+- Clients und Server auf derselben Maschine; ein Test auf echter Server-Hardware steht aus.
+- Bestehende Installationen behalten `slot-spacing: 1024` (der Merger ändert keine Werte) – von Hand auf 256 setzen,
+  wenn alle Arenen höchstens 128 Blöcke breit sind.
+- Im Offline-Mode fragt Paper für das Kopf-Item der Hotbar Skins bei Mojang an (429 im Log) – nur Testserver.
+
+---
+
 ## Ideen für später
 
 - HikariCP-Logausgaben leiser stellen (Logger-Level per Log4j-API beim Start).
