@@ -45,17 +45,18 @@ public final class ConfigService {
      */
     public LoadedConfig load() throws ConfigException {
         List<String> warnings = new ArrayList<>();
+        DefaultsHistory history = history();
         YamlConfiguration yaml = YamlFile.load(dataFolder.resolve("config.yml"), "config.yml",
                 bundled("config.yml"), KumiteConfig.OPAQUE_PATHS, log);
         KumiteConfig config = KumiteConfig.parse(yaml, dataFolder, warnings);
-        MessageBundle messages = loadMessages(config, warnings);
+        MessageBundle messages = loadMessages(config, warnings, history);
         Map<String, KnockbackProfile> knockback = loadKnockback(warnings);
         RankedSettings ranked = RankedSettings.parse(YamlFile.load(dataFolder.resolve("ranked.yml"), "ranked.yml",
                 bundled("ranked.yml"), Set.of(), log), warnings);
         MenuSettings menus = MenuConfig.parse(YamlFile.load(dataFolder.resolve("menus.yml"), "menus.yml",
-                bundled("menus.yml"), Set.of(), log), warnings);
+                bundled("menus.yml"), Set.of(), log, history.of("menus.yml")), warnings);
         HotbarSettings hotbar = HotbarSettings.parse(YamlFile.load(dataFolder.resolve("hotbar.yml"), "hotbar.yml",
-                bundled("hotbar.yml"), Set.of("lobby", "queue", "party-leader", "party-member"), log), warnings);
+                bundled("hotbar.yml"), HotbarSettings.STATES, log, history.of("hotbar.yml")), warnings);
         return new LoadedConfig(config, messages, knockback, ranked, menus, hotbar, warnings);
     }
 
@@ -84,7 +85,8 @@ public final class ConfigService {
         return profiles;
     }
 
-    private MessageBundle loadMessages(KumiteConfig config, List<String> warnings) throws ConfigException {
+    private MessageBundle loadMessages(KumiteConfig config, List<String> warnings, DefaultsHistory history)
+            throws ConfigException {
         Path folder = dataFolder.resolve("messages");
         for (String bundledLanguage : BUNDLED_LANGUAGES) {
             try {
@@ -100,14 +102,24 @@ public final class ConfigService {
                     + ", using '" + FALLBACK_LANGUAGE + "'");
             language = FALLBACK_LANGUAGE;
         }
-        String defaults = bundled(messageFile(BUNDLED_LANGUAGES.contains(language) ? language : FALLBACK_LANGUAGE));
-        YamlConfiguration yaml = YamlFile.load(folder.resolve(language + ".yml"), messageFile(language), defaults,
-                Set.of(), log);
+        String defaultsFile = messageFile(BUNDLED_LANGUAGES.contains(language) ? language : FALLBACK_LANGUAGE);
+        YamlConfiguration yaml = YamlFile.load(folder.resolve(language + ".yml"), messageFile(language),
+                bundled(defaultsFile), Set.of(), log, history.of(defaultsFile));
         return MessageBundle.load(yaml, language, config.theme(), warnings);
     }
 
     private static String messageFile(String language) {
         return "messages/" + language + ".yml";
+    }
+
+    /** Earlier default values of the texts and layouts (see {@link DefaultsHistory}); empty if the file is missing. */
+    private DefaultsHistory history() {
+        try {
+            return DefaultsHistory.parse(resources.read("defaults-history.json"));
+        } catch (IOException | RuntimeException e) {
+            log.warn("defaults-history.json could not be read, unchanged texts are not brought up to date: " + e);
+            return DefaultsHistory.empty();
+        }
     }
 
     private String bundled(String path) throws ConfigException {

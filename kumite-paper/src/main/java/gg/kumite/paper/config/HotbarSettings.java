@@ -15,6 +15,9 @@ import org.bukkit.configuration.ConfigurationSection;
  */
 public record HotbarSettings(Map<State, List<Item>> items) {
 
+    /** The state sections of hotbar.yml: user-owned, merged and brought up to date as a whole. */
+    public static final java.util.Set<String> STATES = java.util.Set.of("lobby", "queue", "party-leader", "party-member");
+
     /** Player states with their own hotbar. */
     public enum State {
         LOBBY("lobby"),

@@ -146,3 +146,13 @@ tasks.register<RunServer>("runServerLatest") {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
     jvmArgs(testServerJvmArgs)
 }
+
+// Records the current default texts, menus and hotbar as known defaults, so installations that still have an older,
+// unchanged value get the new one (see DefaultsHistory). DefaultsHistoryTest fails until this ran after a change.
+tasks.register<JavaExec>("updateDefaultsHistory") {
+    description = "Adds the current default texts, menus and hotbar to src/main/resources/defaults-history.json."
+    group = "kumite"
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "gg.kumite.paper.config.DefaultsHistoryUpdater"
+    args(file("src/main/resources/defaults-history.json").absolutePath, file("src/main/resources").absolutePath)
+}
