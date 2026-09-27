@@ -187,6 +187,33 @@ party:
   # Chat messages starting with this go to the party only, e.g. "@see you in the arena". "" = only /party chat.
   chat-prefix: "@"
 
+# Clans: groups of players with their tag in chat and the tab list, a clan ranking and clan wars (/clan).
+clans:
+  # false switches clans off (commands, tags and wars).
+  enabled: true
+  # Most members per clan, the leader included (2–200).
+  max-members: 20
+  # How long an invite can be accepted.
+  invite-timeout: 60s
+  # Chat messages starting with this go to the clan only, e.g. "#gg". "" = only /clan chat.
+  chat-prefix: "#"
+  # Show the clan tag in front of names in the tab list.
+  tab-list-tag: true
+  # Clan wars: a leader or officer challenges another clan, members of both sign up, then everyone fights a 1v1 at the
+  # same time. The clan with more won duels wins the war; the clan rating (Elo) changes.
+  war:
+    # How long a challenge waits for an answer.
+    challenge-timeout: 60s
+    # How long members can sign up once the challenge is accepted (the war starts earlier when both sides are full).
+    gather-time: 60s
+    # Duels per war when the challenger names no size, and the most allowed (1–10).
+    default-size: 3
+    max-size: 5
+    # Largest rating change of one war (Elo K factor).
+    k-factor: 32
+    # Tell the whole server who won a clan war.
+    announce: true
+
 # Practice bots (/bot): fight a bot that walks, circles, hits and heals like a player. From Minecraft 1.21.9 on it
 # looks like a player (a mannequin), before that it is a zombie in the kit's armor. Bot fights are never ranked or stored.
 bots:

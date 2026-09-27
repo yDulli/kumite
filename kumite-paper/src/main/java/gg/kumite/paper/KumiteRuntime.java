@@ -12,6 +12,11 @@ import gg.kumite.paper.bot.BotCommands;
 import gg.kumite.paper.bot.BotMenus;
 import gg.kumite.paper.bot.BotService;
 import gg.kumite.paper.chat.ChatListener;
+import gg.kumite.paper.clan.ClanCommands;
+import gg.kumite.paper.clan.ClanListener;
+import gg.kumite.paper.clan.ClanMenus;
+import gg.kumite.paper.clan.ClanService;
+import gg.kumite.paper.clan.ClanWarService;
 import gg.kumite.paper.command.CommandRegistration;
 import gg.kumite.paper.command.KumiteCommand;
 import gg.kumite.paper.config.ConfigException;
@@ -59,6 +64,7 @@ import gg.kumite.paper.ranked.RatingService;
 import gg.kumite.paper.ranked.SeasonService;
 import gg.kumite.paper.scheduler.BukkitTaskScheduler;
 import gg.kumite.paper.scheduler.PaperScheduler;
+import gg.kumite.paper.storage.ClanRepository;
 import gg.kumite.paper.storage.Database;
 import gg.kumite.paper.storage.KitLayoutRepository;
 import gg.kumite.paper.storage.MatchRepository;
@@ -106,7 +112,8 @@ public final class KumiteRuntime {
                             ArenaDraftService arenaDrafts, LobbyService lobby, MatchService matches,
                             QueueService queues, DuelService duels, RatingService ratings,
                             ScoreboardService scoreboards, HologramService holograms, PartyService parties,
-                            BotService bots, WebService web, MenuLayouts menus,
+                            ClanService clans, ClanWarService clanWars, BotService bots, WebService web,
+                            MenuLayouts menus,
                             AtomicReference<HotbarSettings> hotbar,
                             AtomicReference<Runnable> placeholders) {
     }
@@ -210,6 +217,7 @@ public final class KumiteRuntime {
         MatchRepository matchRepository = new MatchRepository(database, players, ratingRepository, statsRepository);
         SeasonService seasons = new SeasonService(new SeasonRepository(database, ratingRepository), ratingRepository, kits,
                 ranked::get, scheduler, log);
+        ClanRepository clanRepository = new ClanRepository(database, players);
         try {
             seasons.startBlocking();
         } catch (SQLException e) {
@@ -244,9 +252,17 @@ public final class KumiteRuntime {
                 log);
         bots.start();
         BotCommands botCommands = new BotCommands(bots, new BotMenus(bots, messages, menus), kits, messages);
+        ClanService clans = new ClanService(clanRepository, seasons, messages, scheduler, () -> config.get().clans(), log);
+        clans.start();
+        seasons.onChange(() -> guarded(log, "refresh the clan strengths", clans::refreshStrength));
+        ClanWarService clanWars = new ClanWarService(clans, clanRepository, matches, states, parties, messages, scheduler,
+                () -> config.get().clans(), log);
+        clanWars.start();
+        ClanCommands clanCommands = new ClanCommands(clans, clanWars, new ClanMenus(clans, messages, menus), kits,
+                messages);
 
         ScoreboardService scoreboards = new ScoreboardService(settings, matches, queues, seasons, kits, parties,
-                messages, () -> config.get().display(), scheduler);
+                messages, () -> config.get().display(), scheduler, clans::tagOf);
         scoreboards.start();
         VisibilityService visibility = new VisibilityService(plugin, lobby, settings);
         HologramService holograms = new HologramService(dataFolder, io, leaderboards, seasons, kits, display, messages,
@@ -257,7 +273,8 @@ public final class KumiteRuntime {
         LiveSnapshots live = new LiveSnapshots(matches, queues, kits);
         scheduler.runSyncTimer(() -> guarded(log, "take the live snapshot for the web pages", live::update), 20, 20);
         PaperWebData webData = new PaperWebData(kits, seasons, leaderboards, players, ratingRepository, statsRepository,
-                matchRepository, ranked::get, () -> config.get().web().name(), messages::language, live::get);
+                matchRepository, ranked::get, () -> config.get().web().name(), messages::language, live::get, clans,
+                clanRepository);
         WebService web = new WebService(webData, (message, placeholders) ->
                 PlainTextComponentSerializer.plainText().serialize(messages.render(message, placeholders)), log);
         web.apply(config.get().web());
@@ -287,14 +304,16 @@ public final class KumiteRuntime {
         AtomicReference<Runnable> placeholders = new AtomicReference<>();
         BiFunction<Player, String, String> placeholderText = (player, text) -> text;
         if (plugin.getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
-            placeholders.set(KumiteExpansion.install(buildInfo.version(), ratings, seasons, leaderboards, queues));
+            placeholders.set(KumiteExpansion.install(buildInfo.version(), ratings, seasons, leaderboards, queues,
+                    clans));
             placeholderText = PlaceholderText::apply;
             log.info("PlaceholderAPI found: %kumite_...% placeholders are available");
         }
 
         KumiteRuntime runtime = new KumiteRuntime(plugin, log, buildInfo, configService, messages, database, io,
                 scheduler, new Services(states, kits, arenas, arenaDrafts, lobby, matches, queues, duels, ratings,
-                scoreboards, holograms, parties, bots, web, menus, hotbarSettings, placeholders), config, ranked);
+                scoreboards, holograms, parties, clans, clanWars, bots, web, menus, hotbarSettings, placeholders), config,
+                ranked);
         runtime.registerListeners(
                 new MenuListener(scheduler, menus),
                 new PlayerListener(players, layouts, ratings, settings, states, lobby, () -> config.get().lobby(),
@@ -307,7 +326,8 @@ public final class KumiteRuntime {
                 bots,
                 duels,
                 new PartyListener(parties, scheduler),
-                new ChatListener(messages, scheduler, () -> config.get().chat(), placeholderText));
+                new ClanListener(clans, scheduler),
+                new ChatListener(messages, scheduler, () -> config.get().chat(), placeholderText, clans::chatTag));
         KumiteCommand kumite = new KumiteCommand(runtime,
                 List.of(kitCommands.admin(), arenaCommands.admin(), lobbyCommands.admin(), rankedCommands.admin(),
                         hologramCommands.admin()));
@@ -321,7 +341,7 @@ public final class KumiteRuntime {
                 event.registrar().register(command.node(), command.description(), List.of());
             }
             for (CommandRegistration command : List.of(settingsCommand.command(), partyCommands.command(),
-                    botCommands.command(), webCommands.command())) {
+                    clanCommands.command(), botCommands.command(), webCommands.command())) {
                 event.registrar().register(command.node(), command.description(), List.of());
             }
         });
@@ -461,6 +481,8 @@ public final class KumiteRuntime {
         services.web().stop();
         services.holograms().shutdown();
         services.parties().shutdown();
+        services.clanWars().shutdown();
+        services.clans().shutdown();
         services.scoreboards().shutdown();
         services.queues().shutdown();
         services.duels().shutdown();

@@ -80,7 +80,41 @@ public final class WebModel {
      * @param ratingHistory per ranked kit of the season: the rating over time, oldest first
      */
     public record PlayerProfile(String uuid, String name, SeasonInfo season, Record total, List<KitStanding> kits,
-                                List<HistoryItem> history, Map<String, List<RatingPoint>> ratingHistory) {
+                                List<HistoryItem> history, Map<String, List<RatingPoint>> ratingHistory, ClanRef clan) {
+    }
+
+    /** A clan by tag and name (e.g. the clan of a player, {@code null} without one). */
+    public record ClanRef(String tag, String name) {
+    }
+
+    /**
+     * A clan in the ranking.
+     *
+     * @param strength the average best rating of its strongest members, {@code null} if none is placed
+     */
+    public record ClanSummary(String tag, String name, int rating, int rank, int wars, int wins, int losses, int draws,
+                              int members, Integer strength, PlayerRef leader, long createdAt) {
+    }
+
+    /** {@code /api/clans}: every clan, best first. */
+    public record Clans(List<ClanSummary> clans) {
+    }
+
+    /** A member of a clan; role = leader, officer or member. */
+    public record ClanMember(String uuid, String name, String role, long joinedAt) {
+    }
+
+    /** One duel of a clan war from the clan's view; result = win, loss or draw. */
+    public record ClanDuel(String matchId, PlayerRef player, PlayerRef opponent, String result) {
+    }
+
+    /** A clan war from the clan's view; result = win, loss or draw. */
+    public record ClanWar(String id, ClanRef opponent, String result, int points, int opponentPoints, String kit,
+                          long endedAt, int ratingChange, List<ClanDuel> duels) {
+    }
+
+    /** {@code /api/clans/<tag>}: a clan with its members and latest wars. */
+    public record ClanDetail(ClanSummary clan, List<ClanMember> members, List<ClanWar> wars) {
     }
 
     public record PlayerRef(String uuid, String name) {

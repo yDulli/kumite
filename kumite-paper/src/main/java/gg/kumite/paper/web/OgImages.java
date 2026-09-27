@@ -104,6 +104,20 @@ final class OgImages {
         });
     }
 
+    /** A clan: the leader's face, name, tag and place, rating, members and wars. */
+    byte[] clan(WebModel.ServerInfo server, WebModel.ClanDetail detail) {
+        return draw(server, graphics -> {
+            WebModel.ClanSummary clan = detail.clan();
+            face(graphics, UUID.fromString(clan.leader().uuid()), 64, 160, 300, RED);
+            int x = 420;
+            text(graphics, bold, clan.name(), x, 250, 88, WHITE, WIDTH - x - 64);
+            chip(graphics, "[" + clan.tag() + "] · #" + clan.rank(), x, 290, RED);
+            stat(graphics, texts.get(Message.WEB_IMAGE_RATING), String.valueOf(clan.rating()), x, 470);
+            stat(graphics, texts.get(Message.WEB_IMAGE_MEMBERS), String.valueOf(clan.members()), x + 250, 470);
+            stat(graphics, texts.get(Message.WEB_IMAGE_WARS), clan.wins() + "–" + clan.losses(), x + 500, 470);
+        });
+    }
+
     byte[] match(WebModel.ServerInfo server, WebModel.Match match, String mode) {
         return draw(server, graphics -> {
             WebModel.KitInfo kit = server.kit(match.kit()).orElse(new WebModel.KitInfo(match.kit(), match.kit(), null, false));

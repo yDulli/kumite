@@ -199,6 +199,42 @@ live:
     matches: ["10-16", "19-25", "28-34", "37-43"]
     empty: 22
 
+# /clan – your clan: members (leader: click promotes/demotes, shift-click kicks; officers: shift-click kicks),
+# the clan ranking, clan wars and leaving.
+clan:
+  rows: 6
+  border: black_stained_glass_pane
+  filler: ""
+  center: true
+  slots:
+    info: 4
+    members: ["10-16", "19-25", "28-34", "37-43"]
+    top: 47
+    war: 49
+    leave: 51
+
+# /clan without a clan: how to found one, open invites, the clan ranking.
+clan-none:
+  rows: 6
+  border: black_stained_glass_pane
+  filler: ""
+  center: true
+  slots:
+    info: 4
+    invites: ["19-25", "28-34"]
+    top: 49
+
+# /clan top – the best clans.
+clan-top:
+  rows: 6
+  border: black_stained_glass_pane
+  filler: ""
+  center: true
+  slots:
+    entries: ["10-16", "19-25", "28-34"]
+    empty: 22
+    back: 49
+
 # /leaderboard – choose a kit.
 leaderboard-kits:
   rows: 6

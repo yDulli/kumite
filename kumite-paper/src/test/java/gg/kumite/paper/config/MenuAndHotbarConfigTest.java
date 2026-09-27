@@ -18,7 +18,8 @@ class MenuAndHotbarConfigTest {
     /** Every menu the code opens (see the {@code menus.get("…")} calls). */
     private static final List<String> MENUS = List.of("queue", "ranked", "duel", "kit-editor", "editor", "kit-room",
             "trims", "settings", "stats", "leaderboard-kits", "leaderboard", "2v2", "party", "party-none", "party-invite",
-            "party-fight", "party-kits", "party-duel", "bot", "bot-kits", "live");
+            "party-fight", "party-kits", "party-duel", "bot", "bot-kits", "live", "clan", "clan-none",
+            "clan-top");
 
     private final BundledResources resources = new BundledResources(getClass().getClassLoader());
 

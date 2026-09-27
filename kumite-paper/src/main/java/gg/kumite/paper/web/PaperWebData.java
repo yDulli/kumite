@@ -1,17 +1,23 @@
 package gg.kumite.paper.web;
 
 import com.destroystokyo.paper.profile.PlayerProfile;
+import gg.kumite.core.clan.Clan;
+import gg.kumite.core.clan.ClanMember;
+import gg.kumite.core.clan.ClanRecord;
 import gg.kumite.core.match.CombatStats;
 import gg.kumite.core.rating.Belt;
 import gg.kumite.core.rating.BeltLadder;
 import gg.kumite.core.rating.PlayerRating;
 import gg.kumite.core.stats.KitStats;
 import gg.kumite.core.web.WebInput;
+import gg.kumite.paper.clan.ClanService;
 import gg.kumite.paper.config.RankedSettings;
 import gg.kumite.paper.kit.KitService;
 import gg.kumite.paper.kit.LoadedKit;
 import gg.kumite.paper.ranked.LeaderboardService;
 import gg.kumite.paper.ranked.SeasonService;
+import gg.kumite.paper.storage.ClanRepository;
+import gg.kumite.paper.storage.ClanWarRecord;
 import gg.kumite.paper.storage.MatchRepository;
 import gg.kumite.paper.storage.PlayerRepository;
 import gg.kumite.paper.storage.RatingRepository;
@@ -43,6 +49,7 @@ public final class PaperWebData implements WebData {
     /** Duels counted for a head to head; the page lists the latest of them. */
     private static final int VERSUS_COUNTED = 500;
     private static final int VERSUS_LISTED = 20;
+    private static final int CLAN_WARS = 20;
     private static final Pattern FIRST_COLOR = Pattern.compile("<(?:color:|c:)?(#[0-9A-Fa-f]{6})>");
 
     private final KitService kits;
@@ -56,13 +63,18 @@ public final class PaperWebData implements WebData {
     private final Supplier<String> name;
     private final Supplier<String> language;
     private final Supplier<WebModel.Live> live;
+    // Clans are immutable snapshots in concurrent maps: safe to read from the web threads.
+    private final ClanService clans;
+    private final ClanRepository clanRepository;
     private volatile List<WebModel.KitInfo> kitInfo = List.of();
 
     public PaperWebData(KitService kits, SeasonService seasons, LeaderboardService leaderboards, PlayerRepository players,
                         RatingRepository ratings, StatsRepository stats, MatchRepository matches,
                         Supplier<RankedSettings> ranked, Supplier<String> name, Supplier<String> language,
-                        Supplier<WebModel.Live> live) {
+                        Supplier<WebModel.Live> live, ClanService clans, ClanRepository clanRepository) {
         this.live = live;
+        this.clans = clans;
+        this.clanRepository = clanRepository;
         this.kits = kits;
         this.seasons = seasons;
         this.leaderboards = leaderboards;
@@ -134,7 +146,7 @@ public final class PaperWebData implements WebData {
             return new Parts(standings, record(total));
         }).thenCombine(history, (parts, entries) -> new WebModel.PlayerProfile(player.uuid().toString(), player.name(),
                 season.map(PaperWebData::season).orElse(null), parts.total(), parts.kits(),
-                entries.stream().map(PaperWebData::history).toList(), Map.of()))
+                entries.stream().map(PaperWebData::history).toList(), Map.of(), null))
                 .thenCombine(chart, (profile, points) -> {
                     Map<String, List<WebModel.RatingPoint>> byKit = new LinkedHashMap<>();
                     for (MatchRepository.RatingPoint point : points) {
@@ -142,8 +154,70 @@ public final class PaperWebData implements WebData {
                                 .add(new WebModel.RatingPoint(point.at(), point.rating()));
                     }
                     return new WebModel.PlayerProfile(profile.uuid(), profile.name(), profile.season(), profile.total(),
-                            profile.kits(), profile.history(), Map.copyOf(byKit));
+                            profile.kits(), profile.history(), Map.copyOf(byKit),
+                            clans.enabled() ? clans.clan(player.uuid()).map(clan -> new WebModel.ClanRef(clan.tag(),
+                                    clan.name())).orElse(null) : null);
                 });
+    }
+
+    @Override
+    public WebModel.Clans clans() {
+        if (!clans.enabled()) {
+            return new WebModel.Clans(List.of());
+        }
+        List<Clan> ranking = clans.ranking();
+        List<WebModel.ClanSummary> list = new ArrayList<>();
+        for (int i = 0; i < ranking.size(); i++) {
+            list.add(summary(ranking.get(i), i + 1));
+        }
+        return new WebModel.Clans(list);
+    }
+
+    @Override
+    public CompletableFuture<Optional<WebModel.ClanDetail>> clan(String tag) {
+        Clan clan = clans.enabled() ? clans.byTag(tag).orElse(null) : null;
+        if (clan == null) {
+            return CompletableFuture.completedFuture(Optional.empty());
+        }
+        List<WebModel.ClanMember> members = clan.memberList().stream().map(member -> new WebModel.ClanMember(
+                member.player().toString(), member.name(), member.role().id(), member.joinedAt())).toList();
+        return clanRepository.wars(clan.id(), CLAN_WARS).thenApply(wars -> Optional.of(new WebModel.ClanDetail(
+                summary(clan, clans.rank(clan)), members, wars.stream().map(war -> war(clan.id(), war)).toList())));
+    }
+
+    private WebModel.ClanSummary summary(Clan clan, int rank) {
+        ClanRecord record = clan.record();
+        int strength = clans.strength(clan);
+        ClanMember leader = clan.leader();
+        return new WebModel.ClanSummary(clan.tag(), clan.name(), record.displayRating(), rank, record.wars(),
+                record.wins(), record.losses(), record.draws(), clan.size(), strength == 0 ? null : strength,
+                new WebModel.PlayerRef(leader.player().toString(), leader.name()), clan.createdAt());
+    }
+
+    /** A war from the view of the clan with this id. */
+    private static WebModel.ClanWar war(long clan, ClanWarRecord war) {
+        boolean first = war.firstClan() != null && war.firstClan() == clan;
+        String result = switch (war.outcome()) {
+            case DRAW -> "draw";
+            case FIRST -> first ? "win" : "loss";
+            case SECOND -> first ? "loss" : "win";
+        };
+        double before = first ? war.firstRatingBefore() : war.secondRatingBefore();
+        double after = first ? war.firstRatingAfter() : war.secondRatingAfter();
+        List<WebModel.ClanDuel> duels = war.duels().stream().map(duel -> {
+            String duelResult = switch (duel.result()) {
+                case DRAW -> "draw";
+                case FIRST -> first ? "win" : "loss";
+                case SECOND -> first ? "loss" : "win";
+            };
+            WebModel.PlayerRef a = new WebModel.PlayerRef(duel.first().toString(), duel.firstName());
+            WebModel.PlayerRef b = new WebModel.PlayerRef(duel.second().toString(), duel.secondName());
+            return new WebModel.ClanDuel(duel.match(), first ? a : b, first ? b : a, duelResult);
+        }).toList();
+        return new WebModel.ClanWar(war.id(), first ? new WebModel.ClanRef(war.secondTag(), war.secondName())
+                : new WebModel.ClanRef(war.firstTag(), war.firstName()), result,
+                first ? war.firstPoints() : war.secondPoints(), first ? war.secondPoints() : war.firstPoints(),
+                war.kit(), war.endedAt(), (int) Math.round(after) - (int) Math.round(before), duels);
     }
 
     private record Parts(List<WebModel.KitStanding> kits, WebModel.Record total) {

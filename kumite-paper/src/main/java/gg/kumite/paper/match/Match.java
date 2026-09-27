@@ -37,7 +37,9 @@ public final class Match {
         /** Started by a party leader (split, free for all). */
         PARTY,
         /** A fight against a practice bot. */
-        BOT
+        BOT,
+        /** A duel of a clan war. */
+        CLAN_WAR
     }
 
     /** A player of the match. */

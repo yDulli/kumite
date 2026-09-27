@@ -57,6 +57,9 @@ public final class WebServer {
     private static final Pattern API_MATCH = Pattern.compile("/api/matches/([^/]+)");
     private static final Pattern API_LEADERBOARD = Pattern.compile("/api/leaderboards/([^/]+)");
     private static final Pattern API_VERSUS = Pattern.compile("/api/versus/([^/]+)/([^/]+)");
+    private static final Pattern API_CLAN = Pattern.compile("/api/clans/([^/]+)");
+    private static final Pattern OG_CLAN = Pattern.compile("/og/clan/([^/]+)\\.png");
+    private static final Pattern PAGE_CLAN = Pattern.compile("/clan/([^/]+)/?");
     private static final Pattern OG_VERSUS = Pattern.compile("/og/vs/([^/]+)/([^/]+)\\.png");
     private static final Pattern CARD = Pattern.compile("/card/([^/]+)\\.png");
     private static final Pattern PAGE_VERSUS = Pattern.compile("/vs/([^/]+)/([^/]+)/?");
@@ -214,6 +217,9 @@ public final class WebServer {
         if (path.equals("/api/live")) {
             return cached("api:live", Duration.ofSeconds(2), () -> json(data.live()));
         }
+        if (path.equals("/api/clans")) {
+            return cached("api:clans", Duration.ofSeconds(30), () -> json(data.clans()));
+        }
         Matcher matcher;
         if ((matcher = API_PLAYER.matcher(path)).matches()) {
             String player = matcher.group(1);
@@ -248,6 +254,23 @@ public final class WebServer {
             }
             return cached("api:versus:" + (first + "/" + second).toLowerCase(Locale.ROOT), Duration.ofSeconds(30),
                     () -> await(data.versus(first, second)).map(this::json).orElseGet(() -> error(404, "not_found")));
+        }
+        if ((matcher = API_CLAN.matcher(path)).matches()) {
+            String tag = matcher.group(1);
+            if (!WebInput.isClanTag(tag)) {
+                return error(404, "not_found");
+            }
+            return cached("api:clan:" + tag.toLowerCase(Locale.ROOT), Duration.ofSeconds(30),
+                    () -> await(data.clan(tag)).map(this::json).orElseGet(() -> error(404, "not_found")));
+        }
+        if ((matcher = OG_CLAN.matcher(path)).matches()) {
+            String tag = matcher.group(1);
+            if (!WebInput.isClanTag(tag)) {
+                return error(404, "not_found");
+            }
+            return cached("og:clan:" + tag.toLowerCase(Locale.ROOT), Duration.ofMinutes(5),
+                    () -> await(data.clan(tag)).map(clan -> png(images.clan(data.server(), clan)))
+                            .orElseGet(() -> png(images.server(data.server()))));
         }
         if ((matcher = CARD.matcher(path)).matches()) {
             String player = matcher.group(1);
@@ -316,6 +339,10 @@ public final class WebServer {
                 page = meta.home(server);
             } else if (path.equals("/live") || path.equals("/live/")) {
                 page = meta.live(server, data.live());
+            } else if (path.equals("/clans") || path.equals("/clans/")) {
+                page = meta.clans(server, data.clans());
+            } else if ((matcher = PAGE_CLAN.matcher(path)).matches() && WebInput.isClanTag(matcher.group(1))) {
+                page = await(data.clan(matcher.group(1))).map(clan -> meta.clan(server, clan)).orElse(null);
             } else if ((matcher = PAGE_PLAYER.matcher(path)).matches() && WebInput.isPlayer(matcher.group(1))) {
                 page = await(data.player(matcher.group(1))).map(profile -> meta.player(server, profile)).orElse(null);
             } else if ((matcher = PAGE_MATCH.matcher(path)).matches() && WebInput.isMatchId(matcher.group(1))) {

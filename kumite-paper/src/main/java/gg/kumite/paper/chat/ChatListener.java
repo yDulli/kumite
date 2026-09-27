@@ -9,7 +9,9 @@ import gg.kumite.paper.message.MessageService;
 import gg.kumite.paper.scheduler.PaperScheduler;
 import io.papermc.paper.chat.ChatRenderer;
 import io.papermc.paper.event.player.AsyncChatEvent;
+import java.util.UUID;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -34,16 +36,19 @@ public final class ChatListener implements Listener {
     private final PaperScheduler scheduler;
     private final Supplier<ChatSettings> settings;
     private final BiFunction<Player, String, String> placeholders;
+    private final Function<UUID, Component> clanTag;
 
     /**
      * @param placeholders fills in PlaceholderAPI placeholders (the text unchanged without PlaceholderAPI)
+     * @param clanTag      the player's clan tag as shown in chat (empty without a clan); called on the chat thread
      */
     public ChatListener(MessageService messages, PaperScheduler scheduler, Supplier<ChatSettings> settings,
-                        BiFunction<Player, String, String> placeholders) {
+                        BiFunction<Player, String, String> placeholders, Function<UUID, Component> clanTag) {
         this.messages = messages;
         this.scheduler = scheduler;
         this.settings = settings;
         this.placeholders = placeholders;
+        this.clanTag = clanTag;
     }
 
     /** Runs on the chat thread; party messages (@…) were already taken out at a lower priority. */
@@ -53,8 +58,13 @@ public final class ChatListener implements Listener {
             return;
         }
         Component rank = rank(event.getPlayer());
+        Component clan = clanTag.apply(event.getPlayer().getUniqueId());
+        // Formats written before clans existed have no <clan>: the tag then goes in front of the name.
+        boolean ownPlace = messages.raw(Message.CHAT_FORMAT).contains("<clan>");
         event.renderer(ChatRenderer.viewerUnaware((source, displayName, message) -> messages.render(Message.CHAT_FORMAT,
-                component("rank", rank), component("player", displayName), component("message", message))));
+                component("rank", rank), component("clan", ownPlace ? clan : Component.empty()),
+                component("player", ownPlace ? displayName : clan.append(displayName)),
+                component("message", message))));
     }
 
     private Component rank(Player player) {

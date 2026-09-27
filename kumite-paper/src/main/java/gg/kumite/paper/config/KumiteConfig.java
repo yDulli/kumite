@@ -41,7 +41,8 @@ import org.bukkit.configuration.ConfigurationSection;
 public record KumiteConfig(int configVersion, String language, Theme theme, StorageSettings storage,
                            ArenaSettings arenas, LobbySettings lobby, MatchSettings matches,
                            PlayerSettings playerSettings, DisplaySettings display, PartySettings party,
-                           BotSettings bots, ChatSettings chat, WebSettings web, DebugSettings debug) {
+                           ClanSettings clans, BotSettings bots, ChatSettings chat, WebSettings web,
+                           DebugSettings debug) {
 
     /** User-owned sections of config.yml whose entries are never re-added. */
     public static final Set<String> OPAQUE_PATHS = Set.of("storage.properties", "theme.gradients", "bots.difficulties");
@@ -83,6 +84,7 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
                 new DisplaySettings(values.bool("scoreboard.enabled", true), values.bool("scoreboard.health-below-name", true),
                         values.bool("tablist.enabled", true)),
                 parseParty(yaml, values),
+                parseClans(yaml, values),
                 BotSettings.parse(yaml, warnings),
                 new ChatSettings(values.bool("chat.format", true), yaml.getString("chat.rank", "").strip(),
                         values.bool("chat.join-messages", true), values.bool("chat.welcome", true)),
@@ -180,6 +182,31 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
                 values.durationInRange("party.invite-timeout", defaults.inviteTimeout(), Duration.ofSeconds(10),
                         Duration.ofMinutes(10)),
                 yaml.getString("party.chat-prefix", defaults.chatPrefix()).strip());
+    }
+
+    private static ClanSettings parseClans(ConfigurationSection yaml, Values values) {
+        ClanSettings defaults = ClanSettings.DEFAULT;
+        int maxSize = values.intInRange("clans.war.max-size", defaults.maxSize(), 1, 10);
+        int defaultSize = values.intInRange("clans.war.default-size", defaults.defaultSize(), 1, 10);
+        if (defaultSize > maxSize) {
+            values.warnings().add("config.yml: clans.war.default-size is larger than clans.war.max-size, using "
+                    + maxSize);
+            defaultSize = maxSize;
+        }
+        return new ClanSettings(
+                values.bool("clans.enabled", defaults.enabled()),
+                values.intInRange("clans.max-members", defaults.maxMembers(), 2, 200),
+                values.durationInRange("clans.invite-timeout", defaults.inviteTimeout(), Duration.ofSeconds(10),
+                        Duration.ofMinutes(10)),
+                yaml.getString("clans.chat-prefix", defaults.chatPrefix()).strip(),
+                values.bool("clans.tab-list-tag", defaults.tabListTag()),
+                values.durationInRange("clans.war.challenge-timeout", defaults.challengeTimeout(), Duration.ofSeconds(10),
+                        Duration.ofMinutes(10)),
+                values.durationInRange("clans.war.gather-time", defaults.gatherTime(), Duration.ofSeconds(10),
+                        Duration.ofMinutes(10)),
+                defaultSize, maxSize,
+                values.intInRange("clans.war.k-factor", (int) defaults.kFactor(), 1, 100),
+                values.bool("clans.war.announce", defaults.announce()));
     }
 
     private static PlayerSettings parsePlayerSettings(Values values) {

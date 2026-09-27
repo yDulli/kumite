@@ -29,6 +29,12 @@ public interface WebData {
      */
     CompletableFuture<Optional<WebModel.Leaderboard>> leaderboard(String kit, OptionalInt season);
 
+    /** Every clan, best first. */
+    WebModel.Clans clans();
+
+    /** A clan by tag (any case) with its members and latest wars. */
+    CompletableFuture<Optional<WebModel.ClanDetail>> clan(String tag);
+
     /** What is happening right now (a snapshot of at most a second ago). */
     WebModel.Live live();
 

@@ -1283,6 +1283,16 @@ web:
     title: "<first> vs <second> · <server>"
     # Placeholders: <first> <second> <firstwins> <secondwins> <draws>
     description: "<first> <firstwins> – <secondwins> <second> · draws: <draws>"
+  clans:
+    # Placeholders: <server>
+    title: "Clans · <server>"
+    # Placeholders: <clans> <leader> (the best clan)
+    description: "<clans> clans. The best: <leader>."
+  clan:
+    # Placeholders: <tag> <name> <server>
+    title: "<name> [<tag>] · <server>"
+    # Placeholders: <tag> <name> <rating> <rank> <members> <wins> <losses> <draws>
+    description: "Clan rating <rating> (#<rank>) · <members> members · wars <wins>–<losses>–<draws>"
   not-found:
     # Placeholders: <server>
     title: "Not found · <server>"
@@ -1305,6 +1315,9 @@ web:
     top: "TOP <kit>"
     # Placeholders: <draws>
     vs-draws: "DRAWS: <draws>"
+    rating: "RATING"
+    members: "MEMBERS"
+    wars: "WARS"
     tagline: "Practice, perfected."
 
 # /profile [player]: links to the web pages.
@@ -1335,10 +1348,263 @@ live:
       <muted>No match is running</muted>
       <muted>Matches appear here as soon as they start</muted>
 
+# Clans (/clan).
+clan:
+  disabled: "<prefix><muted>Clans are switched off on this server.</muted>"
+  # Placeholders: <tag> <name>
+  created:
+    chat: "<prefix><success>✔ Clan</success> <accent><name></accent> <dark_gray>[</dark_gray><accent><tag></accent><dark_gray>]</dark_gray> <success>founded.</success> <muted>Invite players with</muted> <accent>/clan invite [player]</accent><muted>.</muted>"
+    sound: "ui.toast.challenge_complete:0.5:1.2"
+  # Placeholders: <min> <max>
+  tag-length: "<prefix><error>A clan tag has <min> to <max> characters.</error>"
+  tag-characters: "<prefix><error>A clan tag may only use letters and digits.</error>"
+  # Placeholders: <min> <max>
+  name-length: "<prefix><error>A clan name has <min> to <max> characters.</error>"
+  name-characters: "<prefix><error>A clan name may use letters, digits, spaces, _ and -</error> <muted>(starting and ending with a letter or digit).</muted>"
+  # Placeholders: <tag>
+  tag-taken: "<prefix><error>The tag</error> <accent><tag></accent> <error>is already taken.</error>"
+  # Placeholders: <name>
+  name-taken: "<prefix><error>The name</error> <accent><name></accent> <error>is already taken.</error>"
+  already-in: "<prefix><muted>You are already in a clan –</muted> <accent>/clan leave</accent> <muted>first.</muted>"
+  not-in: "<prefix><muted>You are not in a clan.</muted> <accent>/clan create [tag] [name]</accent> <muted>founds one.</muted>"
+  not-officer: "<prefix><error>Only the clan leader and officers can do that.</error>"
+  not-leader: "<prefix><error>Only the clan leader can do that.</error>"
+  # Placeholders: <tag>
+  unknown: "<prefix><error>There is no clan with the tag</error> <accent><tag></accent><error>.</error>"
+  invite-self: "<prefix><error>You can't invite yourself.</error>"
+  # Placeholders: <player> <seconds>
+  invite-sent:
+    actionbar: "<success>✔ Invited</success> <accent><player></accent> <muted>· <seconds>s</muted>"
+    sound: "block.note_block.hat:0.6:1.4"
+  # Placeholders: <player> (who invites) <tag> <name> <seconds> <accept> <deny> (buttons)
+  invite-received:
+    chat: |-
+      <prefix><accent><player></accent> <text>invites you to the clan</text> <accent><name></accent> <dark_gray>[</dark_gray><accent><tag></accent><dark_gray>]</dark_gray><text>!</text>
+      <accept><victory><bold>[Join]</bold></victory></accept> <deny><defeat><bold>[Deny]</bold></defeat></deny> <muted>· open for <seconds>s</muted>
+    sound: "entity.experience_orb.pickup:0.8:1.2"
+  # Placeholders: <player>
+  invite-already-member: "<prefix><accent><player></accent> <muted>is already in your clan.</muted>"
+  # Placeholders: <player>
+  invite-in-other-clan: "<prefix><accent><player></accent> <muted>is already in another clan.</muted>"
+  # To whoever invited. Placeholders: <player>
+  invite-expired: "<prefix><muted>Your clan invite to</muted> <accent><player></accent> <muted>expired.</muted>"
+  # Placeholders: <max>
+  full: "<prefix><error>The clan is full</error> <muted>(<max> members).</muted>"
+  # Placeholders: <tag>
+  no-invite: "<prefix><error>No open clan invite</error> <muted>(<tag>).</muted>"
+  # To the new member. Placeholders: <tag> <name> <size> <max>
+  you-joined:
+    chat: "<prefix><success>✔ You joined</success> <accent><name></accent> <dark_gray>[</dark_gray><accent><tag></accent><dark_gray>]</dark_gray> <muted>(<size>/<max>).</muted> <muted>Clan chat:</muted> <accent>#message</accent>"
+    sound: "ui.toast.challenge_complete:0.5:1.4"
+  # To the others. Placeholders: <player> <size> <max>
+  joined:
+    chat: "<prefix><accent><player></accent> <success>joined the clan</success> <muted>(<size>/<max>).</muted>"
+    sound: "block.note_block.hat:0.6:1.4"
+  # Placeholders: <tag>
+  you-denied:
+    actionbar: "<muted>Clan invite of</muted> <accent><tag></accent> <muted>declined</muted>"
+  # To whoever invited. Placeholders: <player>
+  denied: "<prefix><accent><player></accent> <muted>declined the clan invite.</muted>"
+  # Placeholders: <tag>
+  you-left:
+    chat: "<prefix><muted>✖ You left the clan</muted> <accent><tag></accent><muted>.</muted>"
+    sound: "block.note_block.hat:0.6:0.9"
+  # Placeholders: <player> <size> <max>
+  left: "<prefix><accent><player></accent> <muted>left the clan (<size>/<max>).</muted>"
+  leader-cannot-leave: "<prefix><muted>Hand over the lead first</muted> <accent>/clan leader [player]</accent> <muted>or disband the clan with</muted> <accent>/clan disband</accent><muted>.</muted>"
+  # Placeholders: <player>
+  not-member: "<prefix><accent><player></accent> <error>is not in your clan.</error>"
+  kick-self: "<prefix><error>You can't kick yourself</error> <muted>– use /clan leave.</muted>"
+  # Placeholders: <player>
+  cannot-kick: "<prefix><error>You can't kick</error> <accent><player></accent> <muted>(same or higher role).</muted>"
+  # To the kicked player. Placeholders: <tag> <player> (who kicked)
+  you-were-kicked:
+    chat: "<prefix><error>You were removed from the clan</error> <accent><tag></accent> <muted>by <player>.</muted>"
+    sound: "block.note_block.bass:0.6:0.8"
+  # Placeholders: <player> <size> <max>
+  kicked: "<prefix><accent><player></accent> <muted>was removed from the clan (<size>/<max>).</muted>"
+  # Placeholders: <player>
+  promoted:
+    chat: "<prefix><shine>▲</shine> <accent><player></accent> <text>is now an officer.</text>"
+    sound: "block.note_block.pling:0.6:1.3"
+  # Placeholders: <player>
+  demoted: "<prefix><muted>▼</muted> <accent><player></accent> <muted>is a member again.</muted>"
+  # Placeholders: <player>
+  already-officer: "<prefix><accent><player></accent> <muted>is already an officer.</muted>"
+  # Placeholders: <player>
+  already-member: "<prefix><accent><player></accent> <muted>is not an officer.</muted>"
+  # Placeholders: <player>
+  new-leader:
+    chat: "<prefix><shine>★</shine> <accent><player></accent> <text>now leads the clan.</text>"
+    sound: "block.note_block.pling:0.6:1.2"
+  # Placeholders: <tag> <seconds> <confirm> (button)
+  disband-confirm: "<prefix><error>Disband</error> <accent><tag></accent><error>? Everyone leaves, the ranking entry is gone.</error> <confirm><defeat><bold>[Disband]</bold></defeat></confirm> <muted>· <seconds>s</muted>"
+  # Placeholders: <tag> <player>
+  disbanded:
+    chat: "<prefix><muted>The clan</muted> <accent><tag></accent> <muted>was disbanded by <player>.</muted>"
+    sound: "block.note_block.hat:0.6:0.9"
+  # Clan chat. Placeholders: <tag> <player> <message>
+  chat: "<brand><bold>CLAN</bold></brand> <dark_gray>»</dark_gray> <accent><player></accent><dark_gray>:</dark_gray> <text><message></text>"
+  # The tag in chat (chat.format → <clan>; without <clan> in the format it goes in front of the name). Placeholders: <tag>
+  chat-tag: "<dark_gray>[</dark_gray><accent><tag></accent><dark_gray>]</dark_gray> "
+  # A player's name in the tab list (clans.tab-list-tag). Placeholders: <tag> <player>
+  tablist-name: "<dark_gray>[</dark_gray><accent><tag></accent><dark_gray>]</dark_gray> <white><player></white>"
+  # /clan info [tag]. Placeholders: <tag> <name> <rating> <rank> <wars> <wins> <losses> <draws> <members> <max> <leader> <strength>
+  info: |-
+    <prefix><accent><bold><name></bold></accent> <dark_gray>[</dark_gray><accent><tag></accent><dark_gray>]</dark_gray> <muted>· led by</muted> <text><leader></text>
+    <muted>▪ Rating</muted> <accent><rating></accent> <muted>(#<rank>) · Wars</muted> <text><wars></text> <muted>·</muted> <success><wins>W</success> <error><losses>L</error> <text><draws>D</text>
+    <muted>▪ Members</muted> <text><members>/<max></text> <muted>· Strength</muted> <text><strength></text>
+  role:
+    leader: "Leader"
+    officer: "Officer"
+    member: "Member"
+  status:
+    online: "<success>● online</success>"
+    offline: "<muted>○ offline</muted>"
+  menu:
+    # Placeholders: <tag>
+    title: "<brand><bold>Clan</bold></brand> <dark_gray>» <tag></dark_gray>"
+    # Head item (name + lore). Placeholders: <tag> <name> <rating> <rank> <wars> <wins> <losses> <draws> <members> <max> <leader> <strength>
+    info: |-
+      <accent><bold><name></bold></accent> <dark_gray>[</dark_gray><accent><tag></accent><dark_gray>]</dark_gray>
+      <dark_gray>────────────</dark_gray>
+      <muted>▪ Rating</muted> <accent><rating></accent> <muted>· #<rank></muted>
+      <muted>▪ Wars</muted> <text><wars></text> <muted>·</muted> <success><wins>W</success> <error><losses>L</error> <text><draws>D</text>
+      <muted>▪ Members</muted> <text><members>/<max></text>
+      <muted>▪ Strength</muted> <text><strength></text>
+      <muted>▪ Leader</muted> <text><leader></text>
+    # Member head. Placeholders: <player> <role> <status> <joined>
+    member: |-
+      <accent><player></accent>
+      <dark_gray>────────────</dark_gray>
+      <muted>▪ Role</muted> <text><role></text>
+      <muted>▪</muted> <status>
+      <muted>▪ Joined</muted> <text><joined></text>
+    # Extra lines the leader sees on other members. Placeholders: <player>
+    member-hint-leader: |-
+      <muted>▸ Click to promote or demote</muted>
+      <muted>▸ Shift-click to kick</muted>
+    # Extra line officers see on members. Placeholders: <player>
+    member-hint-officer: "<muted>▸ Shift-click to kick</muted>"
+    # Without a clan (name + lore).
+    none: |-
+      <text><bold>No clan yet</bold></text>
+      <dark_gray>────────────</dark_gray>
+      <muted>Found one with</muted>
+      <accent>/clan create [tag] [name]</accent>
+      <muted>or join one when you are invited.</muted>
+    # An open invite (name + lore). Placeholders: <tag> <name> <player>
+    invite: |-
+      <accent><bold><name></bold></accent> <dark_gray>[</dark_gray><accent><tag></accent><dark_gray>]</dark_gray>
+      <dark_gray>────────────</dark_gray>
+      <muted>▪ Invited by</muted> <text><player></text>
+      <success>▸ Click to join</success>
+    top: |-
+      <accent><bold>Clan ranking</bold></accent>
+      <dark_gray>────────────</dark_gray>
+      <muted>The best clans by rating</muted>
+      <muted>▸ Click to open</muted>
+    # Placeholders: <size> <max>
+    war: |-
+      <accent><bold>Clan wars</bold></accent>
+      <dark_gray>────────────</dark_gray>
+      <muted>Challenge a clan:</muted>
+      <accent>/clan war [tag] [kit] [size]</accent>
+      <muted>▪ <size> duels at the same time (up to <max>)</muted>
+      <muted>▪ More won duels win the war</muted>
+    leave: |-
+      <error><bold>Leave the clan</bold></error>
+      <dark_gray>────────────</dark_gray>
+      <muted>▸ Click to leave</muted>
+    disband: |-
+      <error><bold>Disband the clan</bold></error>
+      <dark_gray>────────────</dark_gray>
+      <muted>▸ Click (you confirm in chat)</muted>
+  top:
+    title: "<brand><bold>Clans</bold></brand> <dark_gray>» ranking</dark_gray>"
+    # Placeholders: <position> <tag> <name> <rating> <wins> <losses> <draws> <members> <strength>
+    entry: |-
+      <shine>#<position></shine> <accent><bold><name></bold></accent> <dark_gray>[</dark_gray><accent><tag></accent><dark_gray>]</dark_gray>
+      <dark_gray>────────────</dark_gray>
+      <muted>▪ Rating</muted> <accent><rating></accent>
+      <muted>▪ Wars</muted> <success><wins>W</success> <error><losses>L</error> <text><draws>D</text>
+      <muted>▪ Members</muted> <text><members></text> <muted>· Strength</muted> <text><strength></text>
+    empty: |-
+      <text><bold>No clans yet</bold></text>
+      <muted>Found the first one with</muted>
+      <accent>/clan create [tag] [name]</accent>
+    back: |-
+      <text><bold>Back</bold></text>
+      <muted>▸ Click to go back to your clan</muted>
+  war:
+    self: "<prefix><error>You can't challenge your own clan.</error>"
+    # Placeholders: <max>
+    size: "<prefix><error>A clan war has 1 to <max> duels.</error>"
+    busy: "<prefix><error>Your clan already has a war or an open challenge.</error>"
+    # Placeholders: <tag>
+    other-busy: "<prefix><accent><tag></accent> <error>already has a war or an open challenge.</error>"
+    # To your own clan. Placeholders: <tag> <kit> <size> <seconds>
+    challenge-sent:
+      chat: "<prefix><text>Your clan challenges</text> <accent><tag></accent> <muted>· <kit> · <size> duels · waiting <seconds>s</muted>"
+      sound: "block.note_block.hat:0.6:1.4"
+    # To the challenged clan. Placeholders: <tag> <name> <player> <kit> <size> <seconds> <accept> <deny> (buttons)
+    challenge-received:
+      chat: |-
+        <prefix><defeat><bold>⚔ Clan war!</bold></defeat> <accent><name></accent> <dark_gray>[</dark_gray><accent><tag></accent><dark_gray>]</dark_gray> <text>challenges your clan</text> <muted>(by <player>) · <kit> · <size> duels</muted>
+        <accept><victory><bold>[Accept]</bold></victory></accept> <deny><defeat><bold>[Decline]</bold></defeat></deny> <muted>· leader or officer · <seconds>s</muted>
+      sound: "event.raid.horn:0.4:1.2"
+    # Placeholders: <tag>
+    no-challenge: "<prefix><error>No open challenge from</error> <accent><tag></accent><error>.</error>"
+    # Placeholders: <tag>
+    expired: "<prefix><muted>The clan war challenge with</muted> <accent><tag></accent> <muted>expired.</muted>"
+    # To the challenging clan. Placeholders: <tag>
+    denied: "<prefix><accent><tag></accent> <muted>declined your clan war.</muted>"
+    # Placeholders: <tag>
+    you-denied: "<prefix><muted>You declined the clan war with</muted> <accent><tag></accent><muted>.</muted>"
+    # To both clans. Placeholders: <first> <second> <kit> <size> <seconds> <join> (button)
+    gather:
+      chat: |-
+        <prefix><defeat><bold>⚔ Clan war</bold></defeat> <accent><first></accent> <muted>vs</muted> <accent><second></accent> <muted>· <kit> · <size> duels</muted>
+        <join><victory><bold>[Fight for your clan]</bold></victory></join> <muted>· sign up within <seconds>s</muted>
+      sound: "event.raid.horn:0.5:1.0"
+    # To both clans. Placeholders: <player> <tag> <count> <size>
+    signed-up:
+      chat: "<prefix><accent><player></accent> <muted>fights for</muted> <accent><tag></accent> <muted>(<count>/<size>)</muted>"
+      sound: "block.note_block.hat:0.5:1.5"
+    no-war: "<prefix><error>Your clan has no clan war to sign up for.</error>"
+    # Placeholders: <size>
+    full: "<prefix><error>Your side is full</error> <muted>(<size> fighters).</muted>"
+    already: "<prefix><muted>You are already signed up.</muted>"
+    busy-player: "<prefix><error>Finish your match or leave the queue first.</error>"
+    party: "<prefix><error>Leave your party first</error> <muted>– party members only fight together.</muted>"
+    # To both clans. Placeholders: <first> <second> <duels>
+    start:
+      title: "<defeat><bold>Clan war</bold></defeat>"
+      subtitle: "<accent><first></accent> <muted>vs</muted> <accent><second></accent> <muted>· <duels> duels</muted>"
+      sound: "event.raid.horn:0.6:1.3"
+    # To both clans.
+    cancelled: "<prefix><muted>Not enough fighters signed up – the clan war is off.</muted>"
+    # To the fighters of a duel that could not start. Placeholders: <player>
+    duel-failed: "<prefix><muted>Your duel against</muted> <accent><player></accent> <muted>could not start – it counts for nobody.</muted>"
+    # To a clan. Placeholders: <first> <second> <firstpoints> <secondpoints> <rating> <change>
+    won:
+      chat: "<prefix><victory><bold>Clan war won!</bold></victory> <accent><first></accent> <text><firstpoints>–<secondpoints></text> <accent><second></accent> <muted>· rating</muted> <accent><rating></accent> <success>(<change>)</success>"
+      sound: "ui.toast.challenge_complete:0.6:1.0"
+    lost:
+      chat: "<prefix><defeat><bold>Clan war lost.</bold></defeat> <accent><first></accent> <text><firstpoints>–<secondpoints></text> <accent><second></accent> <muted>· rating</muted> <accent><rating></accent> <error>(<change>)</error>"
+      sound: "block.note_block.bass:0.6:0.8"
+    draw:
+      chat: "<prefix><text><bold>Clan war drawn.</bold></text> <accent><first></accent> <text><firstpoints>–<secondpoints></text> <accent><second></accent> <muted>· rating</muted> <accent><rating></accent> <muted>(<change>)</muted>"
+      sound: "block.note_block.hat:0.6:1.0"
+    # To everyone (clans.war.announce). Placeholders: <winner> <loser> <winnerpoints> <loserpoints>
+    announce: "<prefix><defeat>⚔</defeat> <text>Clan war:</text> <accent><winner></accent> <text>beat</text> <accent><loser></accent> <text><winnerpoints>–<loserpoints></text>"
+    # Placeholders: <first> <second> <points>
+    announce-draw: "<prefix><defeat>⚔</defeat> <text>Clan war:</text> <accent><first></accent> <muted>and</muted> <accent><second></accent> <text>drew <points>–<points></text>"
+
 # Chat, join and quit messages (config.yml → chat). An empty text ("") hides a join or quit message.
 chat:
-  # Every chat message. Placeholders: <rank> (config.yml → chat.rank) <player> <message>
-  format: "<rank><player> <dark_gray>»</dark_gray> <message>"
+  # Every chat message. Placeholders: <rank> (config.yml → chat.rank) <clan> (the clan tag, clan.chat-tag) <player> <message>
+  format: "<rank><clan><player> <dark_gray>»</dark_gray> <message>"
   # Placeholders: <player>
   join: "<dark_gray>[</dark_gray><success>+</success><dark_gray>]</dark_gray> <text><player></text>"
   # The very first join on this server. Placeholders: <player>
@@ -1402,7 +1668,7 @@ settings:
 
 # The sidebar. One line per row, at most 15. A line whose placeholder has no value right now is left out
 # (e.g. <potions> in kits without splash potions, <range> in unranked queues, <score> in single-round matches).
-# Available everywhere: <online> <fighting> <queued> <season> <player> <ping>
+# Available everywhere: <online> <fighting> <queued> <season> <player> <ping> <party> <clan> (the clan tag)
 scoreboard:
   title: "<brand><bold>KUMITE</bold></brand>"
   lobby: |-
@@ -1411,6 +1677,7 @@ scoreboard:
     <brand>●</brand> <text>Fighting:</text> <accent><fighting></accent>
     <brand>●</brand> <text>Queued:</text> <accent><queued></accent>
     <brand>●</brand> <text>Party:</text> <accent><party></accent>
+    <brand>●</brand> <text>Clan:</text> <accent><clan></accent>
 
     <shine>★</shine> <text>Season:</text> <accent><season></accent>
 

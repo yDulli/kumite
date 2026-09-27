@@ -21,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -80,6 +81,7 @@ public final class ScoreboardService {
     private final MessageService messages;
     private final Supplier<DisplaySettings> display;
     private final PaperScheduler scheduler;
+    private final Function<UUID, String> clanTag;
     private final Map<UUID, Board> boards = new HashMap<>();
     private TaskHandle ticker;
     private TaskHandle healthTicker;
@@ -90,7 +92,9 @@ public final class ScoreboardService {
 
     public ScoreboardService(SettingsService settings, MatchService matches, QueueService queues, SeasonService seasons,
                              KitService kits, PartyService parties, MessageService messages,
-                             Supplier<DisplaySettings> display, PaperScheduler scheduler) {
+                             Supplier<DisplaySettings> display, PaperScheduler scheduler,
+                             Function<UUID, String> clanTag) {
+        this.clanTag = clanTag;
         this.settings = settings;
         this.parties = parties;
         this.matches = matches;
@@ -193,6 +197,7 @@ public final class ScoreboardService {
         values.put("player", player.getName());
         values.put("ping", String.valueOf(player.getPing()));
         values.put("party", parties.party(player).map(party -> party.size() + "/" + party.maxSize()).orElse(null));
+        values.put("clan", clanTag.apply(player.getUniqueId()));
         Message lines;
         if (match != null) {
             lines = switch (match.mode()) {

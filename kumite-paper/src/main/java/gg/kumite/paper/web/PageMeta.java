@@ -50,6 +50,24 @@ final class PageMeta {
                 "/og/vs/" + first + "/" + second + ".png", "/vs/" + first + "/" + second, 200);
     }
 
+    Meta clans(WebModel.ServerInfo server, WebModel.Clans clans) {
+        String leader = clans.clans().isEmpty() ? "–" : clans.clans().getFirst().name();
+        return new Meta(texts.get(Message.WEB_CLANS_TITLE, placeholder("server", server.name())),
+                texts.get(Message.WEB_CLANS_DESCRIPTION, placeholder("clans", clans.clans().size()),
+                        placeholder("leader", leader)), "/og/server.png", "/clans", 200);
+    }
+
+    Meta clan(WebModel.ServerInfo server, WebModel.ClanDetail detail) {
+        WebModel.ClanSummary clan = detail.clan();
+        return new Meta(texts.get(Message.WEB_CLAN_TITLE, placeholder("tag", clan.tag()), placeholder("name", clan.name()),
+                placeholder("server", server.name())),
+                texts.get(Message.WEB_CLAN_DESCRIPTION, placeholder("tag", clan.tag()), placeholder("name", clan.name()),
+                        placeholder("rating", clan.rating()), placeholder("rank", clan.rank()),
+                        placeholder("members", clan.members()), placeholder("wins", clan.wins()),
+                        placeholder("losses", clan.losses()), placeholder("draws", clan.draws())),
+                "/og/clan/" + clan.tag() + ".png", "/clan/" + clan.tag(), 200);
+    }
+
     Meta notFound(WebModel.ServerInfo server, String path) {
         return new Meta(texts.get(Message.WEB_NOT_FOUND_TITLE, placeholder("server", server.name())),
                 texts.get(Message.WEB_HOME_DESCRIPTION, placeholder("server", server.name())), "/og/server.png", path, 404);

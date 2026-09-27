@@ -235,6 +235,7 @@ public final class MatchService {
 
     private final List<java.util.function.Consumer<Match>> roundListeners = new ArrayList<>();
     private final List<java.util.function.Consumer<Match>> cleanupListeners = new ArrayList<>();
+    private final List<java.util.function.BiConsumer<Match, FinishedMatch>> endListeners = new ArrayList<>();
 
     /** Runs when a round begins, after the players were placed (bots place themselves here). */
     public void onRoundStart(java.util.function.Consumer<Match> listener) {
@@ -251,6 +252,11 @@ public final class MatchService {
     /** Runs once when a match is cleaned up (bots are removed here). */
     public void onCleanup(java.util.function.Consumer<Match> listener) {
         cleanupListeners.add(listener);
+    }
+
+    /** Runs on the main thread when a match is decided (every mode, also aborted matches), before the cleanup. */
+    public void onEnd(java.util.function.BiConsumer<Match, FinishedMatch> listener) {
+        endListeners.add(listener);
     }
 
     // ─── Start ────────────────────────────────────────────────────────────────
@@ -665,6 +671,13 @@ public final class MatchService {
         celebrate(match, changes);
         if (match.mode() != MatchMode.BOT) {
             fireEndEvents(match, over, finished, changes);
+        }
+        for (java.util.function.BiConsumer<Match, FinishedMatch> listener : endListeners) {
+            try {
+                listener.accept(match, finished);
+            } catch (RuntimeException e) {
+                log.error("A match end listener failed for match " + match.id(), e);
+            }
         }
         log.debug(DebugCategory.GENERAL, () -> "Match " + match.id() + " ended: " + over.reason().id()
                 + (over.isDraw() ? "" : ", winner " + finished.winnerNames()));

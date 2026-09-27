@@ -1283,6 +1283,16 @@ web:
     title: "<first> gegen <second> · <server>"
     # Platzhalter: <first> <second> <firstwins> <secondwins> <draws>
     description: "<first> <firstwins> – <secondwins> <second> · Remis: <draws>"
+  clans:
+    # Platzhalter: <server>
+    title: "Clans · <server>"
+    # Platzhalter: <clans> <leader> (der beste Clan)
+    description: "<clans> Clans. Der beste: <leader>."
+  clan:
+    # Platzhalter: <tag> <name> <server>
+    title: "<name> [<tag>] · <server>"
+    # Platzhalter: <tag> <name> <rating> <rank> <members> <wins> <losses> <draws>
+    description: "Clan-Rating <rating> (#<rank>) · <members> Mitglieder · Kriege <wins>–<losses>–<draws>"
   not-found:
     # Platzhalter: <server>
     title: "Nicht gefunden · <server>"
@@ -1305,6 +1315,9 @@ web:
     top: "TOP <kit>"
     # Platzhalter: <draws>
     vs-draws: "REMIS: <draws>"
+    rating: "RATING"
+    members: "MITGLIEDER"
+    wars: "KRIEGE"
     tagline: "Practice, perfected."
 
 # /profile [spieler]: Links zu den Webseiten.
@@ -1335,10 +1348,263 @@ live:
       <muted>Gerade läuft kein Match</muted>
       <muted>Matches erscheinen hier, sobald sie starten</muted>
 
+# Clans (/clan).
+clan:
+  disabled: "<prefix><muted>Clans sind auf diesem Server ausgeschaltet.</muted>"
+  # Platzhalter: <tag> <name>
+  created:
+    chat: "<prefix><success>✔ Clan</success> <accent><name></accent> <dark_gray>[</dark_gray><accent><tag></accent><dark_gray>]</dark_gray> <success>gegründet.</success> <muted>Lade Spieler ein mit</muted> <accent>/clan invite [spieler]</accent><muted>.</muted>"
+    sound: "ui.toast.challenge_complete:0.5:1.2"
+  # Platzhalter: <min> <max>
+  tag-length: "<prefix><error>Ein Clan-Tag hat <min> bis <max> Zeichen.</error>"
+  tag-characters: "<prefix><error>Ein Clan-Tag darf nur Buchstaben und Ziffern enthalten.</error>"
+  # Platzhalter: <min> <max>
+  name-length: "<prefix><error>Ein Clan-Name hat <min> bis <max> Zeichen.</error>"
+  name-characters: "<prefix><error>Ein Clan-Name darf Buchstaben, Ziffern, Leerzeichen, _ und - enthalten</error> <muted>(Anfang und Ende Buchstabe oder Ziffer).</muted>"
+  # Platzhalter: <tag>
+  tag-taken: "<prefix><error>Der Tag</error> <accent><tag></accent> <error>ist schon vergeben.</error>"
+  # Platzhalter: <name>
+  name-taken: "<prefix><error>Der Name</error> <accent><name></accent> <error>ist schon vergeben.</error>"
+  already-in: "<prefix><muted>Du bist schon in einem Clan –</muted> <accent>/clan leave</accent> <muted>zuerst.</muted>"
+  not-in: "<prefix><muted>Du bist in keinem Clan.</muted> <accent>/clan create [tag] [name]</accent> <muted>gründet einen.</muted>"
+  not-officer: "<prefix><error>Das dürfen nur Clan-Leiter und Offiziere.</error>"
+  not-leader: "<prefix><error>Das darf nur der Clan-Leiter.</error>"
+  # Platzhalter: <tag>
+  unknown: "<prefix><error>Es gibt keinen Clan mit dem Tag</error> <accent><tag></accent><error>.</error>"
+  invite-self: "<prefix><error>Du kannst dich nicht selbst einladen.</error>"
+  # Platzhalter: <player> <seconds>
+  invite-sent:
+    actionbar: "<success>✔ Eingeladen:</success> <accent><player></accent> <muted>· <seconds>s</muted>"
+    sound: "block.note_block.hat:0.6:1.4"
+  # Platzhalter: <player> (wer einlädt) <tag> <name> <seconds> <accept> <deny> (Knöpfe)
+  invite-received:
+    chat: |-
+      <prefix><accent><player></accent> <text>lädt dich in den Clan</text> <accent><name></accent> <dark_gray>[</dark_gray><accent><tag></accent><dark_gray>]</dark_gray> <text>ein!</text>
+      <accept><victory><bold>[Beitreten]</bold></victory></accept> <deny><defeat><bold>[Ablehnen]</bold></defeat></deny> <muted>· offen für <seconds>s</muted>
+    sound: "entity.experience_orb.pickup:0.8:1.2"
+  # Platzhalter: <player>
+  invite-already-member: "<prefix><accent><player></accent> <muted>ist schon in deinem Clan.</muted>"
+  # Platzhalter: <player>
+  invite-in-other-clan: "<prefix><accent><player></accent> <muted>ist schon in einem anderen Clan.</muted>"
+  # An den Einladenden. Platzhalter: <player>
+  invite-expired: "<prefix><muted>Deine Clan-Einladung an</muted> <accent><player></accent> <muted>ist abgelaufen.</muted>"
+  # Platzhalter: <max>
+  full: "<prefix><error>Der Clan ist voll</error> <muted>(<max> Mitglieder).</muted>"
+  # Platzhalter: <tag>
+  no-invite: "<prefix><error>Keine offene Clan-Einladung</error> <muted>(<tag>).</muted>"
+  # An das neue Mitglied. Platzhalter: <tag> <name> <size> <max>
+  you-joined:
+    chat: "<prefix><success>✔ Du bist</success> <accent><name></accent> <dark_gray>[</dark_gray><accent><tag></accent><dark_gray>]</dark_gray> <success>beigetreten</success> <muted>(<size>/<max>).</muted> <muted>Clan-Chat:</muted> <accent>#nachricht</accent>"
+    sound: "ui.toast.challenge_complete:0.5:1.4"
+  # An die anderen. Platzhalter: <player> <size> <max>
+  joined:
+    chat: "<prefix><accent><player></accent> <success>ist dem Clan beigetreten</success> <muted>(<size>/<max>).</muted>"
+    sound: "block.note_block.hat:0.6:1.4"
+  # Platzhalter: <tag>
+  you-denied:
+    actionbar: "<muted>Clan-Einladung von</muted> <accent><tag></accent> <muted>abgelehnt</muted>"
+  # An den Einladenden. Platzhalter: <player>
+  denied: "<prefix><accent><player></accent> <muted>hat die Clan-Einladung abgelehnt.</muted>"
+  # Platzhalter: <tag>
+  you-left:
+    chat: "<prefix><muted>✖ Du hast den Clan</muted> <accent><tag></accent> <muted>verlassen.</muted>"
+    sound: "block.note_block.hat:0.6:0.9"
+  # Platzhalter: <player> <size> <max>
+  left: "<prefix><accent><player></accent> <muted>hat den Clan verlassen (<size>/<max>).</muted>"
+  leader-cannot-leave: "<prefix><muted>Übergib zuerst die Leitung</muted> <accent>/clan leader [spieler]</accent> <muted>oder löse den Clan auf mit</muted> <accent>/clan disband</accent><muted>.</muted>"
+  # Platzhalter: <player>
+  not-member: "<prefix><accent><player></accent> <error>ist nicht in deinem Clan.</error>"
+  kick-self: "<prefix><error>Du kannst dich nicht selbst entfernen</error> <muted>– nutze /clan leave.</muted>"
+  # Platzhalter: <player>
+  cannot-kick: "<prefix><error>Du kannst</error> <accent><player></accent> <error>nicht entfernen</error> <muted>(gleiche oder höhere Rolle).</muted>"
+  # An den Entfernten. Platzhalter: <tag> <player> (wer entfernt hat)
+  you-were-kicked:
+    chat: "<prefix><error>Du wurdest aus dem Clan</error> <accent><tag></accent> <error>entfernt</error> <muted>(von <player>).</muted>"
+    sound: "block.note_block.bass:0.6:0.8"
+  # Platzhalter: <player> <size> <max>
+  kicked: "<prefix><accent><player></accent> <muted>wurde aus dem Clan entfernt (<size>/<max>).</muted>"
+  # Platzhalter: <player>
+  promoted:
+    chat: "<prefix><shine>▲</shine> <accent><player></accent> <text>ist jetzt Offizier.</text>"
+    sound: "block.note_block.pling:0.6:1.3"
+  # Platzhalter: <player>
+  demoted: "<prefix><muted>▼</muted> <accent><player></accent> <muted>ist wieder Mitglied.</muted>"
+  # Platzhalter: <player>
+  already-officer: "<prefix><accent><player></accent> <muted>ist schon Offizier.</muted>"
+  # Platzhalter: <player>
+  already-member: "<prefix><accent><player></accent> <muted>ist kein Offizier.</muted>"
+  # Platzhalter: <player>
+  new-leader:
+    chat: "<prefix><shine>★</shine> <accent><player></accent> <text>leitet jetzt den Clan.</text>"
+    sound: "block.note_block.pling:0.6:1.2"
+  # Platzhalter: <tag> <seconds> <confirm> (Knopf)
+  disband-confirm: "<prefix><error>Clan</error> <accent><tag></accent> <error>auflösen? Alle verlassen ihn, der Eintrag in der Rangliste verschwindet.</error> <confirm><defeat><bold>[Auflösen]</bold></defeat></confirm> <muted>· <seconds>s</muted>"
+  # Platzhalter: <tag> <player>
+  disbanded:
+    chat: "<prefix><muted>Der Clan</muted> <accent><tag></accent> <muted>wurde von <player> aufgelöst.</muted>"
+    sound: "block.note_block.hat:0.6:0.9"
+  # Clan-Chat. Platzhalter: <tag> <player> <message>
+  chat: "<brand><bold>CLAN</bold></brand> <dark_gray>»</dark_gray> <accent><player></accent><dark_gray>:</dark_gray> <text><message></text>"
+  # Der Tag im Chat (chat.format → <clan>; ohne <clan> im Format steht er vor dem Namen). Platzhalter: <tag>
+  chat-tag: "<dark_gray>[</dark_gray><accent><tag></accent><dark_gray>]</dark_gray> "
+  # Der Name eines Spielers in der Tab-Liste (clans.tab-list-tag). Platzhalter: <tag> <player>
+  tablist-name: "<dark_gray>[</dark_gray><accent><tag></accent><dark_gray>]</dark_gray> <white><player></white>"
+  # /clan info [tag]. Platzhalter: <tag> <name> <rating> <rank> <wars> <wins> <losses> <draws> <members> <max> <leader> <strength>
+  info: |-
+    <prefix><accent><bold><name></bold></accent> <dark_gray>[</dark_gray><accent><tag></accent><dark_gray>]</dark_gray> <muted>· Leitung:</muted> <text><leader></text>
+    <muted>▪ Rating</muted> <accent><rating></accent> <muted>(#<rank>) · Kriege</muted> <text><wars></text> <muted>·</muted> <success><wins>S</success> <error><losses>N</error> <text><draws>U</text>
+    <muted>▪ Mitglieder</muted> <text><members>/<max></text> <muted>· Stärke</muted> <text><strength></text>
+  role:
+    leader: "Leiter"
+    officer: "Offizier"
+    member: "Mitglied"
+  status:
+    online: "<success>● online</success>"
+    offline: "<muted>○ offline</muted>"
+  menu:
+    # Platzhalter: <tag>
+    title: "<brand><bold>Clan</bold></brand> <dark_gray>» <tag></dark_gray>"
+    # Kopf-Item (Name + Beschreibung). Platzhalter: <tag> <name> <rating> <rank> <wars> <wins> <losses> <draws> <members> <max> <leader> <strength>
+    info: |-
+      <accent><bold><name></bold></accent> <dark_gray>[</dark_gray><accent><tag></accent><dark_gray>]</dark_gray>
+      <dark_gray>────────────</dark_gray>
+      <muted>▪ Rating</muted> <accent><rating></accent> <muted>· #<rank></muted>
+      <muted>▪ Kriege</muted> <text><wars></text> <muted>·</muted> <success><wins>S</success> <error><losses>N</error> <text><draws>U</text>
+      <muted>▪ Mitglieder</muted> <text><members>/<max></text>
+      <muted>▪ Stärke</muted> <text><strength></text>
+      <muted>▪ Leitung</muted> <text><leader></text>
+    # Mitglieder-Kopf. Platzhalter: <player> <role> <status> <joined>
+    member: |-
+      <accent><player></accent>
+      <dark_gray>────────────</dark_gray>
+      <muted>▪ Rolle</muted> <text><role></text>
+      <muted>▪</muted> <status>
+      <muted>▪ Dabei seit</muted> <text><joined></text>
+    # Zusätzliche Zeilen für den Leiter bei anderen Mitgliedern. Platzhalter: <player>
+    member-hint-leader: |-
+      <muted>▸ Klick: befördern oder zurückstufen</muted>
+      <muted>▸ Shift-Klick: entfernen</muted>
+    # Zusätzliche Zeile für Offiziere bei Mitgliedern. Platzhalter: <player>
+    member-hint-officer: "<muted>▸ Shift-Klick: entfernen</muted>"
+    # Ohne Clan (Name + Beschreibung).
+    none: |-
+      <text><bold>Noch kein Clan</bold></text>
+      <dark_gray>────────────</dark_gray>
+      <muted>Gründe einen mit</muted>
+      <accent>/clan create [tag] [name]</accent>
+      <muted>oder tritt einem bei, wenn du eingeladen wirst.</muted>
+    # Eine offene Einladung (Name + Beschreibung). Platzhalter: <tag> <name> <player>
+    invite: |-
+      <accent><bold><name></bold></accent> <dark_gray>[</dark_gray><accent><tag></accent><dark_gray>]</dark_gray>
+      <dark_gray>────────────</dark_gray>
+      <muted>▪ Eingeladen von</muted> <text><player></text>
+      <success>▸ Klick zum Beitreten</success>
+    top: |-
+      <accent><bold>Clan-Rangliste</bold></accent>
+      <dark_gray>────────────</dark_gray>
+      <muted>Die besten Clans nach Rating</muted>
+      <muted>▸ Klick zum Öffnen</muted>
+    # Platzhalter: <size> <max>
+    war: |-
+      <accent><bold>Clan-Kriege</bold></accent>
+      <dark_gray>────────────</dark_gray>
+      <muted>Fordere einen Clan heraus:</muted>
+      <accent>/clan war [tag] [kit] [anzahl]</accent>
+      <muted>▪ <size> Duelle gleichzeitig (bis <max>)</muted>
+      <muted>▪ Mehr gewonnene Duelle gewinnen den Krieg</muted>
+    leave: |-
+      <error><bold>Clan verlassen</bold></error>
+      <dark_gray>────────────</dark_gray>
+      <muted>▸ Klick zum Verlassen</muted>
+    disband: |-
+      <error><bold>Clan auflösen</bold></error>
+      <dark_gray>────────────</dark_gray>
+      <muted>▸ Klick (Bestätigung im Chat)</muted>
+  top:
+    title: "<brand><bold>Clans</bold></brand> <dark_gray>» Rangliste</dark_gray>"
+    # Platzhalter: <position> <tag> <name> <rating> <wins> <losses> <draws> <members> <strength>
+    entry: |-
+      <shine>#<position></shine> <accent><bold><name></bold></accent> <dark_gray>[</dark_gray><accent><tag></accent><dark_gray>]</dark_gray>
+      <dark_gray>────────────</dark_gray>
+      <muted>▪ Rating</muted> <accent><rating></accent>
+      <muted>▪ Kriege</muted> <success><wins>S</success> <error><losses>N</error> <text><draws>U</text>
+      <muted>▪ Mitglieder</muted> <text><members></text> <muted>· Stärke</muted> <text><strength></text>
+    empty: |-
+      <text><bold>Noch keine Clans</bold></text>
+      <muted>Gründe den ersten mit</muted>
+      <accent>/clan create [tag] [name]</accent>
+    back: |-
+      <text><bold>Zurück</bold></text>
+      <muted>▸ Klick: zurück zu deinem Clan</muted>
+  war:
+    self: "<prefix><error>Du kannst deinen eigenen Clan nicht herausfordern.</error>"
+    # Platzhalter: <max>
+    size: "<prefix><error>Ein Clan-Krieg hat 1 bis <max> Duelle.</error>"
+    busy: "<prefix><error>Dein Clan hat schon einen Krieg oder eine offene Herausforderung.</error>"
+    # Platzhalter: <tag>
+    other-busy: "<prefix><accent><tag></accent> <error>hat schon einen Krieg oder eine offene Herausforderung.</error>"
+    # An den eigenen Clan. Platzhalter: <tag> <kit> <size> <seconds>
+    challenge-sent:
+      chat: "<prefix><text>Dein Clan fordert</text> <accent><tag></accent> <text>heraus</text> <muted>· <kit> · <size> Duelle · wartet <seconds>s</muted>"
+      sound: "block.note_block.hat:0.6:1.4"
+    # An den herausgeforderten Clan. Platzhalter: <tag> <name> <player> <kit> <size> <seconds> <accept> <deny> (Knöpfe)
+    challenge-received:
+      chat: |-
+        <prefix><defeat><bold>⚔ Clan-Krieg!</bold></defeat> <accent><name></accent> <dark_gray>[</dark_gray><accent><tag></accent><dark_gray>]</dark_gray> <text>fordert deinen Clan heraus</text> <muted>(von <player>) · <kit> · <size> Duelle</muted>
+        <accept><victory><bold>[Annehmen]</bold></victory></accept> <deny><defeat><bold>[Ablehnen]</bold></defeat></deny> <muted>· Leitung oder Offizier · <seconds>s</muted>
+      sound: "event.raid.horn:0.4:1.2"
+    # Platzhalter: <tag>
+    no-challenge: "<prefix><error>Keine offene Herausforderung von</error> <accent><tag></accent><error>.</error>"
+    # Platzhalter: <tag>
+    expired: "<prefix><muted>Die Clan-Kriegs-Herausforderung mit</muted> <accent><tag></accent> <muted>ist abgelaufen.</muted>"
+    # An den herausfordernden Clan. Platzhalter: <tag>
+    denied: "<prefix><accent><tag></accent> <muted>hat euren Clan-Krieg abgelehnt.</muted>"
+    # Platzhalter: <tag>
+    you-denied: "<prefix><muted>Du hast den Clan-Krieg mit</muted> <accent><tag></accent> <muted>abgelehnt.</muted>"
+    # An beide Clans. Platzhalter: <first> <second> <kit> <size> <seconds> <join> (Knopf)
+    gather:
+      chat: |-
+        <prefix><defeat><bold>⚔ Clan-Krieg</bold></defeat> <accent><first></accent> <muted>gegen</muted> <accent><second></accent> <muted>· <kit> · <size> Duelle</muted>
+        <join><victory><bold>[Für deinen Clan kämpfen]</bold></victory></join> <muted>· anmelden innerhalb von <seconds>s</muted>
+      sound: "event.raid.horn:0.5:1.0"
+    # An beide Clans. Platzhalter: <player> <tag> <count> <size>
+    signed-up:
+      chat: "<prefix><accent><player></accent> <muted>kämpft für</muted> <accent><tag></accent> <muted>(<count>/<size>)</muted>"
+      sound: "block.note_block.hat:0.5:1.5"
+    no-war: "<prefix><error>Dein Clan hat keinen Clan-Krieg zum Anmelden.</error>"
+    # Platzhalter: <size>
+    full: "<prefix><error>Eure Seite ist voll</error> <muted>(<size> Kämpfer).</muted>"
+    already: "<prefix><muted>Du bist schon angemeldet.</muted>"
+    busy-player: "<prefix><error>Beende zuerst dein Match oder verlasse die Warteschlange.</error>"
+    party: "<prefix><error>Verlasse zuerst deine Party</error> <muted>– Party-Mitglieder kämpfen nur gemeinsam.</muted>"
+    # An beide Clans. Platzhalter: <first> <second> <duels>
+    start:
+      title: "<defeat><bold>Clan-Krieg</bold></defeat>"
+      subtitle: "<accent><first></accent> <muted>gegen</muted> <accent><second></accent> <muted>· <duels> Duelle</muted>"
+      sound: "event.raid.horn:0.6:1.3"
+    # An beide Clans.
+    cancelled: "<prefix><muted>Zu wenige Kämpfer angemeldet – der Clan-Krieg fällt aus.</muted>"
+    # An die Kämpfer eines Duells, das nicht starten konnte. Platzhalter: <player>
+    duel-failed: "<prefix><muted>Dein Duell gegen</muted> <accent><player></accent> <muted>konnte nicht starten – es zählt für niemanden.</muted>"
+    # An einen Clan. Platzhalter: <first> <second> <firstpoints> <secondpoints> <rating> <change>
+    won:
+      chat: "<prefix><victory><bold>Clan-Krieg gewonnen!</bold></victory> <accent><first></accent> <text><firstpoints>–<secondpoints></text> <accent><second></accent> <muted>· Rating</muted> <accent><rating></accent> <success>(<change>)</success>"
+      sound: "ui.toast.challenge_complete:0.6:1.0"
+    lost:
+      chat: "<prefix><defeat><bold>Clan-Krieg verloren.</bold></defeat> <accent><first></accent> <text><firstpoints>–<secondpoints></text> <accent><second></accent> <muted>· Rating</muted> <accent><rating></accent> <error>(<change>)</error>"
+      sound: "block.note_block.bass:0.6:0.8"
+    draw:
+      chat: "<prefix><text><bold>Clan-Krieg unentschieden.</bold></text> <accent><first></accent> <text><firstpoints>–<secondpoints></text> <accent><second></accent> <muted>· Rating</muted> <accent><rating></accent> <muted>(<change>)</muted>"
+      sound: "block.note_block.hat:0.6:1.0"
+    # An alle (clans.war.announce). Platzhalter: <winner> <loser> <winnerpoints> <loserpoints>
+    announce: "<prefix><defeat>⚔</defeat> <text>Clan-Krieg:</text> <accent><winner></accent> <text>schlägt</text> <accent><loser></accent> <text><winnerpoints>–<loserpoints></text>"
+    # Platzhalter: <first> <second> <points>
+    announce-draw: "<prefix><defeat>⚔</defeat> <text>Clan-Krieg:</text> <accent><first></accent> <muted>und</muted> <accent><second></accent> <text>trennen sich <points>–<points></text>"
+
 # Chat, Join- und Quit-Nachrichten (config.yml → chat). Ein leerer Text ("") blendet eine Join-/Quit-Nachricht aus.
 chat:
-  # Jede Chat-Nachricht. Platzhalter: <rank> (config.yml → chat.rank) <player> <message>
-  format: "<rank><player> <dark_gray>»</dark_gray> <message>"
+  # Jede Chat-Nachricht. Platzhalter: <rank> (config.yml → chat.rank) <clan> (Clan-Tag, clan.chat-tag) <player> <message>
+  format: "<rank><clan><player> <dark_gray>»</dark_gray> <message>"
   # Platzhalter: <player>
   join: "<dark_gray>[</dark_gray><success>+</success><dark_gray>]</dark_gray> <text><player></text>"
   # Der allererste Join auf diesem Server. Platzhalter: <player>
@@ -1402,7 +1668,7 @@ settings:
 
 # Die Seitenleiste. Eine Zeile pro Reihe, höchstens 15. Eine Zeile, deren Platzhalter gerade keinen Wert hat, fällt weg
 # (z. B. <potions> bei Kits ohne Wurftränke, <range> in Unranked-Warteschlangen, <score> bei Matches mit einer Runde).
-# Überall verfügbar: <online> <fighting> <queued> <season> <player> <ping>
+# Überall verfügbar: <online> <fighting> <queued> <season> <player> <ping> <party> <clan> (Clan-Tag)
 scoreboard:
   title: "<brand><bold>KUMITE</bold></brand>"
   lobby: |-
@@ -1411,6 +1677,7 @@ scoreboard:
     <brand>●</brand> <text>Im Kampf:</text> <accent><fighting></accent>
     <brand>●</brand> <text>Suchen:</text> <accent><queued></accent>
     <brand>●</brand> <text>Party:</text> <accent><party></accent>
+    <brand>●</brand> <text>Clan:</text> <accent><clan></accent>
 
     <shine>★</shine> <text>Saison:</text> <accent><season></accent>
 

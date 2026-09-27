@@ -59,7 +59,8 @@ class WebServerTest {
                     server().seasons().getFirst(), record, List.of(new WebModel.KitStanding("nodebuff", record, rating)),
                     List.of(new WebModel.HistoryItem(MATCH_ID, "nodebuff", "1v1", true, 61_000, 60_000, "win",
                             List.of("KumiteRival"), 1600, 1612)),
-                    Map.of("nodebuff", List.of(new WebModel.RatingPoint(1_000, 1600), new WebModel.RatingPoint(61_000, 1612))))));
+                    Map.of("nodebuff", List.of(new WebModel.RatingPoint(1_000, 1600), new WebModel.RatingPoint(61_000, 1612))),
+                    new WebModel.ClanRef("KMT", "Kumite Bots"))));
         }
 
         @Override
@@ -93,6 +94,29 @@ class WebServerTest {
                     server().seasons().getFirst(), 2, List.of(
                     new WebModel.LeaderboardRow(1, BOT.toString(), "KumiteBot", 1612, null, 10, 4, 1),
                     new WebModel.LeaderboardRow(2, RIVAL.toString(), "KumiteRival", 1588, null, 9, 1, 4)))));
+        }
+
+        private static WebModel.ClanSummary kumite() {
+            return new WebModel.ClanSummary("KMT", "Kumite Bots", 1016, 1, 1, 1, 0, 0, 2, 1612,
+                    new WebModel.PlayerRef(BOT.toString(), "KumiteBot"), 1_000);
+        }
+
+        @Override
+        public WebModel.Clans clans() {
+            return new WebModel.Clans(List.of(kumite()));
+        }
+
+        @Override
+        public CompletableFuture<Optional<WebModel.ClanDetail>> clan(String tag) {
+            if (!tag.equalsIgnoreCase("KMT")) {
+                return CompletableFuture.completedFuture(Optional.empty());
+            }
+            return CompletableFuture.completedFuture(Optional.of(new WebModel.ClanDetail(kumite(),
+                    List.of(new WebModel.ClanMember(BOT.toString(), "KumiteBot", "leader", 1_000)),
+                    List.of(new WebModel.ClanWar("01J8Z3K9Q7W5X2V4B6N8M0P1W1", new WebModel.ClanRef("RVL", "Rivals"), "win",
+                            1, 0, "sumo", 61_000, 16, List.of(new WebModel.ClanDuel(MATCH_ID,
+                            new WebModel.PlayerRef(BOT.toString(), "KumiteBot"),
+                            new WebModel.PlayerRef(RIVAL.toString(), "KumiteRival"), "win")))))));
         }
 
         @Override
@@ -161,6 +185,11 @@ class WebServerTest {
         assertThat(get("/api/versus/KumiteBot/Nobody").statusCode()).isEqualTo(404);
         assertThat(get("/api/versus/KumiteBot/..").statusCode()).isEqualTo(404);
         assertThat(text(get("/api/live"))).contains("\"online\":2").contains("\"score\":\"0–0\"");
+        assertThat(text(get("/api/players/KumiteBot"))).contains("\"clan\":{\"tag\":\"KMT\"");
+        assertThat(text(get("/api/clans"))).contains("\"tag\":\"KMT\"").contains("\"strength\":1612");
+        assertThat(text(get("/api/clans/kmt"))).contains("\"role\":\"leader\"").contains("\"opponent\":{\"tag\":\"RVL\"");
+        assertThat(get("/api/clans/NOPE").statusCode()).isEqualTo(404);
+        assertThat(get("/api/clans/K-T").statusCode()).isEqualTo(404);
     }
 
     @Test
@@ -197,6 +226,9 @@ class WebServerTest {
         assertThat(text(get("/vs/KumiteBot/KumiteRival"))).contains("<title>web.versus.title</title>")
                 .contains("/og/vs/KumiteBot/KumiteRival.png");
         assertThat(get("/vs/KumiteBot/Nobody").statusCode()).isEqualTo(404);
+        assertThat(text(get("/clans"))).contains("<title>web.clans.title</title>");
+        assertThat(text(get("/clan/KMT"))).contains("<title>web.clan.title</title>").contains("/og/clan/KMT.png");
+        assertThat(get("/clan/NOPE").statusCode()).isEqualTo(404);
 
         HttpResponse<byte[]> unknown = get("/player/%3Cscript%3Ealert(1)%3C%2Fscript%3E");
         assertThat(unknown.statusCode()).isEqualTo(404);
@@ -246,7 +278,7 @@ class WebServerTest {
         assertThat(get("/card/Nobody.png").statusCode()).isEqualTo(404);
 
         for (String path : List.of("/og/server.png", "/og/player/KumiteBot.png", "/og/match/" + MATCH_ID + ".png",
-                "/og/leaderboard/nodebuff.png", "/og/vs/KumiteBot/KumiteRival.png")) {
+                "/og/leaderboard/nodebuff.png", "/og/vs/KumiteBot/KumiteRival.png", "/og/clan/KMT.png")) {
             HttpResponse<byte[]> image = get(path);
             assertThat(image.statusCode()).as(path).isEqualTo(200);
             BufferedImage preview = ImageIO.read(new ByteArrayInputStream(image.body()));

@@ -1,8 +1,10 @@
 package gg.kumite.paper.hook;
 
+import gg.kumite.core.clan.Clan;
 import gg.kumite.core.rating.Belt;
 import gg.kumite.core.rating.PlayerRating;
 import gg.kumite.core.stats.KitStats;
+import gg.kumite.paper.clan.ClanService;
 import gg.kumite.paper.queue.QueueService;
 import gg.kumite.paper.ranked.LeaderboardService;
 import gg.kumite.paper.ranked.RatingService;
@@ -27,7 +29,8 @@ import org.jetbrains.annotations.NotNull;
  * {@code winrate_<kit>}, {@code kills_<kit>}, {@code deaths_<kit>}, {@code streak_<kit>}, {@code best_streak_<kit>},
  * {@code queued_<kit>}, {@code fighting_<kit>}, {@code ranked_queued_<kit>}, {@code ranked_fighting_<kit>},
  * {@code top_<kit>_<n>_name}, {@code top_<kit>_<n>_rating}. Totals: {@code wins}, {@code losses}, {@code draws},
- * {@code kills}, {@code deaths}, {@code winrate}, {@code best_streak}. Other: {@code season}.
+ * {@code kills}, {@code deaths}, {@code winrate}, {@code best_streak}. Clans: {@code clan_tag}, {@code clan_name},
+ * {@code clan_role}, {@code clan_rating}, {@code clan_rank} (empty without a clan). Other: {@code season}.
  */
 public final class KumiteExpansion extends PlaceholderExpansion {
 
@@ -41,14 +44,16 @@ public final class KumiteExpansion extends PlaceholderExpansion {
     private final SeasonService seasons;
     private final LeaderboardService leaderboards;
     private final QueueService queues;
+    private final ClanService clans;
 
     public KumiteExpansion(String version, RatingService ratings, SeasonService seasons,
-                           LeaderboardService leaderboards, QueueService queues) {
+                           LeaderboardService leaderboards, QueueService queues, ClanService clans) {
         this.version = version;
         this.ratings = ratings;
         this.seasons = seasons;
         this.leaderboards = leaderboards;
         this.queues = queues;
+        this.clans = clans;
     }
 
     /**
@@ -58,8 +63,8 @@ public final class KumiteExpansion extends PlaceholderExpansion {
      * @return unregisters the placeholders again
      */
     public static Runnable install(String version, RatingService ratings, SeasonService seasons,
-                                   LeaderboardService leaderboards, QueueService queues) {
-        KumiteExpansion expansion = new KumiteExpansion(version, ratings, seasons, leaderboards, queues);
+                                   LeaderboardService leaderboards, QueueService queues, ClanService clans) {
+        KumiteExpansion expansion = new KumiteExpansion(version, ratings, seasons, leaderboards, queues, clans);
         expansion.register();
         return expansion::unregister;
     }
@@ -101,6 +106,9 @@ public final class KumiteExpansion extends PlaceholderExpansion {
         if (player == null) {
             return "";
         }
+        if (request.startsWith("clan_")) {
+            return clan(player, request.substring(5));
+        }
         KitStats total = ratings.stats(player.getUniqueId()).values().stream().reduce(KitStats.EMPTY, KitStats::plus);
         return switch (request) {
             case "wins" -> String.valueOf(total.wins());
@@ -110,6 +118,22 @@ public final class KumiteExpansion extends PlaceholderExpansion {
             case "deaths" -> String.valueOf(total.deaths());
             case "winrate" -> String.valueOf(total.winRate());
             case "best_streak" -> String.valueOf(total.bestStreak());
+            default -> null;
+        };
+    }
+
+    /** Clan placeholders; empty without a clan. Clans are immutable snapshots, safe from any thread. */
+    private String clan(OfflinePlayer player, String key) {
+        Clan clan = clans.enabled() ? clans.clan(player.getUniqueId()).orElse(null) : null;
+        if (clan == null) {
+            return "";
+        }
+        return switch (key) {
+            case "tag" -> clan.tag();
+            case "name" -> clan.name();
+            case "role" -> clan.member(player.getUniqueId()).map(member -> clans.roleName(member.role())).orElse("");
+            case "rating" -> String.valueOf(clan.record().displayRating());
+            case "rank" -> String.valueOf(clans.rank(clan));
             default -> null;
         };
     }
