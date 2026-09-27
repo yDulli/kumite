@@ -44,10 +44,16 @@ import org.bukkit.scoreboard.Scoreboard;
  * <p>Every player gets an own scoreboard. Lines are fixed score entries whose display name changes, and only lines
  * whose text changed are sent – no flickering. The texts live in the message files; a line that uses a placeholder
  * without a value right now (e.g. {@code <potions>} in a kit without potions) is left out.
+ *
+ * <p>Every sidebar is refreshed once per second, but spread over the 20 ticks of that second (a twentieth of the
+ * players per tick), and a rendered line is reused for everyone whose line has the same values in that second – with
+ * hundreds of players, rendering all sidebars in one tick made that tick slow (M8 load test).
  */
 public final class ScoreboardService {
 
     private static final int MAX_LINES = 15;
+    /** Ticks one refresh round is spread over. */
+    private static final int SLICES = 20;
     private static final Pattern TAG = Pattern.compile("<([a-z0-9_]+)>");
 
     /** One player's scoreboard and what it currently shows. */
@@ -78,6 +84,9 @@ public final class ScoreboardService {
     private TaskHandle ticker;
     private TaskHandle healthTicker;
     private int ticks;
+    private Map<String, String> global = Map.of();
+    /** Rendered lines of the current round, by template and the values the template uses. */
+    private final Map<String, Component> rendered = new HashMap<>();
 
     public ScoreboardService(SettingsService settings, MatchService matches, QueueService queues, SeasonService seasons,
                              KitService kits, PartyService parties, MessageService messages,
@@ -94,18 +103,24 @@ public final class ScoreboardService {
     }
 
     public void start() {
-        // Once per second: the sidebar of everyone; the tab list every other second.
+        // Once per second the sidebar of everyone, the tab list every other second – a slice of the players per tick.
         ticker = scheduler.runSyncTimer(() -> {
-            Map<String, String> global = globalValues();
-            for (Player player : Bukkit.getOnlinePlayers()) {
-                update(player, global);
+            int slice = ticks % SLICES;
+            if (slice == 0) {
+                global = globalValues();
+                rendered.clear();
             }
-            if (ticks++ % 2 == 0 && display.get().tablist()) {
-                for (Player player : Bukkit.getOnlinePlayers()) {
-                    tablist(player, global);
+            boolean tablist = (ticks / SLICES) % 2 == 0 && display.get().tablist();
+            ticks++;
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                if (Math.floorMod(player.getUniqueId().hashCode(), SLICES) == slice) {
+                    update(player, global);
+                    if (tablist) {
+                        tablist(player, global);
+                    }
                 }
             }
-        }, 20, 20);
+        }, 20, 1);
         healthTicker = scheduler.runSyncTimer(this::updateHealthScores, 2, 2);
         Bukkit.getOnlinePlayers().forEach(this::join);
     }
@@ -273,7 +288,7 @@ public final class ScoreboardService {
             }
         }
         TagResolver placeholders = resolver.build();
-        Component title = messages.format(titleText, placeholders);
+        Component title = rendered(titleText, values, () -> messages.format(titleText, placeholders));
         if (!title.equals(board.title)) {
             board.sidebar.displayName(title);
             board.title = title;
@@ -281,7 +296,7 @@ public final class ScoreboardService {
         List<Component> lines = new ArrayList<>();
         for (String line : linesText.split("\n", -1)) {
             if (lines.size() < MAX_LINES && !usesMissingValue(line, values)) {
-                lines.add(messages.format(line, placeholders));
+                lines.add(rendered(line, values, () -> messages.format(line, placeholders)));
             }
         }
         for (int i = 0; i < MAX_LINES; i++) {
@@ -299,6 +314,16 @@ public final class ScoreboardService {
         }
         board.lines.clear();
         board.lines.addAll(lines);
+    }
+
+    /** A line rendered earlier in this round with the same values, or a freshly rendered one. */
+    private Component rendered(String template, Map<String, String> values, Supplier<Component> render) {
+        StringBuilder key = new StringBuilder(template);
+        Matcher matcher = TAG.matcher(template);
+        while (matcher.find()) {
+            key.append('\u0000').append(values.get(matcher.group(1)));
+        }
+        return rendered.computeIfAbsent(key.toString(), unused -> render.get());
     }
 
     private static boolean usesMissingValue(String line, Map<String, String> values) {
@@ -356,13 +381,18 @@ public final class ScoreboardService {
     }
 
     private void tablist(Player player, Map<String, String> global) {
+        Map<String, String> values = new HashMap<>(global);
+        values.put("ping", String.valueOf(player.getPing()));
+        values.put("player", player.getName());
         TagResolver.Builder resolver = TagResolver.builder();
-        global.forEach((key, value) -> resolver.resolver(Placeholder.unparsed(key, value)));
-        resolver.resolver(Placeholder.unparsed("ping", String.valueOf(player.getPing())));
-        resolver.resolver(Placeholder.unparsed("player", player.getName()));
+        values.forEach((key, value) -> resolver.resolver(Placeholder.unparsed(key, value)));
         TagResolver placeholders = resolver.build();
-        player.sendPlayerListHeaderAndFooter(messages.render(Message.TABLIST_HEADER, placeholders),
-                messages.render(Message.TABLIST_FOOTER, placeholders));
+        // The "\u0001" keeps header and footer apart from sidebar lines with the same text.
+        player.sendPlayerListHeaderAndFooter(
+                rendered("\u0001" + messages.raw(Message.TABLIST_HEADER), values,
+                        () -> messages.render(Message.TABLIST_HEADER, placeholders)),
+                rendered("\u0001" + messages.raw(Message.TABLIST_FOOTER), values,
+                        () -> messages.render(Message.TABLIST_FOOTER, placeholders)));
     }
 
     private static boolean hasSplashPotions(Match match) {
