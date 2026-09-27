@@ -729,7 +729,9 @@ Auf Wunsch (2026-09-27): die Vorschläge 1, 2, 6, 7, 8, 9, 10 nach M6 und mehr S
 | Diagramm, Vergleich und Karte sehen auf Handy und Desktop sauber aus | ✅ (Screenshots) | Chrome headless 390 px und 1280 px: Live, Profil mit Verlauf, Vergleich; Bilder Karte und Vergleichs-Vorschau – alle 200, kein Überlaufen, keine Script-Fehler |
 
 Gefunden und behoben: Im Spleef-Kit war der Schnee nicht abbaubar (nur selbst gesetzte Blöcke) → neue Regel `spleef`;
-„1 Draws“ auf Vergleichsseite und Vorschaubild → „Unentschieden: 1“; m2 prüfte noch 7 Kits/3 Arenen.
+„1 Draws“ auf Vergleichsseite und Vorschaubild → „Unentschieden: 1“; m2 prüfte noch 7 Kits/3 Arenen; in der CI sah
+der Ranked-Test auf MySQL/MariaDB (eine gemeinsame Datenbank für alle Repository-Tests) das Ranked-Match des neuen
+Verlauf-Tests → zählt jetzt nur die eigenen Spieler.
 
 Zusätzlich: 261 Tests grün (lokal 2 übersprungen: MySQL/MariaDB ohne Docker). Bot-Kette auf frischem Plugin-Ordner (1.21.4, Web aus): **M2 47/47 + 2/2, M3 29/29 + 2/2, M4 54/54, M5 51/51, M6 52/52**, keine `WARN`/`ERROR` von Kumite.
 
