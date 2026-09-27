@@ -1,6 +1,6 @@
-import type { CSSProperties } from 'react';
+import { Calendar, ChevronRight, Layers, Users } from 'lucide-react';
 import type { ServerInfo } from '../api';
-import { Pill, Search, Section } from '../components';
+import { Icon, KitName, Panel, Search, Tag } from '../components';
 import { t } from '../i18n';
 import { Link } from '../router';
 
@@ -8,41 +8,50 @@ export function Home({ server }: { server: ServerInfo }) {
   const season = server.seasons.find((entry) => entry.id === server.currentSeason);
   return (
     <>
-      <section className="hero">
-        <p className="eyebrow">{server.name}</p>
-        <h1 className="hero-title">
-          <span className="gradient-text">{t().tagline}</span>
-        </h1>
-        <div className="hero-meta">
-          {season ? <Pill tone="gold">{season.name}</Pill> : <Pill>{t().noSeason}</Pill>}
+      <section className="intro">
+        <h1>{server.name}</h1>
+        <p className="muted">{t().tagline}</p>
+        <div className="tags">
+          <Tag icon={Calendar}>{season ? season.name : t().noSeason}</Tag>
         </div>
         <Search big />
       </section>
-      <Section title={t().kits}>
-        <div className="kit-grid">
+      <Panel icon={Layers} title={t().kits} aside={server.kits.length}>
+        <div className="kit-list">
           {server.kits.map((kit) => {
-            const style = { '--kit': kit.color ?? '#E5484D' } as CSSProperties;
             const content = (
               <>
-                <span className="kit-card-name">{kit.name}</span>
-                <span className="kit-card-meta">
-                  {kit.ranked ? `${t().rankedKit}${kit.placed > 0 ? ` · ${t().placed(kit.placed)}` : ''}` : t().unrankedKit}
+                <KitName kit={kit} id={kit.id} />
+                <span className="kit-row-meta">
+                  {kit.ranked ? (
+                    <>
+                      {kit.placed > 0 && (
+                        <span className="meta">
+                          <Icon icon={Users} size={12} />
+                          {kit.placed}
+                        </span>
+                      )}
+                      <Tag>{t().rankedKit}</Tag>
+                      <Icon icon={ChevronRight} />
+                    </>
+                  ) : (
+                    <span className="faint">{t().unrankedKit}</span>
+                  )}
                 </span>
-                {kit.ranked && <span className="kit-card-link">{t().viewLeaderboard} →</span>}
               </>
             );
             return kit.ranked ? (
-              <Link key={kit.id} href={`/leaderboard/${kit.id}`} className="kit-card card" style={style}>
+              <Link key={kit.id} href={`/leaderboard/${kit.id}`} className="kit-row">
                 {content}
               </Link>
             ) : (
-              <div key={kit.id} className="kit-card card kit-card-plain" style={style}>
+              <div key={kit.id} className="kit-row">
                 {content}
               </div>
             );
           })}
         </div>
-      </Section>
+      </Panel>
     </>
   );
 }

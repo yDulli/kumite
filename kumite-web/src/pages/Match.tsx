@@ -1,6 +1,24 @@
-import type { CSSProperties } from 'react';
+import type { LucideIcon } from 'lucide-react';
+import {
+  Apple,
+  Calendar,
+  CircleDot,
+  Clock,
+  Crosshair,
+  Crown,
+  Flag,
+  FlaskConical,
+  Heart,
+  MapPin,
+  Shield,
+  Swords,
+  Target,
+  TrendingDown,
+  TrendingUp,
+  Zap,
+} from 'lucide-react';
 import { type Match as MatchData, type MatchPlayer, type ServerInfo, useApi } from '../api';
-import { Avatar, KitName, Load, Pill } from '../components';
+import { Avatar, Icon, KitName, Load, Tag } from '../components';
 import { date, duration, number, signed } from '../format';
 import { t } from '../i18n';
 import { Link } from '../router';
@@ -26,25 +44,33 @@ function MatchPage({ server, match }: { server: ServerInfo; match: MatchData }) 
   const versus = match.teams.length === 2;
   return (
     <>
-      <section className="match-head card" style={{ '--kit': kit?.color ?? '#E5484D' } as CSSProperties}>
-        <div className="match-kit">
-          <KitName kit={kit} id={match.kit} />
-          <div className="match-pills">
-            <Pill>{t().modes[match.mode] ?? match.mode}</Pill>
-            {match.ranked && <Pill tone="gold">{t().ranked}</Pill>}
-            {match.season && <Pill>{match.season.name}</Pill>}
-          </div>
+      <section className="match-head">
+        <div className="tags">
+          <Tag>
+            <KitName kit={kit} id={match.kit} />
+          </Tag>
+          <Tag>{t().modes[match.mode] ?? match.mode}</Tag>
+          {match.ranked && <Tag tone="gold">{t().ranked}</Tag>}
+          {match.season && <Tag icon={Calendar}>{match.season.name}</Tag>}
         </div>
-        <h1 className={winners.length > 0 ? 'match-result gradient-text' : 'match-result'}>{result}</h1>
-        <div className="match-facts">
-          <span>
-            {t().duration} <b>{duration(match.durationMs)}</b>
+        <h1>{result}</h1>
+        <div className="facts">
+          <span className="meta">
+            <Icon icon={Clock} size={13} />
+            {duration(match.durationMs)}
           </span>
-          <span>
-            {t().arena} <b>{match.arena}</b>
+          <span className="meta">
+            <Icon icon={MapPin} size={13} />
+            {match.arena}
           </span>
-          <span>{t().endReason(match.endReason)}</span>
-          <span className="muted">{date(match.endedAt)}</span>
+          <span className="meta">
+            <Icon icon={Flag} size={13} />
+            {t().endReason(match.endReason)}
+          </span>
+          <span className="meta">
+            <Icon icon={Calendar} size={13} />
+            {date(match.endedAt)}
+          </span>
         </div>
       </section>
       <div className={versus ? 'teams teams-versus' : 'teams'}>
@@ -68,42 +94,56 @@ function MatchPage({ server, match }: { server: ServerInfo; match: MatchData }) 
 function PlayerCard({ player }: { player: MatchPlayer }) {
   const combat = player.combat;
   const change = player.ratingBefore !== null && player.ratingAfter !== null ? player.ratingAfter - player.ratingBefore : null;
-  const rows: [string, string][] = [
-    [t().hits, String(combat.hits)],
-    [t().combo, String(combat.longestCombo)],
-    [t().crits, String(combat.criticalHits)],
-    [t().dealt, `${number(combat.damageDealt, 1)} ❤`],
-    [t().taken, `${number(combat.damageTaken, 1)} ❤`],
+  const rows: [LucideIcon, string, string][] = [
+    [Target, t().hits, String(combat.hits)],
+    [Zap, t().combo, String(combat.longestCombo)],
+    [Crosshair, t().crits, String(combat.criticalHits)],
+    [Swords, t().dealt, `${number(combat.damageDealt, 1)} ❤`],
+    [Shield, t().taken, `${number(combat.damageTaken, 1)} ❤`],
   ];
-  if (combat.health !== null) rows.push([t().healthLeft, `${number(combat.health, 1)} ❤`]);
+  if (combat.health !== null) rows.push([Heart, t().healthLeft, `${number(combat.health, 1)} ❤`]);
   if (combat.potionsThrown > 0) {
-    rows.push([t().potions, t().potionsDetail(combat.potionsThrown, combat.potionsMissed, combat.potionAccuracy)]);
+    rows.push([FlaskConical, t().potions, t().potionsDetail(combat.potionsThrown, combat.potionsMissed, combat.potionAccuracy)]);
   }
-  if (combat.pearlsThrown > 0) rows.push([t().pearls, String(combat.pearlsThrown)]);
-  if (combat.goldenApplesEaten > 0) rows.push([t().gapples, String(combat.goldenApplesEaten)]);
-  if (combat.arrowsShot > 0) rows.push([t().arrows, t().arrowsDetail(combat.arrowsHit, combat.arrowsShot, combat.bowAccuracy)]);
+  if (combat.pearlsThrown > 0) rows.push([CircleDot, t().pearls, String(combat.pearlsThrown)]);
+  if (combat.goldenApplesEaten > 0) rows.push([Apple, t().gapples, String(combat.goldenApplesEaten)]);
+  if (combat.arrowsShot > 0) {
+    rows.push([Target, t().arrows, t().arrowsDetail(combat.arrowsHit, combat.arrowsShot, combat.bowAccuracy)]);
+  }
   return (
-    <div className={player.winner ? 'player-card card winner' : 'player-card card'}>
-      <div className="player-card-head">
+    <div className={player.winner ? 'panel player-card winner' : 'panel player-card'}>
+      <div className="panel-head">
         <Link href={`/player/${player.name}`} className="player-link">
-          <Avatar uuid={player.uuid} name={player.name} size={56} ring={player.winner ? 'var(--gold)' : undefined} />
-          <span className="player-card-name">{player.name}</span>
+          <Avatar uuid={player.uuid} name={player.name} size={28} />
+          <span>{player.name}</span>
         </Link>
-        {player.winner && <Pill tone="gold">{t().winner}</Pill>}
+        {player.winner && (
+          <span className="panel-aside">
+            <Tag tone="gold" icon={Crown}>
+              {t().winner}
+            </Tag>
+          </span>
+        )}
       </div>
       {change !== null && (
-        <div className="rating-change">
+        <div className="rating-line">
           <span className="muted">{t().rating}</span>
-          <b>{player.ratingBefore}</b>
-          <span className="muted">→</span>
-          <b>{player.ratingAfter}</b>
-          <span className={change >= 0 ? 'green' : 'red'}>{signed(change)}</span>
+          <span>{player.ratingBefore}</span>
+          <span className="faint">→</span>
+          <span className="rating">{player.ratingAfter}</span>
+          <span className={change >= 0 ? 'change green' : 'change red'}>
+            <Icon icon={change >= 0 ? TrendingUp : TrendingDown} size={12} />
+            {signed(change)}
+          </span>
         </div>
       )}
       <dl className="combat">
-        {rows.map(([label, value]) => (
+        {rows.map(([icon, label, value]) => (
           <div key={label} className="combat-row">
-            <dt>{label}</dt>
+            <dt>
+              <Icon icon={icon} size={13} />
+              {label}
+            </dt>
             <dd>{value}</dd>
           </div>
         ))}

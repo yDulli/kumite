@@ -1,6 +1,7 @@
+import { ListOrdered, Trophy, Users } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { type Leaderboard as Board, mainRankedKit, type ServerInfo, useApi } from '../api';
-import { Avatar, BeltBadge, Load, Message } from '../components';
+import { BeltTag, Load, Message, PageHead, Panel, PlayerLink } from '../components';
 import { t } from '../i18n';
 import { Link, navigate } from '../router';
 
@@ -15,64 +16,95 @@ export function Leaderboard({ server, kit, season }: { server: ServerInfo; kit: 
     return <Message title={t().leaderboards} text={t().noSeason} />;
   }
   const query = season !== null ? `?season=${season}` : '';
+  const seasons =
+    server.seasons.length > 1 ? (
+      <select
+        className="season-select"
+        value={seasonId}
+        aria-label={t().season}
+        onChange={(event) => navigate(`/leaderboard/${selected.id}?season=${event.target.value}`)}
+      >
+        {[...server.seasons].reverse().map((entry) => (
+          <option key={entry.id} value={entry.id}>
+            {entry.name}
+          </option>
+        ))}
+      </select>
+    ) : undefined;
   return (
     <>
-      <div className="board-head">
-        <h1 className="page-title">{t().leaderboards}</h1>
-        {server.seasons.length > 1 && (
-          <select
-            className="season-select"
-            value={seasonId}
-            aria-label={t().season}
-            onChange={(event) => navigate(`/leaderboard/${selected.id}?season=${event.target.value}`)}
-          >
-            {[...server.seasons].reverse().map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {entry.name}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
-      <nav className="tabs" aria-label={t().kits}>
+      <PageHead icon={Trophy} title={t().leaderboards} aside={seasons} />
+      <nav className="segmented" aria-label={t().kits}>
         {ranked.map((entry) => (
           <Link
             key={entry.id}
             href={`/leaderboard/${entry.id}${query}`}
-            className={entry.id === selected.id ? 'tab tab-active' : 'tab'}
-            style={{ '--kit': entry.color ?? '#E5484D' } as CSSProperties}
+            className={entry.id === selected.id ? 'segment segment-active' : 'segment'}
+            style={{ '--swatch': entry.color ?? '#8b8d94' } as CSSProperties}
           >
+            <span className="swatch" />
             {entry.name}
           </Link>
         ))}
       </nav>
       <Load loaded={loaded} missing={t().notFoundText}>
         {(board) => (
-          <div className="board card" style={{ '--kit': selected.color ?? '#E5484D' } as CSSProperties}>
-            <div className="board-meta muted">
-              {board.season.name} · {t().placed(board.placed)}
-            </div>
+          <Panel
+            icon={ListOrdered}
+            title={`${selected.name} · ${board.season.name}`}
+            aside={
+              <span className="meta">
+                <Users size={12} strokeWidth={1.75} aria-hidden="true" />
+                {board.placed}
+              </span>
+            }
+          >
             {board.entries.length === 0 ? (
-              <p className="muted board-empty">{t().emptyLeaderboard}</p>
+              <p className="panel-body muted">{t().emptyLeaderboard}</p>
             ) : (
-              <ol className="board-list">
-                {board.entries.map((row) => (
-                  <li key={row.uuid} className={`board-row place-${row.position <= 3 ? row.position : 'rest'}`}>
-                    <span className="board-position">{row.position}</span>
-                    <Link href={`/player/${row.name}`} className="player-link board-player">
-                      <Avatar uuid={row.uuid} name={row.name} size={40} />
-                      <span className="board-name">{row.name}</span>
-                    </Link>
-                    <span className="board-belt">{row.belt && <BeltBadge belt={row.belt} dan={row.dan} />}</span>
-                    <span className="board-record muted">
-                      {row.wins}–{row.losses}
-                    </span>
-                    <span className="board-rating">{row.rating}</span>
-                  </li>
-                ))}
-              </ol>
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>{t().player}</th>
+                    <th className="optional">{t().beltColumn}</th>
+                    <th className="right optional">{t().record}</th>
+                    <th className="right">{t().rating}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {board.entries.map((row) => (
+                    <tr key={row.uuid}>
+                      <td>
+                        <span className={`position position-${row.position}`}>{row.position}</span>
+                      </td>
+                      <td>
+                        <PlayerLink uuid={row.uuid} name={row.name} />
+                      </td>
+                      <td className="optional">{row.belt && <BeltTag belt={row.belt} dan={row.dan} />}</td>
+                      <td className="right num optional">
+                        <span className="green">{row.wins}</span>
+                        <span className="faint">–</span>
+                        <span className="red">{row.losses}</span>
+                      </td>
+                      <td className="right">
+                        <span className="rating-cell">
+                          {row.belt && (
+                            <span
+                              className="swatch"
+                              title={t().belt(row.belt.name)}
+                              style={{ '--swatch': row.belt.color } as CSSProperties}
+                            />
+                          )}
+                          <span className="rating">{row.rating}</span>
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )}
-          </div>
+          </Panel>
         )}
       </Load>
     </>

@@ -30,7 +30,7 @@ export function App() {
         </Load>
       </main>
       <footer className="footer container">
-        <span className="gradient-text footer-brand">Kumite</span>
+        <span className="footer-brand">KUMITE</span>
         <span className="muted">{t().tagline}</span>
       </footer>
     </>
