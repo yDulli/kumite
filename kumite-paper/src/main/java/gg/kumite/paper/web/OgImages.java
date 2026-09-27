@@ -10,9 +10,7 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontFormatException;
 import java.awt.FontMetrics;
-import java.awt.GradientPaint;
 import java.awt.Graphics2D;
-import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.RoundRectangle2D;
@@ -34,7 +32,8 @@ final class OgImages {
     static final int WIDTH = 1200;
     static final int HEIGHT = 630;
 
-    private static final Color BACKGROUND = new Color(0x111214);
+    private static final Color BACKGROUND = new Color(0x0E0F11);
+    private static final Color LINE = new Color(0x24252B);
     private static final Color CARD = new Color(0x1A1B1F);
     private static final Color RED = new Color(0xE5484D);
     private static final Color GOLD = new Color(0xF5C542);
@@ -180,22 +179,19 @@ final class OgImages {
             graphics.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
             graphics.setColor(BACKGROUND);
             graphics.fillRect(0, 0, WIDTH, HEIGHT);
-            // A red glow top left, a gold one bottom right, a brand stripe at the top.
-            graphics.setPaint(new RadialGradientPaint(0, 0, 900, new float[] {0f, 1f},
-                    new Color[] {new Color(229, 72, 77, 90), new Color(229, 72, 77, 0)}));
-            graphics.fillRect(0, 0, WIDTH, HEIGHT);
-            graphics.setPaint(new RadialGradientPaint(WIDTH, HEIGHT, 700, new float[] {0f, 1f},
-                    new Color[] {new Color(245, 197, 66, 45), new Color(245, 197, 66, 0)}));
-            graphics.fillRect(0, 0, WIDTH, HEIGHT);
-            graphics.setPaint(new GradientPaint(0, 0, RED, WIDTH, 0, GOLD));
-            graphics.fillRect(0, 0, WIDTH, 10);
-            spaced(graphics, "KUMITE", 64, 84, 30);
+            // Flat like the pages: a thin brand line at the top, the mark and the word, a line below the header.
+            graphics.setColor(RED);
+            graphics.fillRect(0, 0, WIDTH, 6);
+            graphics.fill(new RoundRectangle2D.Float(64, 56, 32, 32, 6, 6));
+            graphics.setColor(LINE);
+            graphics.fillRect(64, 116, WIDTH - 128, 2);
+            spaced(graphics, "KUMITE", 110, 84, 24);
             if (bold != null) {
                 String name = server.name();
                 Font font = medium.deriveFont(28f);
                 graphics.setFont(font);
                 graphics.setColor(MUTED);
-                graphics.drawString(name, WIDTH - 64 - graphics.getFontMetrics().stringWidth(name), 84);
+                graphics.drawString(name, WIDTH - 64 - graphics.getFontMetrics().stringWidth(name), 82);
             }
             painter.paint(graphics);
         } catch (RuntimeException e) {
@@ -206,7 +202,7 @@ final class OgImages {
         return Avatars.encode(image);
     }
 
-    /** The brand word with wide letter spacing in the brand gradient. */
+    /** The brand word with wide letter spacing. */
     private void spaced(Graphics2D graphics, String text, int x, int y, int size) {
         if (bold == null) {
             return;
@@ -214,7 +210,7 @@ final class OgImages {
         Font font = bold.deriveFont((float) size);
         graphics.setFont(font);
         FontMetrics metrics = graphics.getFontMetrics();
-        graphics.setPaint(new GradientPaint(x, 0, RED, x + text.length() * (size + 8), 0, GOLD));
+        graphics.setColor(WHITE);
         for (char letter : text.toCharArray()) {
             graphics.drawString(String.valueOf(letter), x, y);
             x += metrics.charWidth(letter) + size / 3;
@@ -253,7 +249,7 @@ final class OgImages {
         }
     }
 
-    /** A rounded label; returns its width. */
+    /** A small label with a thin frame; returns its width. */
     private int chip(Graphics2D graphics, String text, int x, int y, Color color) {
         if (medium == null) {
             return 0;
@@ -261,11 +257,9 @@ final class OgImages {
         Font font = medium.deriveFont(26f);
         graphics.setFont(font);
         int width = graphics.getFontMetrics().stringWidth(text) + 36;
-        graphics.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 40));
-        graphics.fill(new RoundRectangle2D.Float(x, y, width, 48, 48, 48));
         graphics.setColor(color);
         graphics.setStroke(new BasicStroke(2f));
-        graphics.draw(new RoundRectangle2D.Float(x, y, width, 48, 48, 48));
+        graphics.draw(new RoundRectangle2D.Float(x, y, width, 48, 8, 8));
         graphics.drawString(text, x + 18, y + 33);
         return width;
     }
@@ -275,13 +269,13 @@ final class OgImages {
         text(graphics, medium, label, x, y + 44, 24, MUTED, 230);
     }
 
-    /** A face with rounded corners and a colored ring. */
+    /** A face with slightly rounded corners and a thin colored frame. */
     private void face(Graphics2D graphics, UUID player, int x, int y, int size, Color ring) {
         BufferedImage face = avatars.image(player);
         graphics.setColor(ring);
-        graphics.fill(new RoundRectangle2D.Float(x - 6, y - 6, size + 12, size + 12, size / 4f, size / 4f));
+        graphics.fill(new RoundRectangle2D.Float(x - 4, y - 4, size + 8, size + 8, 10, 10));
         Shape clip = graphics.getClip();
-        graphics.setClip(new RoundRectangle2D.Float(x, y, size, size, size / 5f, size / 5f));
+        graphics.setClip(new RoundRectangle2D.Float(x, y, size, size, 8, 8));
         graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         graphics.drawImage(face, x, y, size, size, null);
         graphics.setClip(clip);
