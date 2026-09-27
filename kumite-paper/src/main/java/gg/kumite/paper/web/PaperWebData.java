@@ -19,6 +19,7 @@ import gg.kumite.paper.storage.Season;
 import gg.kumite.paper.storage.StatsRepository;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -39,6 +40,9 @@ import org.bukkit.Bukkit;
 public final class PaperWebData implements WebData {
 
     private static final int HISTORY = 20;
+    /** Duels counted for a head to head; the page lists the latest of them. */
+    private static final int VERSUS_COUNTED = 500;
+    private static final int VERSUS_LISTED = 20;
     private static final Pattern FIRST_COLOR = Pattern.compile("<(?:color:|c:)?(#[0-9A-Fa-f]{6})>");
 
     private final KitService kits;
@@ -51,11 +55,14 @@ public final class PaperWebData implements WebData {
     private final Supplier<RankedSettings> ranked;
     private final Supplier<String> name;
     private final Supplier<String> language;
+    private final Supplier<WebModel.Live> live;
     private volatile List<WebModel.KitInfo> kitInfo = List.of();
 
     public PaperWebData(KitService kits, SeasonService seasons, LeaderboardService leaderboards, PlayerRepository players,
                         RatingRepository ratings, StatsRepository stats, MatchRepository matches,
-                        Supplier<RankedSettings> ranked, Supplier<String> name, Supplier<String> language) {
+                        Supplier<RankedSettings> ranked, Supplier<String> name, Supplier<String> language,
+                        Supplier<WebModel.Live> live) {
+        this.live = live;
         this.kits = kits;
         this.seasons = seasons;
         this.leaderboards = leaderboards;
@@ -109,6 +116,8 @@ public final class PaperWebData implements WebData {
         CompletableFuture<Map<String, PlayerRating>> kitRatings = season.isPresent()
                 ? ratings.load(player.uuid(), season.get().id()) : CompletableFuture.completedFuture(Map.of());
         CompletableFuture<List<MatchRepository.HistoryEntry>> history = matches.history(player.uuid(), HISTORY);
+        CompletableFuture<List<MatchRepository.RatingPoint>> chart = season.isPresent()
+                ? matches.ratingHistory(player.uuid(), season.get().id()) : CompletableFuture.completedFuture(List.of());
         return kitStats.thenCombine(kitRatings, (statsByKit, ratingsByKit) -> {
             List<WebModel.KitStanding> standings = new ArrayList<>();
             KitStats total = KitStats.EMPTY;
@@ -125,7 +134,16 @@ public final class PaperWebData implements WebData {
             return new Parts(standings, record(total));
         }).thenCombine(history, (parts, entries) -> new WebModel.PlayerProfile(player.uuid().toString(), player.name(),
                 season.map(PaperWebData::season).orElse(null), parts.total(), parts.kits(),
-                entries.stream().map(PaperWebData::history).toList()));
+                entries.stream().map(PaperWebData::history).toList(), Map.of()))
+                .thenCombine(chart, (profile, points) -> {
+                    Map<String, List<WebModel.RatingPoint>> byKit = new LinkedHashMap<>();
+                    for (MatchRepository.RatingPoint point : points) {
+                        byKit.computeIfAbsent(point.kit(), kit -> new ArrayList<>())
+                                .add(new WebModel.RatingPoint(point.at(), point.rating()));
+                    }
+                    return new WebModel.PlayerProfile(profile.uuid(), profile.name(), profile.season(), profile.total(),
+                            profile.kits(), profile.history(), Map.copyOf(byKit));
+                });
     }
 
     private record Parts(List<WebModel.KitStanding> kits, WebModel.Record total) {
@@ -146,6 +164,31 @@ public final class PaperWebData implements WebData {
         return new WebModel.Rating(rating.displayRating(), rating.isPlaced(), rating.placementsLeft(), rating.games(),
                 rating.wins(), rating.losses(), (int) Math.round(rating.peak()),
                 rating.isPlaced() ? belt(ladder.belt(rating.rating())) : null, position, dan);
+    }
+
+    @Override
+    public CompletableFuture<Optional<WebModel.Versus>> versus(String first, String second) {
+        return known(first).thenCombine(known(second), (a, b) -> a.isEmpty() || b.isEmpty()
+                || a.get().uuid().equals(b.get().uuid()) ? null : new PlayerRepository.KnownPlayer[] {a.get(), b.get()})
+                .thenCompose(pair -> pair == null ? CompletableFuture.completedFuture(Optional.empty())
+                        : matches.versus(pair[0].uuid(), pair[1].uuid(), VERSUS_COUNTED).thenApply(duels -> {
+                            int wins = (int) duels.stream().filter(duel -> duel.result().equals("win")).count();
+                            int losses = (int) duels.stream().filter(duel -> duel.result().equals("loss")).count();
+                            int draws = (int) duels.stream().filter(duel -> duel.result().equals("draw")).count();
+                            return Optional.of(new WebModel.Versus(ref(pair[0]), ref(pair[1]), wins, losses, draws,
+                                    duels.stream().limit(VERSUS_LISTED).map(duel -> new WebModel.VersusMatch(
+                                            duel.matchId(), duel.kit(), duel.mode().id(), duel.ranked(), duel.endedAt(),
+                                            duel.durationMillis(), duel.result())).toList()));
+                        }));
+    }
+
+    private CompletableFuture<Optional<PlayerRepository.KnownPlayer>> known(String query) {
+        Optional<UUID> uuid = WebInput.uuid(query);
+        return uuid.isPresent() ? players.find(uuid.get()) : players.find(query);
+    }
+
+    private static WebModel.PlayerRef ref(PlayerRepository.KnownPlayer player) {
+        return new WebModel.PlayerRef(player.uuid().toString(), player.name());
     }
 
     @Override
@@ -191,6 +234,11 @@ public final class PaperWebData implements WebData {
                             entry.rating().displayRating(), belt(ladder.belt(entry.rating().rating())),
                             dan.isPresent() ? dan.getAsInt() : null, entry.rating().wins(), entry.rating().losses());
                 }).toList())));
+    }
+
+    @Override
+    public WebModel.Live live() {
+        return live.get();
     }
 
     @Override

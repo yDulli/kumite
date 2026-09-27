@@ -144,6 +144,70 @@ final class OgImages {
         });
     }
 
+    /** Width and height of the player card (for signatures and posts). */
+    static final int CARD_WIDTH = 1200;
+    static final int CARD_HEIGHT = 400;
+
+    /** A wide card of a player: face, name, best belt and rating, record – for forum signatures and posts. */
+    byte[] card(WebModel.ServerInfo server, WebModel.PlayerProfile profile) {
+        BufferedImage image = new BufferedImage(CARD_WIDTH, CARD_HEIGHT, BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = image.createGraphics();
+        try {
+            prepare(graphics);
+            graphics.setColor(BACKGROUND);
+            graphics.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+            graphics.setColor(LINE);
+            graphics.setStroke(new BasicStroke(2f));
+            graphics.draw(new RoundRectangle2D.Float(1, 1, CARD_WIDTH - 2, CARD_HEIGHT - 2, 12, 12));
+            WebModel.KitStanding best = best(profile);
+            Color accent = best != null ? color(best.rating().belt().color(), RED) : RED;
+            graphics.setColor(accent);
+            graphics.fillRect(0, 0, 8, CARD_HEIGHT);
+            face(graphics, UUID.fromString(profile.uuid()), 60, 60, 280, accent);
+            int x = 400;
+            text(graphics, bold, profile.name(), x, 130, 80, WHITE, CARD_WIDTH - x - 60);
+            if (best != null) {
+                String kit = server.kit(best.kit()).map(WebModel.KitInfo::name).orElse(best.kit());
+                chip(graphics, best.rating().belt().name() + " · " + best.rating().rating() + " · " + kit, x, 160, accent);
+            }
+            stat(graphics, texts.get(Message.WEB_IMAGE_MATCHES), String.valueOf(profile.total().matches()), x, 305);
+            stat(graphics, texts.get(Message.WEB_IMAGE_WINS), String.valueOf(profile.total().wins()), x + 250, 305);
+            stat(graphics, texts.get(Message.WEB_IMAGE_WIN_RATE), profile.total().winRate() + "%", x + 500, 305);
+            if (medium != null) {
+                graphics.setFont(medium.deriveFont(24f));
+                graphics.setColor(MUTED);
+                String brand = server.name();
+                graphics.drawString(brand, CARD_WIDTH - 60 - graphics.getFontMetrics().stringWidth(brand), 60);
+            }
+        } catch (RuntimeException e) {
+            log.debug(DebugCategory.WEB, () -> "Card drawn partly: " + e);
+        } finally {
+            graphics.dispose();
+        }
+        return Avatars.encode(image);
+    }
+
+    /** Two players against each other: faces, names and the record between them. */
+    byte[] versus(WebModel.ServerInfo server, WebModel.Versus versus) {
+        return draw(server, graphics -> {
+            UUID first = UUID.fromString(versus.first().uuid());
+            UUID second = UUID.fromString(versus.second().uuid());
+            boolean firstLeads = versus.firstWins() > versus.secondWins();
+            boolean secondLeads = versus.secondWins() > versus.firstWins();
+            face(graphics, first, 64, 190, 220, firstLeads ? GOLD : new Color(0x2A2B31));
+            face(graphics, second, WIDTH - 64 - 220, 190, 220, secondLeads ? GOLD : new Color(0x2A2B31));
+            text(graphics, bold, versus.first().name(), 64, 480, 44, firstLeads ? GOLD : WHITE, 420);
+            int nameWidth = Math.min(width(bold, versus.second().name(), 44), 420);
+            text(graphics, bold, versus.second().name(), WIDTH - 64 - nameWidth, 480, 44, secondLeads ? GOLD : WHITE, 420);
+            String record = versus.firstWins() + " – " + versus.secondWins();
+            int recordWidth = Math.min(width(bold, record, 110), 400);
+            text(graphics, bold, record, (WIDTH - recordWidth) / 2, 350, 110, WHITE, 400);
+            String draws = texts.get(Message.WEB_IMAGE_VS_DRAWS, placeholder("draws", versus.draws()));
+            int drawsWidth = Math.min(width(medium, draws, 28), 400);
+            text(graphics, medium, draws, (WIDTH - drawsWidth) / 2, 410, 28, MUTED, 400);
+        });
+    }
+
     byte[] leaderboard(WebModel.ServerInfo server, WebModel.Leaderboard board) {
         return draw(server, graphics -> {
             WebModel.KitInfo kit = server.kit(board.kit()).orElse(new WebModel.KitInfo(board.kit(), board.kit(), null, false));
@@ -174,9 +238,7 @@ final class OgImages {
         BufferedImage image = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = image.createGraphics();
         try {
-            graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            graphics.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+            prepare(graphics);
             graphics.setColor(BACKGROUND);
             graphics.fillRect(0, 0, WIDTH, HEIGHT);
             // Flat like the pages: a thin brand line at the top, the mark and the word, a line below the header.
@@ -200,6 +262,12 @@ final class OgImages {
             graphics.dispose();
         }
         return Avatars.encode(image);
+    }
+
+    private static void prepare(Graphics2D graphics) {
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        graphics.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
     }
 
     /** The brand word with wide letter spacing. */

@@ -1,4 +1,4 @@
-// A tiny router for the four pages: the history API plus path matching. Enough here, and nothing to keep up with.
+// A tiny router for the few pages: the history API plus path matching. Enough here, and nothing to keep up with.
 import { type AnchorHTMLAttributes, type MouseEvent, useEffect, useState } from 'react';
 
 export type Route =
@@ -6,6 +6,8 @@ export type Route =
   | { page: 'player'; name: string }
   | { page: 'match'; id: string }
   | { page: 'leaderboard'; kit: string | null; season: number | null }
+  | { page: 'live' }
+  | { page: 'versus'; first: string; second: string }
   | { page: 'missing' };
 
 const NAVIGATE = 'kumite:navigate';
@@ -16,6 +18,9 @@ export function parse(path: string, search = ''): Route {
   if (clean === '/') return { page: 'home' };
   let match = clean.match(/^\/player\/([^/]+)$/);
   if (match) return { page: 'player', name: decodeURIComponent(match[1]) };
+  if (clean === '/live') return { page: 'live' };
+  match = clean.match(/^\/vs\/([^/]+)\/([^/]+)$/);
+  if (match) return { page: 'versus', first: decodeURIComponent(match[1]), second: decodeURIComponent(match[2]) };
   match = clean.match(/^\/match\/([^/]+)$/);
   if (match) return { page: 'match', id: match[1] };
   match = clean.match(/^\/leaderboard(?:\/([^/]+))?$/);

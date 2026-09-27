@@ -1273,6 +1273,16 @@ web:
     title: "<kit> leaderboard · <server>"
     # Placeholders: <kit> <season> <leader>
     description: "The best <kit> players of <season>. First place: <leader>."
+  live:
+    # Placeholders: <server>
+    title: "Live · <server>"
+    # Placeholders: <matches> <online>
+    description: "<matches> matches running, <online> players online."
+  versus:
+    # Placeholders: <first> <second> <server>
+    title: "<first> vs <second> · <server>"
+    # Placeholders: <first> <second> <firstwins> <secondwins> <draws>
+    description: "<first> <firstwins> – <secondwins> <second> · draws: <draws>"
   not-found:
     # Placeholders: <server>
     title: "Not found · <server>"
@@ -1293,7 +1303,37 @@ web:
     win-rate: "WIN RATE"
     # Placeholders: <kit>
     top: "TOP <kit>"
+    # Placeholders: <draws>
+    vs-draws: "DRAWS: <draws>"
     tagline: "Practice, perfected."
+
+# /profile [player]: links to the web pages.
+profile:
+  # Placeholders: <player> <page> <card> (buttons)
+  links: "<prefix><text>Profile of</text> <accent><player></accent><text>:</text> <page><accent>[Web profile]</accent></page> <card><accent>[Player card]</accent></card>"
+  unavailable: "<prefix><muted>The web pages are not set up on this server.</muted>"
+
+# /spectate without a name: the running matches.
+live:
+  menu:
+    title: "<brand><bold>Live</bold></brand> <dark_gray>» running matches</dark_gray>"
+    # Placeholders: <matches>
+    info: |-
+      <brand><bold>Live matches</bold></brand>
+      <muted>▪ Running:</muted> <accent><matches></accent>
+      <muted>Click a match to watch it</muted>
+    # Placeholders: <kit> <mode> <players> <time> <score> <spectators>
+    match: |-
+      <kit> <dark_gray>·</dark_gray> <mode>
+      <dark_gray><st>                         </st></dark_gray>
+      <text><players></text>
+      <muted>▪ Time:</muted> <accent><time></accent>  <muted>▪ Score:</muted> <accent><score></accent>
+      <muted>▪ Watching:</muted> <accent><spectators></accent>
+
+      <accent>▸ Click</accent> <muted>to watch</muted>
+    empty: |-
+      <muted>No match is running</muted>
+      <muted>Matches appear here as soon as they start</muted>
 
 # Chat, join and quit messages (config.yml → chat). An empty text ("") hides a join or quit message.
 chat:
@@ -1480,6 +1520,9 @@ hotbar:
     party: |-
       <brand><bold>Party</bold></brand> <muted>· right-click</muted>
       <muted>Create a party or answer invites</muted>
+    live: |-
+      <frost><bold>Live matches</bold></frost> <muted>· right-click</muted>
+      <muted>Watch running matches</muted>
     kit-editor: |-
       <frost><bold>Kit editor</bold></frost> <muted>· right-click</muted>
       <muted>Arrange your kits</muted>

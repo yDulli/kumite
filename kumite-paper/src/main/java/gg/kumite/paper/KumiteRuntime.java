@@ -71,7 +71,9 @@ import gg.kumite.paper.storage.SettingsRepository;
 import gg.kumite.paper.storage.StatsRepository;
 import gg.kumite.paper.storage.StorageSettings;
 import gg.kumite.paper.util.BundledResources;
+import gg.kumite.paper.web.LiveSnapshots;
 import gg.kumite.paper.web.PaperWebData;
+import gg.kumite.paper.web.WebCommands;
 import gg.kumite.paper.web.WebService;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.io.IOException;
@@ -230,7 +232,7 @@ public final class KumiteRuntime {
                 () -> config.get().matches(), log);
         duels.start();
         MatchCommands matchCommands = new MatchCommands(matches, queues, duels, kits, matchRepository, messages,
-                scheduler, log);
+                scheduler, menus, log);
         LobbyCommands lobbyCommands = new LobbyCommands(lobby, messages, log);
         RankedCommands rankedCommands = new RankedCommands(ratings, seasons, leaderboards, display, kits, players,
                 statsRepository, ratingRepository, matchRepository, messages, menus, scheduler, log);
@@ -252,11 +254,14 @@ public final class KumiteRuntime {
         holograms.start();
         HologramCommands hologramCommands = new HologramCommands(holograms, kits, messages, log);
         // The web pages read from their own threads: kits are copied for them, texts come as plain text.
+        LiveSnapshots live = new LiveSnapshots(matches, queues, kits);
+        scheduler.runSyncTimer(() -> guarded(log, "take the live snapshot for the web pages", live::update), 20, 20);
         PaperWebData webData = new PaperWebData(kits, seasons, leaderboards, players, ratingRepository, statsRepository,
-                matchRepository, ranked::get, () -> config.get().web().name(), messages::language);
+                matchRepository, ranked::get, () -> config.get().web().name(), messages::language, live::get);
         WebService web = new WebService(webData, (message, placeholders) ->
                 PlainTextComponentSerializer.plainText().serialize(messages.render(message, placeholders)), log);
         web.apply(config.get().web());
+        WebCommands webCommands = new WebCommands(() -> config.get().web(), messages);
         // Admins may change kits without a reload: keep the web copy fresh.
         scheduler.runSyncTimer(() -> guarded(log, "refresh the kits of the web pages", web::refresh), 600, 600);
         // A new activity changes the hotbar, the sidebar and who is in the lobby. These run in the middle of match
@@ -316,7 +321,7 @@ public final class KumiteRuntime {
                 event.registrar().register(command.node(), command.description(), List.of());
             }
             for (CommandRegistration command : List.of(settingsCommand.command(), partyCommands.command(),
-                    botCommands.command())) {
+                    botCommands.command(), webCommands.command())) {
                 event.registrar().register(command.node(), command.description(), List.of());
             }
         });

@@ -33,6 +33,23 @@ final class PageMeta {
                 texts.get(Message.WEB_HOME_DESCRIPTION, placeholder("server", server.name())), "/og/server.png", "/", 200);
     }
 
+    Meta live(WebModel.ServerInfo server, WebModel.Live live) {
+        return new Meta(texts.get(Message.WEB_LIVE_TITLE, placeholder("server", server.name())),
+                texts.get(Message.WEB_LIVE_DESCRIPTION, placeholder("matches", live.matches().size()),
+                        placeholder("online", live.online())), "/og/server.png", "/live", 200);
+    }
+
+    Meta versus(WebModel.ServerInfo server, WebModel.Versus versus) {
+        String first = versus.first().name();
+        String second = versus.second().name();
+        return new Meta(texts.get(Message.WEB_VERSUS_TITLE, placeholder("first", first), placeholder("second", second),
+                placeholder("server", server.name())),
+                texts.get(Message.WEB_VERSUS_DESCRIPTION, placeholder("first", first), placeholder("second", second),
+                        placeholder("firstwins", versus.firstWins()), placeholder("secondwins", versus.secondWins()),
+                        placeholder("draws", versus.draws())),
+                "/og/vs/" + first + "/" + second + ".png", "/vs/" + first + "/" + second, 200);
+    }
+
     Meta notFound(WebModel.ServerInfo server, String path) {
         return new Meta(texts.get(Message.WEB_NOT_FOUND_TITLE, placeholder("server", server.name())),
                 texts.get(Message.WEB_HOME_DESCRIPTION, placeholder("server", server.name())), "/og/server.png", path, 404);

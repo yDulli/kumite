@@ -82,6 +82,11 @@ export interface HistoryItem {
   ratingAfter: number | null;
 }
 
+export interface RatingPoint {
+  at: number;
+  rating: number;
+}
+
 export interface PlayerProfile {
   uuid: string;
   name: string;
@@ -89,6 +94,62 @@ export interface PlayerProfile {
   total: Record;
   kits: KitStanding[];
   history: HistoryItem[];
+  ratingHistory: { [kit: string]: RatingPoint[] };
+}
+
+export interface PlayerRef {
+  uuid: string;
+  name: string;
+}
+
+export interface VersusMatch {
+  matchId: string;
+  kit: string;
+  mode: string;
+  ranked: boolean;
+  endedAt: number;
+  durationMs: number;
+  result: 'win' | 'loss' | 'draw' | 'aborted';
+}
+
+export interface Versus {
+  first: PlayerRef;
+  second: PlayerRef;
+  firstWins: number;
+  secondWins: number;
+  draws: number;
+  matches: VersusMatch[];
+}
+
+export interface LivePlayer {
+  uuid: string;
+  name: string;
+  bot: boolean;
+}
+
+export interface LiveMatch {
+  kit: string;
+  mode: string;
+  ranked: boolean;
+  startedAt: number;
+  score: string;
+  spectators: number;
+  teams: LivePlayer[][];
+}
+
+export interface LiveQueue {
+  kit: string;
+  unranked: number;
+  ranked: number;
+  duo: number;
+}
+
+export interface Live {
+  online: number;
+  maxPlayers: number;
+  matches: LiveMatch[];
+  queues: LiveQueue[];
+  updatedAt: number;
 }
 
 export interface Combat {
@@ -183,6 +244,42 @@ export function useApi<T>(path: string | null): Loaded<T> {
     };
   }, [path]);
   return loaded;
+}
+
+/** Loads an API path again every {@code everyMs}; keeps showing the last data while reloading. */
+export function usePolling<T>(path: string, everyMs: number): Loaded<T> {
+  const [loaded, setLoaded] = useState<Loaded<T>>({ state: 'loading' });
+  useEffect(() => {
+    let current = true;
+    const load = () =>
+      fetch(path, { headers: { Accept: 'application/json' } })
+        .then(async (response) => {
+          if (!current) return;
+          if (response.ok) {
+            setLoaded({ state: 'ready', data: (await response.json()) as T });
+          } else if (response.status === 404) {
+            setLoaded({ state: 'missing' });
+          }
+        })
+        .catch(() => current && setLoaded((previous) => (previous.state === 'ready' ? previous : { state: 'error' })));
+    load();
+    const timer = window.setInterval(load, everyMs);
+    return () => {
+      current = false;
+      window.clearInterval(timer);
+    };
+  }, [path, everyMs]);
+  return loaded;
+}
+
+/** The current time, updated every second (for running clocks). */
+export function useNow(): number {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now;
 }
 
 export const avatar = (uuid: string) => `/avatar/${uuid}.png`;

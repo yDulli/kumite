@@ -1,11 +1,12 @@
-import { Calendar, ChevronRight, Layers, Users } from 'lucide-react';
-import type { ServerInfo } from '../api';
+import { Activity, Calendar, ChevronRight, Layers, Users } from 'lucide-react';
+import { type Live, type ServerInfo, usePolling } from '../api';
 import { Icon, KitName, Panel, Search, Tag } from '../components';
 import { t } from '../i18n';
 import { Link } from '../router';
 
 export function Home({ server }: { server: ServerInfo }) {
   const season = server.seasons.find((entry) => entry.id === server.currentSeason);
+  const live = usePolling<Live>('/api/live', 15000);
   return (
     <>
       <section className="intro">
@@ -13,6 +14,12 @@ export function Home({ server }: { server: ServerInfo }) {
         <p className="muted">{t().tagline}</p>
         <div className="tags">
           <Tag icon={Calendar}>{season ? season.name : t().noSeason}</Tag>
+          {live.state === 'ready' && (
+            <Link href="/live" className="tag tag-link">
+              <Icon icon={Activity} size={12} />
+              {t().matchesLive(live.data.matches.length)} · {live.data.online} {t().online}
+            </Link>
+          )}
         </div>
         <Search big />
       </section>

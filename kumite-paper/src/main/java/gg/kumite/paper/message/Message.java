@@ -395,6 +395,11 @@ public enum Message {
     WEB_LEADERBOARD_TITLE("web.leaderboard.title", "kit", "server"),
     WEB_LEADERBOARD_DESCRIPTION("web.leaderboard.description", "kit", "season", "leader"),
     WEB_NOT_FOUND_TITLE("web.not-found.title", "server"),
+    WEB_LIVE_TITLE("web.live.title", "server"),
+    WEB_VERSUS_TITLE("web.versus.title", "first", "second", "server"),
+    WEB_VERSUS_DESCRIPTION("web.versus.description", "first", "second", "firstwins", "secondwins", "draws"),
+    WEB_IMAGE_VS_DRAWS("web.image.vs-draws", "draws"),
+    WEB_LIVE_DESCRIPTION("web.live.description", "matches", "online"),
     WEB_MODE_SOLO("web.mode.solo"),
     WEB_MODE_DUO("web.mode.duo"),
     WEB_MODE_PARTY("web.mode.party"),
@@ -409,6 +414,14 @@ public enum Message {
     WEB_IMAGE_WIN_RATE("web.image.win-rate"),
     WEB_IMAGE_TOP("web.image.top", "kit"),
     WEB_IMAGE_TAGLINE("web.image.tagline"),
+
+    PROFILE_LINKS("profile.links", "player", "page", "card"),
+    PROFILE_UNAVAILABLE("profile.unavailable"),
+
+    LIVE_MENU_TITLE("live.menu.title"),
+    LIVE_MENU_INFO("live.menu.info", "matches"),
+    LIVE_MENU_MATCH("live.menu.match", "kit", "mode", "players", "time", "score", "spectators"),
+    LIVE_MENU_EMPTY("live.menu.empty"),
 
     CHAT_FORMAT("chat.format", "rank", "player", "message"),
     CHAT_JOIN("chat.join", "player"),

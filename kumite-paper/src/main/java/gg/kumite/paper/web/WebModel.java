@@ -1,6 +1,7 @@
 package gg.kumite.paper.web;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -69,9 +70,34 @@ public final class WebModel {
                               String result, List<String> opponents, Integer ratingBefore, Integer ratingAfter) {
     }
 
-    /** {@code /api/players/<name>}. */
+    /** A rating at a point in time (epoch millis). */
+    public record RatingPoint(long at, int rating) {
+    }
+
+    /**
+     * {@code /api/players/<name>}.
+     *
+     * @param ratingHistory per ranked kit of the season: the rating over time, oldest first
+     */
     public record PlayerProfile(String uuid, String name, SeasonInfo season, Record total, List<KitStanding> kits,
-                                List<HistoryItem> history) {
+                                List<HistoryItem> history, Map<String, List<RatingPoint>> ratingHistory) {
+    }
+
+    public record PlayerRef(String uuid, String name) {
+    }
+
+    /**
+     * A match of a head to head.
+     *
+     * @param result win, loss, draw or aborted – from the first player's view
+     */
+    public record VersusMatch(String matchId, String kit, String mode, boolean ranked, long endedAt, long durationMs,
+                              String result) {
+    }
+
+    /** {@code /api/versus/<a>/<b>}: two players' record against each other and their latest duels. */
+    public record Versus(PlayerRef first, PlayerRef second, int firstWins, int secondWins, int draws,
+                         List<VersusMatch> matches) {
     }
 
     /**
@@ -101,6 +127,27 @@ public final class WebModel {
 
     public record LeaderboardRow(int position, String uuid, String name, int rating, BeltInfo belt, Integer dan,
                                  int wins, int losses) {
+    }
+
+    /** A player of a running match; {@code bot} for practice bots (no profile). */
+    public record LivePlayer(String uuid, String name, boolean bot) {
+    }
+
+    /**
+     * A running match.
+     *
+     * @param startedAt epoch millis of the first fight (or of the start while counting down)
+     */
+    public record LiveMatch(String kit, String mode, boolean ranked, long startedAt, String score, int spectators,
+                            List<List<LivePlayer>> teams) {
+    }
+
+    /** Players waiting in the queues of a kit. */
+    public record LiveQueue(String kit, int unranked, int ranked, int duo) {
+    }
+
+    /** {@code /api/live}: what is happening right now. */
+    public record Live(int online, int maxPlayers, List<LiveMatch> matches, List<LiveQueue> queues, long updatedAt) {
     }
 
     /** {@code /api/leaderboards/<kit>?season=<id>}. */

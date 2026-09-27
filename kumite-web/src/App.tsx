@@ -4,8 +4,10 @@ import { Header, Load, Message } from './components';
 import { setLanguage, t } from './i18n';
 import { Home } from './pages/Home';
 import { Leaderboard } from './pages/Leaderboard';
+import { Live } from './pages/Live';
 import { Match } from './pages/Match';
 import { Player } from './pages/Player';
+import { Versus } from './pages/Versus';
 import { type Route, useRoute } from './router';
 
 export function App() {
@@ -47,6 +49,10 @@ function Page({ route, server }: { route: Route; server: ServerInfo }) {
       return <Match key={route.id} server={server} id={route.id} />;
     case 'leaderboard':
       return <Leaderboard server={server} kit={route.kit} season={route.season} />;
+    case 'live':
+      return <Live server={server} />;
+    case 'versus':
+      return <Versus key={`${route.first}/${route.second}`} server={server} first={route.first} second={route.second} />;
     case 'missing':
       return <Message title={t().notFoundTitle} text={t().notFoundText} />;
   }
@@ -62,6 +68,10 @@ function title(route: Route, server: ServerInfo): string {
       const kit = server.kits.find((entry) => entry.id === route.kit);
       return `${kit ? `${kit.name} · ` : ''}${t().leaderboards} · ${server.name}`;
     }
+    case 'live':
+      return `${t().live} · ${server.name}`;
+    case 'versus':
+      return `${route.first} vs ${route.second} · ${server.name}`;
     case 'missing':
       return `${t().notFoundTitle} · ${server.name}`;
     default:

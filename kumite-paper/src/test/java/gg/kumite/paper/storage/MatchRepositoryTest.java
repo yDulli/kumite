@@ -82,6 +82,23 @@ class MatchRepositoryTest {
         assertThat(matches.find("01J8Z3K9Q7W5X2V4B6N8M0P1R4").join().orElseThrow().winnerTeam()).isNull();
         assertThat(matches.find("01J8Z3K9Q7W5X2V4B6N8M0P1ZZ").join()).isEmpty();
 
+        // Head to head, newest first: the draw ended last, Winner won the other two.
+        List<MatchRepository.VersusMatch> duels = matches.versus(winner, loser, 10).join();
+        assertThat(duels).extracting(MatchRepository.VersusMatch::result).containsExactly("draw", "win", "win");
+        assertThat(matches.versus(loser, winner, 10).join()).extracting(MatchRepository.VersusMatch::result)
+                .containsExactly("draw", "loss", "loss");
+        assertThat(matches.versus(winner, UUID.randomUUID(), 10).join()).isEmpty();
+
+        // Rating history: a ranked match in season 7 gives the rating before and after.
+        matches.save(new MatchRecord("01J8Z3K9Q7W5X2V4B6N8M0P1S0", "nodebuff", "dojo", true, 7, 4_000, 64_000, 0,
+                EndReason.VICTORY, List.of(
+                new MatchRecord.Participant(winner, "Winner", 0, 1500, 1520, summary, 20, null),
+                new MatchRecord.Participant(loser, "Loser", 1, 1500, 1480, summary, 0, null)))).join();
+        assertThat(matches.ratingHistory(winner, 7).join()).containsExactly(
+                new MatchRepository.RatingPoint("nodebuff", 4_000, 1500),
+                new MatchRepository.RatingPoint("nodebuff", 64_000, 1520));
+        assertThat(matches.ratingHistory(winner, 8).join()).isEmpty();
+
         String table = database.table("matches");
         database.withConnection(connection -> {
             try (PreparedStatement statement = connection.prepareStatement(

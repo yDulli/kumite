@@ -1,5 +1,8 @@
 import {
+  ArrowLeftRight,
   Calendar,
+  ChartLine,
+  IdCard,
   Clock,
   Crosshair,
   Flame,
@@ -12,11 +15,13 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
-import { type HistoryItem, type KitStanding, type PlayerProfile, type ServerInfo, useApi } from '../api';
+import { type CSSProperties, type FormEvent, useState } from 'react';
+import { type HistoryItem, type KitStanding, type PlayerProfile, type RatingPoint, type ServerInfo, useApi } from '../api';
+import { RatingChart, Sparkline } from '../chart';
 import { Avatar, BeltTag, Icon, KitName, Load, Panel, Stat, Tag } from '../components';
 import { ago, duration, signed } from '../format';
 import { t } from '../i18n';
-import { Link } from '../router';
+import { Link, navigate } from '../router';
 
 export function Player({ server, name }: { server: ServerInfo; name: string }) {
   const loaded = useApi<PlayerProfile>(`/api/players/${encodeURIComponent(name)}`);
@@ -43,6 +48,13 @@ function Profile({ server, profile }: { server: ServerInfo; profile: PlayerProfi
             {profile.season && <Tag icon={Calendar}>{profile.season.name}</Tag>}
           </div>
         </div>
+        <div className="player-actions">
+          <a className="button" href={`/card/${profile.name}.png`} target="_blank" rel="noreferrer" title={t().cardHint}>
+            <Icon icon={IdCard} />
+            {t().card}
+          </a>
+          <Compare name={profile.name} />
+        </div>
       </section>
       <div className="stats">
         <Stat icon={Swords} label={t().matches} value={total.matches} />
@@ -66,12 +78,13 @@ function Profile({ server, profile }: { server: ServerInfo; profile: PlayerProfi
             </thead>
             <tbody>
               {profile.kits.map((standing) => (
-                <Standing key={standing.kit} server={server} standing={standing} />
+                <Standing key={standing.kit} server={server} standing={standing} history={profile.ratingHistory[standing.kit]} />
               ))}
             </tbody>
           </table>
         </Panel>
       )}
+      <RatingHistory server={server} profile={profile} />
       <Panel icon={Clock} title={t().recentMatches} aside={profile.history.length || undefined}>
         {profile.history.length === 0 ? (
           <p className="panel-body muted">{t().noMatches}</p>
@@ -87,7 +100,70 @@ function Profile({ server, profile }: { server: ServerInfo; profile: PlayerProfi
   );
 }
 
-function Standing({ server, standing }: { server: ServerInfo; standing: KitStanding }) {
+/** Compare with another player: a small field that opens the head to head. */
+function Compare({ name }: { name: string }) {
+  const [other, setOther] = useState('');
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const clean = other.trim();
+    if (/^[A-Za-z0-9_]{1,16}$/.test(clean) && clean.toLowerCase() !== name.toLowerCase()) {
+      navigate(`/vs/${name}/${clean}`);
+    }
+  };
+  return (
+    <form className="search compare" onSubmit={submit}>
+      <Icon icon={ArrowLeftRight} />
+      <input
+        value={other}
+        onChange={(event) => setOther(event.target.value)}
+        placeholder={t().compareWith}
+        aria-label={t().compare}
+        maxLength={16}
+        autoComplete="off"
+        spellCheck={false}
+      />
+    </form>
+  );
+}
+
+/** The season's rating over time, one kit at a time. */
+function RatingHistory({ server, profile }: { server: ServerInfo; profile: PlayerProfile }) {
+  const kits = Object.keys(profile.ratingHistory).filter((kit) => profile.ratingHistory[kit].length >= 2);
+  const [selected, setSelected] = useState<string | null>(null);
+  if (kits.length === 0) {
+    return null;
+  }
+  const kit = selected && kits.includes(selected) ? selected : kits[0];
+  const info = server.kits.find((entry) => entry.id === kit);
+  return (
+    <Panel icon={ChartLine} title={t().ratingHistory}>
+      {kits.length > 1 && (
+        <nav className="segmented panel-tabs">
+          {kits.map((id) => {
+            const entry = server.kits.find((candidate) => candidate.id === id);
+            return (
+              <button
+                key={id}
+                type="button"
+                className={id === kit ? 'segment segment-active' : 'segment'}
+                style={{ '--swatch': entry?.color ?? '#8b8d94' } as CSSProperties}
+                onClick={() => setSelected(id)}
+              >
+                <span className="swatch" />
+                {entry?.name ?? id}
+              </button>
+            );
+          })}
+        </nav>
+      )}
+      <div className="panel-body">
+        <RatingChart points={profile.ratingHistory[kit]} color={info?.color ?? undefined} />
+      </div>
+    </Panel>
+  );
+}
+
+function Standing({ server, standing, history }: { server: ServerInfo; standing: KitStanding; history?: RatingPoint[] }) {
   const kit = server.kits.find((entry) => entry.id === standing.kit);
   const rating = standing.rating;
   const record = standing.record;
@@ -97,6 +173,7 @@ function Standing({ server, standing }: { server: ServerInfo; standing: KitStand
       <div className="tags">
         <span className="rating">{rating.rating}</span>
         {rating.belt && <BeltTag belt={rating.belt} dan={rating.dan} />}
+        {history && <Sparkline points={history} />}
       </div>
     );
   } else if (rating) {

@@ -14,6 +14,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -57,7 +58,8 @@ class WebServerTest {
             return CompletableFuture.completedFuture(Optional.of(new WebModel.PlayerProfile(BOT.toString(), "KumiteBot",
                     server().seasons().getFirst(), record, List.of(new WebModel.KitStanding("nodebuff", record, rating)),
                     List.of(new WebModel.HistoryItem(MATCH_ID, "nodebuff", "1v1", true, 61_000, 60_000, "win",
-                            List.of("KumiteRival"), 1600, 1612)))));
+                            List.of("KumiteRival"), 1600, 1612)),
+                    Map.of("nodebuff", List.of(new WebModel.RatingPoint(1_000, 1600), new WebModel.RatingPoint(61_000, 1612))))));
         }
 
         @Override
@@ -73,6 +75,16 @@ class WebServerTest {
         }
 
         @Override
+        public CompletableFuture<Optional<WebModel.Versus>> versus(String first, String second) {
+            if (!first.equalsIgnoreCase("KumiteBot") || !second.equalsIgnoreCase("KumiteRival")) {
+                return CompletableFuture.completedFuture(Optional.empty());
+            }
+            return CompletableFuture.completedFuture(Optional.of(new WebModel.Versus(
+                    new WebModel.PlayerRef(BOT.toString(), "KumiteBot"), new WebModel.PlayerRef(RIVAL.toString(), "KumiteRival"),
+                    3, 1, 1, List.of(new WebModel.VersusMatch(MATCH_ID, "nodebuff", "1v1", true, 61_000, 60_000, "win")))));
+        }
+
+        @Override
         public CompletableFuture<Optional<WebModel.Leaderboard>> leaderboard(String kit, OptionalInt season) {
             if (!kit.equals("nodebuff")) {
                 return CompletableFuture.completedFuture(Optional.empty());
@@ -81,6 +93,14 @@ class WebServerTest {
                     server().seasons().getFirst(), 2, List.of(
                     new WebModel.LeaderboardRow(1, BOT.toString(), "KumiteBot", 1612, null, 10, 4, 1),
                     new WebModel.LeaderboardRow(2, RIVAL.toString(), "KumiteRival", 1588, null, 9, 1, 4)))));
+        }
+
+        @Override
+        public WebModel.Live live() {
+            return new WebModel.Live(2, 20, List.of(new WebModel.LiveMatch("nodebuff", "1v1", true, 1_000, "0–0", 1,
+                    List.of(List.of(new WebModel.LivePlayer(BOT.toString(), "KumiteBot", false)),
+                            List.of(new WebModel.LivePlayer(RIVAL.toString(), "KumiteRival", false))))),
+                    List.of(new WebModel.LiveQueue("nodebuff", 1, 0, 0)), 5_000);
         }
 
         @Override
@@ -136,6 +156,11 @@ class WebServerTest {
         assertThat(text(get("/api/leaderboards/nodebuff?season=1"))).contains("\"position\":2");
         assertThat(get("/api/leaderboards/nodebuff?season=abc").statusCode()).isEqualTo(404);
         assertThat(get("/api/leaderboards/unknown").statusCode()).isEqualTo(404);
+        assertThat(text(get("/api/players/KumiteBot"))).contains("\"ratingHistory\":{\"nodebuff\":[{\"at\":1000,\"rating\":1600}");
+        assertThat(text(get("/api/versus/KumiteBot/KumiteRival"))).contains("\"firstWins\":3").contains("\"draws\":1");
+        assertThat(get("/api/versus/KumiteBot/Nobody").statusCode()).isEqualTo(404);
+        assertThat(get("/api/versus/KumiteBot/..").statusCode()).isEqualTo(404);
+        assertThat(text(get("/api/live"))).contains("\"online\":2").contains("\"score\":\"0–0\"");
     }
 
     @Test
@@ -168,6 +193,10 @@ class WebServerTest {
         assertThat(text(get("/match/" + MATCH_ID))).contains("/og/match/" + MATCH_ID + ".png");
         assertThat(text(get("/leaderboard/nodebuff"))).contains("/og/leaderboard/nodebuff.png");
         assertThat(text(get("/"))).contains("<title>web.home.title</title>");
+        assertThat(text(get("/live"))).contains("<title>web.live.title</title>");
+        assertThat(text(get("/vs/KumiteBot/KumiteRival"))).contains("<title>web.versus.title</title>")
+                .contains("/og/vs/KumiteBot/KumiteRival.png");
+        assertThat(get("/vs/KumiteBot/Nobody").statusCode()).isEqualTo(404);
 
         HttpResponse<byte[]> unknown = get("/player/%3Cscript%3Ealert(1)%3C%2Fscript%3E");
         assertThat(unknown.statusCode()).isEqualTo(404);
@@ -209,8 +238,15 @@ class WebServerTest {
         assertThat(faceImage.getWidth()).isEqualTo(Avatars.SIZE);
         assertThat(get("/avatar/nope.png").statusCode()).isEqualTo(404);
 
+        HttpResponse<byte[]> card = get("/card/KumiteBot.png");
+        assertThat(card.statusCode()).isEqualTo(200);
+        BufferedImage cardImage = ImageIO.read(new ByteArrayInputStream(card.body()));
+        assertThat(cardImage.getWidth()).isEqualTo(OgImages.CARD_WIDTH);
+        assertThat(cardImage.getHeight()).isEqualTo(OgImages.CARD_HEIGHT);
+        assertThat(get("/card/Nobody.png").statusCode()).isEqualTo(404);
+
         for (String path : List.of("/og/server.png", "/og/player/KumiteBot.png", "/og/match/" + MATCH_ID + ".png",
-                "/og/leaderboard/nodebuff.png")) {
+                "/og/leaderboard/nodebuff.png", "/og/vs/KumiteBot/KumiteRival.png")) {
             HttpResponse<byte[]> image = get(path);
             assertThat(image.statusCode()).as(path).isEqualTo(200);
             BufferedImage preview = ImageIO.read(new ByteArrayInputStream(image.body()));

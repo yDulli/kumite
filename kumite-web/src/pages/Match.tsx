@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   Apple,
+  ArrowLeftRight,
   Calendar,
   CircleDot,
   Clock,
@@ -42,6 +43,11 @@ function MatchPage({ server, match }: { server: ServerInfo; match: MatchData }) 
         ? t().aborted
         : t().draw;
   const versus = match.teams.length === 2;
+  // Two single players (not a bot fight): offer their head to head.
+  const duel =
+    versus && match.teams[0].length === 1 && match.teams[1].length === 1 && match.mode !== 'bot'
+      ? [match.teams[0][0].name, match.teams[1][0].name]
+      : null;
   return (
     <>
       <section className="match-head">
@@ -71,6 +77,12 @@ function MatchPage({ server, match }: { server: ServerInfo; match: MatchData }) 
             <Icon icon={Calendar} size={13} />
             {date(match.endedAt)}
           </span>
+          {duel && (
+            <Link href={`/vs/${duel[0]}/${duel[1]}`} className="meta link">
+              <Icon icon={ArrowLeftRight} size={13} />
+              {t().headToHead}
+            </Link>
+          )}
         </div>
       </section>
       <div className={versus ? 'teams teams-versus' : 'teams'}>

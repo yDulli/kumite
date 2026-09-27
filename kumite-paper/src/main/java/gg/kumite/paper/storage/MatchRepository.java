@@ -11,10 +11,12 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -276,6 +278,75 @@ public final class MatchRepository {
                 }
             }
             return List.copyOf(entries.values());
+        });
+    }
+
+    /** A rating at a point in time: before the first ranked match of a season, then after each one. */
+    public record RatingPoint(String kit, long at, int rating) {
+    }
+
+    /** A player's ranked ratings of a season over time, per kit in order (for the rating chart). */
+    public CompletableFuture<List<RatingPoint>> ratingHistory(UUID player, int season) {
+        return database.supplyAsync(connection -> {
+            List<RatingPoint> points = new ArrayList<>();
+            try (PreparedStatement statement = connection.prepareStatement("SELECT m.kit, m.started_at, m.ended_at,"
+                    + " mp.rating_before, mp.rating_after FROM " + matchPlayers + " mp JOIN " + matches
+                    + " m ON m.id = mp.match_id WHERE mp.player = ? AND m.ranked = ? AND m.season = ?"
+                    + " AND mp.rating_after IS NOT NULL ORDER BY m.ended_at, m.id LIMIT 5000")) {
+                statement.setString(1, player.toString());
+                statement.setBoolean(2, true);
+                statement.setInt(3, season);
+                Set<String> started = new HashSet<>();
+                try (ResultSet rows = statement.executeQuery()) {
+                    while (rows.next()) {
+                        String kit = rows.getString(1);
+                        int before = rows.getInt(4);
+                        if (!rows.wasNull() && started.add(kit)) {
+                            points.add(new RatingPoint(kit, rows.getLong(2), before));
+                        }
+                        points.add(new RatingPoint(kit, rows.getLong(3), rows.getInt(5)));
+                    }
+                }
+            }
+            return points;
+        });
+    }
+
+    /**
+     * A match two players fought against each other.
+     *
+     * @param result win, loss, draw or aborted – from the first player's view
+     */
+    public record VersusMatch(String matchId, String kit, MatchMode mode, boolean ranked, long endedAt,
+                              long durationMillis, String result) {
+    }
+
+    /** Matches in which the two players were on opposite teams, newest first. */
+    public CompletableFuture<List<VersusMatch>> versus(UUID first, UUID second, int limit) {
+        return database.supplyAsync(connection -> {
+            List<VersusMatch> found = new ArrayList<>();
+            try (PreparedStatement statement = connection.prepareStatement("SELECT m.id, m.kit, m.mode, m.ranked,"
+                    + " m.ended_at, m.duration_ms, m.winner_team, m.end_reason, a.team FROM " + matches + " m"
+                    + " JOIN " + matchPlayers + " a ON a.match_id = m.id AND a.player = ?"
+                    + " JOIN " + matchPlayers + " b ON b.match_id = m.id AND b.player = ? AND b.team <> a.team"
+                    + " ORDER BY m.ended_at DESC, m.id DESC LIMIT ?")) {
+                statement.setString(1, first.toString());
+                statement.setString(2, second.toString());
+                statement.setInt(3, limit);
+                try (ResultSet rows = statement.executeQuery()) {
+                    while (rows.next()) {
+                        int winner = rows.getInt(7);
+                        boolean draw = rows.wasNull();
+                        String reason = rows.getString(8);
+                        String result = "aborted".equals(reason) ? "aborted" : draw ? "draw"
+                                : winner == rows.getInt(9) ? "win" : "loss";
+                        found.add(new VersusMatch(rows.getString(1), rows.getString(2),
+                                MatchMode.byId(rows.getString(3)).orElse(MatchMode.SOLO), rows.getBoolean(4),
+                                rows.getLong(5), rows.getLong(6), result));
+                    }
+                }
+            }
+            return found;
         });
     }
 

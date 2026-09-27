@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Search as SearchIcon, SearchX, Trophy } from 'lucide-react';
+import { Activity, Search as SearchIcon, SearchX, Trophy } from 'lucide-react';
 import { type CSSProperties, type FormEvent, type ReactNode, useState } from 'react';
 import { avatar, type BeltInfo, type KitInfo, type Loaded, mainRankedKit, type ServerInfo } from './api';
 import { t } from './i18n';
@@ -56,6 +56,10 @@ export function Header({ server }: { server: ServerInfo | null }) {
           {server && server.name.toLowerCase() !== 'kumite' && <span className="brand-server">{server.name}</span>}
         </Link>
         <nav className="nav">
+          <Link href="/live" className="nav-link" aria-label={t().live}>
+            <Icon icon={Activity} size={15} />
+            <span className="nav-label">{t().live}</span>
+          </Link>
           {leaderboard && (
             <Link href={`/leaderboard/${leaderboard.id}`} className="nav-link" aria-label={t().leaderboards}>
               <Icon icon={Trophy} size={15} />

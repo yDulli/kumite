@@ -56,6 +56,10 @@ public final class WebServer {
     private static final Pattern API_PLAYER = Pattern.compile("/api/players/([^/]+)");
     private static final Pattern API_MATCH = Pattern.compile("/api/matches/([^/]+)");
     private static final Pattern API_LEADERBOARD = Pattern.compile("/api/leaderboards/([^/]+)");
+    private static final Pattern API_VERSUS = Pattern.compile("/api/versus/([^/]+)/([^/]+)");
+    private static final Pattern OG_VERSUS = Pattern.compile("/og/vs/([^/]+)/([^/]+)\\.png");
+    private static final Pattern CARD = Pattern.compile("/card/([^/]+)\\.png");
+    private static final Pattern PAGE_VERSUS = Pattern.compile("/vs/([^/]+)/([^/]+)/?");
     private static final Pattern AVATAR = Pattern.compile("/avatar/([^/]+)\\.png");
     private static final Pattern OG_PLAYER = Pattern.compile("/og/player/([^/]+)\\.png");
     private static final Pattern OG_MATCH = Pattern.compile("/og/match/([^/]+)\\.png");
@@ -207,6 +211,9 @@ public final class WebServer {
         if (path.equals("/api/server")) {
             return cached("api:server", Duration.ofSeconds(30), () -> json(data.server()));
         }
+        if (path.equals("/api/live")) {
+            return cached("api:live", Duration.ofSeconds(2), () -> json(data.live()));
+        }
         Matcher matcher;
         if ((matcher = API_PLAYER.matcher(path)).matches()) {
             String player = matcher.group(1);
@@ -232,6 +239,34 @@ public final class WebServer {
             }
             return cached("api:leaderboard:" + kit + ":" + season, Duration.ofSeconds(30),
                     () -> await(data.leaderboard(kit, season)).map(this::json).orElseGet(() -> error(404, "not_found")));
+        }
+        if ((matcher = API_VERSUS.matcher(path)).matches()) {
+            String first = matcher.group(1);
+            String second = matcher.group(2);
+            if (!WebInput.isPlayer(first) || !WebInput.isPlayer(second)) {
+                return error(404, "not_found");
+            }
+            return cached("api:versus:" + (first + "/" + second).toLowerCase(Locale.ROOT), Duration.ofSeconds(30),
+                    () -> await(data.versus(first, second)).map(this::json).orElseGet(() -> error(404, "not_found")));
+        }
+        if ((matcher = CARD.matcher(path)).matches()) {
+            String player = matcher.group(1);
+            if (!WebInput.isPlayer(player)) {
+                return error(404, "not_found");
+            }
+            return cached("card:" + player.toLowerCase(Locale.ROOT), Duration.ofMinutes(5),
+                    () -> await(data.player(player)).map(profile -> png(images.card(data.server(), profile)))
+                            .orElseGet(() -> error(404, "not_found")));
+        }
+        if ((matcher = OG_VERSUS.matcher(path)).matches()) {
+            String first = matcher.group(1);
+            String second = matcher.group(2);
+            if (!WebInput.isPlayer(first) || !WebInput.isPlayer(second)) {
+                return error(404, "not_found");
+            }
+            return cached("og:versus:" + (first + "/" + second).toLowerCase(Locale.ROOT), Duration.ofMinutes(5),
+                    () -> await(data.versus(first, second)).map(versus -> png(images.versus(data.server(), versus)))
+                            .orElseGet(() -> png(images.server(data.server()))));
         }
         if ((matcher = AVATAR.matcher(path)).matches()) {
             Optional<UUID> player = WebInput.uuid(matcher.group(1));
@@ -279,10 +314,16 @@ public final class WebServer {
             Matcher matcher;
             if (path.equals("/") || path.isEmpty() || path.equals("/leaderboard") || path.equals("/leaderboard/")) {
                 page = meta.home(server);
+            } else if (path.equals("/live") || path.equals("/live/")) {
+                page = meta.live(server, data.live());
             } else if ((matcher = PAGE_PLAYER.matcher(path)).matches() && WebInput.isPlayer(matcher.group(1))) {
                 page = await(data.player(matcher.group(1))).map(profile -> meta.player(server, profile)).orElse(null);
             } else if ((matcher = PAGE_MATCH.matcher(path)).matches() && WebInput.isMatchId(matcher.group(1))) {
                 page = await(data.match(matcher.group(1))).map(match -> meta.match(server, match)).orElse(null);
+            } else if ((matcher = PAGE_VERSUS.matcher(path)).matches() && WebInput.isPlayer(matcher.group(1))
+                    && WebInput.isPlayer(matcher.group(2))) {
+                page = await(data.versus(matcher.group(1), matcher.group(2))).map(versus -> meta.versus(server, versus))
+                        .orElse(null);
             } else if ((matcher = PAGE_LEADERBOARD.matcher(path)).matches() && WebInput.isKit(matcher.group(1))) {
                 page = await(data.leaderboard(matcher.group(1), OptionalInt.empty()))
                         .map(board -> meta.leaderboard(server, board)).orElse(null);

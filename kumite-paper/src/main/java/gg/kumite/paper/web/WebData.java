@@ -19,12 +19,18 @@ public interface WebData {
 
     CompletableFuture<Optional<WebModel.Match>> match(String id);
 
+    /** Two players against each other (names or UUIDs); empty if one is unknown or both are the same. */
+    CompletableFuture<Optional<WebModel.Versus>> versus(String first, String second);
+
     /**
      * The best players of a kit.
      *
      * @param season a season id, or empty for the current season
      */
     CompletableFuture<Optional<WebModel.Leaderboard>> leaderboard(String kit, OptionalInt season);
+
+    /** What is happening right now (a snapshot of at most a second ago). */
+    WebModel.Live live();
 
     /** The skin texture URL of a player, if one can be found (Mojang); for the avatar. */
     Optional<String> skinUrl(UUID player);

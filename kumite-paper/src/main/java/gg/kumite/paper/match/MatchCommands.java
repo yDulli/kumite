@@ -15,6 +15,7 @@ import gg.kumite.paper.command.CommandSupport;
 import gg.kumite.paper.duel.DuelService;
 import gg.kumite.paper.kit.KitService;
 import gg.kumite.paper.kit.LoadedKit;
+import gg.kumite.paper.menu.MenuLayouts;
 import gg.kumite.paper.message.Message;
 import gg.kumite.paper.message.MessageService;
 import gg.kumite.paper.queue.QueueService;
@@ -46,12 +47,14 @@ public final class MatchCommands {
     private final MatchRepository repository;
     private final MessageService messages;
     private final PaperScheduler scheduler;
+    private final MenuLayouts menus;
     private final KumiteLogger log;
     private final CommandSupport support;
 
     public MatchCommands(MatchService matches, QueueService queues, DuelService duels, KitService kits,
                          MatchRepository repository, MessageService messages, PaperScheduler scheduler,
-                         KumiteLogger log) {
+                         MenuLayouts menus, KumiteLogger log) {
+        this.menus = menus;
         this.matches = matches;
         this.queues = queues;
         this.duels = duels;
@@ -124,6 +127,9 @@ public final class MatchCommands {
     private LiteralCommandNode<CommandSourceStack> spectate() {
         return Commands.literal("spectate")
                 .requires(source -> source.getSender().hasPermission(Permissions.USE))
+                // Without a name: every running match to pick from.
+                .executes(context -> support.withPlayer(context, player ->
+                        LiveMenu.open(matches, messages, menus.get("live"), scheduler, player)))
                 .then(Commands.argument("player", StringArgumentType.word())
                         .suggests(this::suggestFighters)
                         .executes(context -> withTarget(context, (player, target) -> {

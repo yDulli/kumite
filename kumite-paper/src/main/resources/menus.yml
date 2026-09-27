@@ -188,6 +188,17 @@ settings:
     show-players-state: 34
     back: 49
 
+# /spectate without a name – every running match, updated every second.
+live:
+  rows: 6
+  border: black_stained_glass_pane
+  filler: ""
+  center: true
+  slots:
+    info: 4
+    matches: ["10-16", "19-25", "28-34", "37-43"]
+    empty: 22
+
 # /leaderboard – choose a kit.
 leaderboard-kits:
   rows: 6
