@@ -28,6 +28,11 @@ export function date(epochMillis: number): string {
   return new Intl.DateTimeFormat(language(), { dateStyle: 'medium', timeStyle: 'short' }).format(epochMillis);
 }
 
+/** The day only ("Sep 27, 2026"). */
+export function day(epochMillis: number): string {
+  return new Intl.DateTimeFormat(language(), { dateStyle: 'medium' }).format(epochMillis);
+}
+
 export function number(value: number, digits = 0): string {
   return new Intl.NumberFormat(language(), { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
 }

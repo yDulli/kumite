@@ -95,6 +95,63 @@ export interface PlayerProfile {
   kits: KitStanding[];
   history: HistoryItem[];
   ratingHistory: { [kit: string]: RatingPoint[] };
+  clan: ClanRef | null;
+}
+
+export interface ClanRef {
+  tag: string;
+  name: string;
+}
+
+export interface ClanSummary {
+  tag: string;
+  name: string;
+  rating: number;
+  rank: number;
+  wars: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  members: number;
+  strength: number | null;
+  leader: PlayerRef;
+  createdAt: number;
+}
+
+export interface Clans {
+  clans: ClanSummary[];
+}
+
+export interface ClanMember {
+  uuid: string;
+  name: string;
+  role: 'leader' | 'officer' | 'member';
+  joinedAt: number;
+}
+
+export interface ClanDuel {
+  matchId: string | null;
+  player: PlayerRef;
+  opponent: PlayerRef;
+  result: 'win' | 'loss' | 'draw';
+}
+
+export interface ClanWar {
+  id: string;
+  opponent: ClanRef;
+  result: 'win' | 'loss' | 'draw';
+  points: number;
+  opponentPoints: number;
+  kit: string;
+  endedAt: number;
+  ratingChange: number;
+  duels: ClanDuel[];
+}
+
+export interface ClanDetail {
+  clan: ClanSummary;
+  members: ClanMember[];
+  wars: ClanWar[];
 }
 
 export interface PlayerRef {

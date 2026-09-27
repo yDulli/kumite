@@ -8,6 +8,8 @@ export type Route =
   | { page: 'leaderboard'; kit: string | null; season: number | null }
   | { page: 'live' }
   | { page: 'versus'; first: string; second: string }
+  | { page: 'clans' }
+  | { page: 'clan'; tag: string }
   | { page: 'missing' };
 
 const NAVIGATE = 'kumite:navigate';
@@ -19,6 +21,9 @@ export function parse(path: string, search = ''): Route {
   let match = clean.match(/^\/player\/([^/]+)$/);
   if (match) return { page: 'player', name: decodeURIComponent(match[1]) };
   if (clean === '/live') return { page: 'live' };
+  if (clean === '/clans') return { page: 'clans' };
+  match = clean.match(/^\/clan\/([^/]+)$/);
+  if (match) return { page: 'clan', tag: decodeURIComponent(match[1]) };
   match = clean.match(/^\/vs\/([^/]+)\/([^/]+)$/);
   if (match) return { page: 'versus', first: decodeURIComponent(match[1]), second: decodeURIComponent(match[2]) };
   match = clean.match(/^\/match\/([^/]+)$/);

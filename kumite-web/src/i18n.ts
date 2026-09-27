@@ -93,6 +93,21 @@ const en = {
   change: '±',
   modes: { '1v1': '1v1', '2v2': '2v2', party: 'Party vs Party', split: 'Party Split', ffa: 'Party FFA', bot: 'Bot fight' } as Record<string, string>,
   ago: 'ago',
+  clans: 'Clans',
+  clan: 'Clan',
+  clanNotFound: 'There is no clan with this tag.',
+  noClans: 'No clans yet – found the first one in game with /clan create.',
+  members: 'Members',
+  strength: 'Strength',
+  strengthHint: 'Average best rating of the five strongest members',
+  wars: 'Clan wars',
+  noWars: 'No clan wars yet.',
+  leader: 'Leader',
+  roles: { leader: 'Leader', officer: 'Officer', member: 'Member' } as Record<string, string>,
+  since: 'Since',
+  warRecord: 'W–L–D',
+  duels: 'Duels',
+  role: 'Role',
 };
 
 type Texts = typeof en;
@@ -193,6 +208,21 @@ const de: Texts = {
   change: '±',
   modes: { '1v1': '1v1', '2v2': '2v2', party: 'Party gegen Party', split: 'Party-Split', ffa: 'Party-FFA', bot: 'Bot-Kampf' },
   ago: 'vor',
+  clans: 'Clans',
+  clan: 'Clan',
+  clanNotFound: 'Es gibt keinen Clan mit diesem Tag.',
+  noClans: 'Noch keine Clans – gründe den ersten im Spiel mit /clan create.',
+  members: 'Mitglieder',
+  strength: 'Stärke',
+  strengthHint: 'Durchschnitt der besten Ratings der fünf stärksten Mitglieder',
+  wars: 'Clan-Kriege',
+  noWars: 'Noch keine Clan-Kriege.',
+  leader: 'Leitung',
+  roles: { leader: 'Leiter', officer: 'Offizier', member: 'Mitglied' },
+  since: 'Seit',
+  warRecord: 'S–N–U',
+  duels: 'Duelle',
+  role: 'Rolle',
 };
 
 let current: Texts = en;

@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { type ServerInfo, useApi } from './api';
 import { Header, Load, Message } from './components';
 import { setLanguage, t } from './i18n';
+import { Clan } from './pages/Clan';
+import { Clans } from './pages/Clans';
 import { Home } from './pages/Home';
 import { Leaderboard } from './pages/Leaderboard';
 import { Live } from './pages/Live';
@@ -53,6 +55,10 @@ function Page({ route, server }: { route: Route; server: ServerInfo }) {
       return <Live server={server} />;
     case 'versus':
       return <Versus key={`${route.first}/${route.second}`} server={server} first={route.first} second={route.second} />;
+    case 'clans':
+      return <Clans />;
+    case 'clan':
+      return <Clan key={route.tag} server={server} tag={route.tag} />;
     case 'missing':
       return <Message title={t().notFoundTitle} text={t().notFoundText} />;
   }
@@ -72,6 +78,10 @@ function title(route: Route, server: ServerInfo): string {
       return `${t().live} · ${server.name}`;
     case 'versus':
       return `${route.first} vs ${route.second} · ${server.name}`;
+    case 'clans':
+      return `${t().clans} · ${server.name}`;
+    case 'clan':
+      return `[${route.tag}] · ${server.name}`;
     case 'missing':
       return `${t().notFoundTitle} · ${server.name}`;
     default:

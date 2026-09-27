@@ -9,6 +9,7 @@ import {
   Layers,
   ListOrdered,
   Percent,
+  Shield,
   Swords,
   TrendingDown,
   TrendingUp,
@@ -45,6 +46,12 @@ function Profile({ server, profile }: { server: ServerInfo; profile: PlayerProfi
           <h1>{profile.name}</h1>
           <div className="tags">
             {best?.rating?.belt && <BeltTag belt={best.rating.belt} dan={best.rating.dan} />}
+            {profile.clan && (
+              <Link href={`/clan/${profile.clan.tag}`} className="tag tag-link" title={profile.clan.name}>
+                <Icon icon={Shield} size={12} />
+                {profile.clan.tag}
+              </Link>
+            )}
             {profile.season && <Tag icon={Calendar}>{profile.season.name}</Tag>}
           </div>
         </div>
