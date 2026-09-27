@@ -82,3 +82,39 @@ console smoke tests.
   and `hotbar.yml` if it has no `live` item.
 - With `web.enabled: true` and `KUMITE_WEB=<web.public-url>` the web checks run too (they need `web.public-url` for the
   `/profile` links).
+
+## Load test (`load/`)
+
+Measures the server with many players at once: 200 light clients (plain `minecraft-protocol`, no Mineflayer world or
+physics) join, queue for a kit, walk to their opponent and hit (about every second swing lands), and queue again after
+every match. `load/load-test.mjs` starts the server itself and measures three phases of one minute each – idle, all
+players in the lobby, all of them fighting – with spark (`spark tps`, `spark health`) and a Java Flight Recorder
+profile that `load/JfrShare.java` reads: Kumite's share of the main thread, its hottest entry points and the garbage
+collector pauses. Nothing is uploaded anywhere.
+
+Only for a LOCAL test server:
+
+- `online-mode=false`, `max-players=250` or more, `difficulty=peaceful`, a flat world.
+- `bukkit.yml`: `settings.connection-throttle: -1` (otherwise the server refuses 200 logins from one address).
+- A fresh plugin folder works; the script builds enough copies of the arena first (`kumite arena pool build`).
+
+```
+cd tools/bot
+LOAD_SERVER_DIR=../../run LOAD_SERVER_JAR=paper.jar KUMITE_PORT=25565 node load/load-test.mjs
+```
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LOAD_SERVER_DIR`, `LOAD_SERVER_JAR` | – , `paper.jar` | Server folder and jar (relative to the folder) |
+| `LOAD_HEAP` | `5G` | `-Xmx` of the server (an 8 GB machine) |
+| `LOAD_PLAYERS`, `LOAD_PROCESSES` | `200`, `4` | Clients and the Node processes they are spread over |
+| `LOAD_KIT`, `LOAD_ARENA`, `LOAD_POOL` | `classic`, `dojo`, players / 2 + 10 | What they fight in and how many copies are built first |
+| `LOAD_HIT_CHANCE` | `0.5` | Share of swings sent as hits |
+| `LOAD_MEASURE_S` | `60` | Length of each phase |
+| `LOAD_OUT` | `load-result.txt` | Report file (the profile is kept as `kumite-load-*.jfr`) |
+| `LOAD_JVM_FLAGS` | – | Extra JVM options for the server, e.g. Aikar's G1 flags (the M8 numbers use them with `LOAD_HEAP=6G`) |
+| `KUMITE_PORT`, `KUMITE_VERSION` | `25565`, `1.21.4` | Server port and protocol version (`1.21.11` works too) |
+
+`node load/swarm.mjs` alone only runs the clients (`LOAD_SECONDS` ends it, `LOAD_DEBUG=1` prints what `Load000`
+sees). The server log shows "Couldn't look up profile properties … 429": offline-mode players have no skin, and Paper
+asks Mojang for the head in the lobby hotbar – off the main thread, and not on online-mode servers.
