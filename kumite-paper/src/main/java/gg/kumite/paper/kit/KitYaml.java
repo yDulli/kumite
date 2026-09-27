@@ -35,7 +35,7 @@ final class KitYaml {
                 ranked: %4$s
                 # Arenas with at least one of these tags can host this kit.
                 arena-tags: [%5$s]
-                # death | fall (Sumo: falling out of the arena loses the round)
+                # death | fall (Sumo: falling out of the arena loses the round) | hits (Boxing: rules.hits-to-win)
                 win-condition: %6$s
                 # Best of how many rounds (1, 3, 5, …).
                 rounds: %14$d
@@ -56,6 +56,12 @@ final class KitYaml {
                   max-duration: %12$s
                   # Knockback profile from knockback.yml.
                   knockback: %13$s
+                  # With win-condition hits: the hits that win a round (hits do no damage).
+                  hits-to-win: %16$d
+                  # Mushroom stew heals 3.5 hearts right away when used.
+                  soup: %17$s
+                  # Players may break the arena's snow, which drops nothing (Spleef).
+                  spleef: %18$s
                 """.formatted(
                 kit.id(),
                 quote(kit.displayName()),
@@ -71,7 +77,10 @@ final class KitYaml {
                 Durations.format(rules.maxDuration()),
                 rules.knockback(),
                 kit.rounds(),
-                kit.kitRoom());
+                kit.kitRoom(),
+                rules.hitsToWin(),
+                rules.soup(),
+                rules.spleef());
     }
 
     /**
@@ -102,7 +111,7 @@ final class KitYaml {
         }
         String winId = yaml.getString("win-condition", "death");
         WinCondition win = WinCondition.byId(winId).orElseGet(() -> {
-            warnings.add(file + ": win-condition '" + winId + "' is not death or fall, using death");
+            warnings.add(file + ": win-condition '" + winId + "' is not death, fall or hits, using death");
             return WinCondition.DEATH;
         });
         KitRules rules = new KitRules(
@@ -112,7 +121,10 @@ final class KitYaml {
                 yaml.getBoolean("rules.fall-damage", d.fallDamage()),
                 duration(yaml, "rules.pearl-cooldown", d.pearlCooldown(), false, file, warnings),
                 duration(yaml, "rules.max-duration", d.maxDuration(), true, file, warnings),
-                yaml.getString("rules.knockback", d.knockback()).toLowerCase(Locale.ROOT));
+                yaml.getString("rules.knockback", d.knockback()).toLowerCase(Locale.ROOT),
+                hitsToWin(yaml, d.hitsToWin(), file, warnings),
+                yaml.getBoolean("rules.soup", d.soup()),
+                yaml.getBoolean("rules.spleef", d.spleef()));
         int rounds = yaml.getInt("rounds", 1);
         if (rounds < 1 || rounds > Kit.MAX_ROUNDS || rounds % 2 == 0) {
             warnings.add(file + ": rounds '" + rounds + "' must be odd, from 1 to " + Kit.MAX_ROUNDS + ", using 1");
@@ -123,6 +135,15 @@ final class KitYaml {
                 yaml.getString("icon", defaults.icon()).toLowerCase(Locale.ROOT),
                 yaml.getBoolean("ranked", false),
                 tags, win, rounds, rules, yaml.getBoolean("kit-room", false));
+    }
+
+    private static int hitsToWin(ConfigurationSection yaml, int fallback, String file, List<String> warnings) {
+        int hits = yaml.getInt("rules.hits-to-win", fallback);
+        if (hits < 1 || hits > 1000) {
+            warnings.add(file + ": rules.hits-to-win '" + hits + "' must be from 1 to 1000, using " + fallback);
+            return fallback;
+        }
+        return hits;
     }
 
     private static Duration duration(ConfigurationSection yaml, String path, Duration fallback, boolean positive,

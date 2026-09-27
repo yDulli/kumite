@@ -9,7 +9,6 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 /**
  * Every kit setting an admin can change with {@code /kumite kit rule} or the rules menu.
@@ -26,11 +25,14 @@ public enum KitRule {
     WIN_CONDITION("win-condition", Type.WIN_CONDITION),
     ROUNDS("rounds", Type.ROUNDS),
     ARENA_TAGS("arena-tags", Type.TAGS),
-    KIT_ROOM("kit-room", Type.BOOLEAN);
+    KIT_ROOM("kit-room", Type.BOOLEAN),
+    HITS_TO_WIN("hits-to-win", Type.NUMBER),
+    SOUP("soup", Type.BOOLEAN),
+    SPLEEF("spleef", Type.BOOLEAN);
 
     /** Value type of a rule, decides parsing, suggestions and the menu control. */
     public enum Type {
-        BOOLEAN, DURATION, KNOCKBACK, WIN_CONDITION, ROUNDS, TAGS
+        BOOLEAN, DURATION, KNOCKBACK, WIN_CONDITION, ROUNDS, TAGS, NUMBER
     }
 
     private static final Pattern TAG = Pattern.compile("[a-z0-9_-]{1,32}");
@@ -76,6 +78,9 @@ public enum KitRule {
             case ROUNDS -> String.valueOf(kit.rounds());
             case ARENA_TAGS -> String.join(",", kit.arenaTags().stream().sorted().toList());
             case KIT_ROOM -> String.valueOf(kit.kitRoom());
+            case HITS_TO_WIN -> String.valueOf(rules.hitsToWin());
+            case SOUP -> String.valueOf(rules.soup());
+            case SPLEEF -> String.valueOf(rules.spleef());
         };
     }
 
@@ -87,24 +92,20 @@ public enum KitRule {
     public Kit apply(Kit kit, String value) {
         KitRules r = kit.rules();
         return switch (this) {
-            case BUILD -> kit.withRules(new KitRules(bool(value), r.hunger(), r.naturalRegen(), r.fallDamage(),
-                    r.pearlCooldown(), r.maxDuration(), r.knockback()));
-            case HUNGER -> kit.withRules(new KitRules(r.build(), bool(value), r.naturalRegen(), r.fallDamage(),
-                    r.pearlCooldown(), r.maxDuration(), r.knockback()));
-            case NATURAL_REGEN -> kit.withRules(new KitRules(r.build(), r.hunger(), bool(value), r.fallDamage(),
-                    r.pearlCooldown(), r.maxDuration(), r.knockback()));
-            case FALL_DAMAGE -> kit.withRules(new KitRules(r.build(), r.hunger(), r.naturalRegen(), bool(value),
-                    r.pearlCooldown(), r.maxDuration(), r.knockback()));
-            case PEARL_COOLDOWN -> kit.withRules(new KitRules(r.build(), r.hunger(), r.naturalRegen(),
-                    r.fallDamage(), Durations.parse(value), r.maxDuration(), r.knockback()));
-            case MAX_DURATION -> kit.withRules(new KitRules(r.build(), r.hunger(), r.naturalRegen(),
-                    r.fallDamage(), r.pearlCooldown(), positive(Durations.parse(value)), r.knockback()));
-            case KNOCKBACK -> kit.withRules(new KitRules(r.build(), r.hunger(), r.naturalRegen(), r.fallDamage(),
-                    r.pearlCooldown(), r.maxDuration(), profile(value)));
+            case BUILD -> kit.withRules(r.withBuild(bool(value)));
+            case HUNGER -> kit.withRules(r.withHunger(bool(value)));
+            case NATURAL_REGEN -> kit.withRules(r.withNaturalRegen(bool(value)));
+            case FALL_DAMAGE -> kit.withRules(r.withFallDamage(bool(value)));
+            case PEARL_COOLDOWN -> kit.withRules(r.withPearlCooldown(Durations.parse(value)));
+            case MAX_DURATION -> kit.withRules(r.withMaxDuration(positive(Durations.parse(value))));
+            case KNOCKBACK -> kit.withRules(r.withKnockback(profile(value)));
+            case HITS_TO_WIN -> kit.withRules(r.withHitsToWin(hits(value)));
+            case SOUP -> kit.withRules(r.withSoup(bool(value)));
+            case SPLEEF -> kit.withRules(r.withSpleef(bool(value)));
             case RANKED -> kit.withRanked(bool(value));
             case WIN_CONDITION -> kit.withWinCondition(WinCondition.byId(value).orElseThrow(() ->
-                    new IllegalArgumentException("Use " + Arrays.stream(WinCondition.values())
-                            .map(WinCondition::id).collect(Collectors.joining(" or ")))));
+                    new IllegalArgumentException("Use " + choices(Arrays.stream(WinCondition.values())
+                            .map(WinCondition::id).toList()))));
             case ROUNDS -> kit.withRounds(rounds(value));
             case ARENA_TAGS -> kit.withArenaTags(tags(value));
             case KIT_ROOM -> kit.withKitRoom(bool(value));
@@ -120,6 +121,7 @@ public enum KitRule {
             case WIN_CONDITION -> Arrays.stream(WinCondition.values()).map(WinCondition::id).toList();
             case ROUNDS -> List.of("1", "3", "5");
             case TAGS -> List.of("classic", "sumo", "build");
+            case NUMBER -> List.of("50", "100");
         };
     }
 
@@ -129,6 +131,24 @@ public enum KitRule {
             case "false", "off", "no", "aus", "nein" -> false;
             default -> throw new IllegalArgumentException("Use true or false");
         };
+    }
+
+    /** "a, b or c". */
+    private static String choices(List<String> options) {
+        return options.size() == 1 ? options.getFirst()
+                : String.join(", ", options.subList(0, options.size() - 1)) + " or " + options.getLast();
+    }
+
+    private static int hits(String value) {
+        try {
+            int hits = Integer.parseInt(value.strip());
+            if (hits >= 1 && hits <= 1000) {
+                return hits;
+            }
+        } catch (NumberFormatException ignored) {
+            // Falls through to the message below.
+        }
+        throw new IllegalArgumentException("Use a number from 1 to 1000");
     }
 
     private static int rounds(String value) {

@@ -73,6 +73,7 @@ public enum Message {
     KIT_RULES_TITLE("admin.kit.rules.title", "kit"),
     KIT_RULES_ENTRY("admin.kit.rules.entry", "rule", "value"),
     KIT_RULES_HINT_TOGGLE("admin.kit.rules.hint-toggle"),
+    KIT_RULES_HINT_NUMBER("admin.kit.rules.hint-number"),
     KIT_RULES_HINT_DURATION("admin.kit.rules.hint-duration"),
     KIT_RULES_HINT_CYCLE("admin.kit.rules.hint-cycle"),
     KIT_RULES_HINT_COMMAND("admin.kit.rules.hint-command", "kit", "rule"),

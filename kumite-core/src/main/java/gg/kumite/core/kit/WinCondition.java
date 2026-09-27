@@ -10,7 +10,9 @@ public enum WinCondition {
     /** The opponent dies. */
     DEATH,
     /** The opponent falls out of the arena (Sumo). */
-    FALL;
+    FALL,
+    /** The first to land a number of hits wins; hits do no damage (Boxing, see {@link KitRules#hitsToWin()}). */
+    HITS;
 
     /** Lower-case identifier used in kit files and commands. */
     public String id() {

@@ -185,7 +185,7 @@ async function rankedMenu() {
   const window = await admin.openWindow('ranked');
   const kits = window ? kitIcons(window) : [];
   const texts = kits.map(itemText);
-  check('/ranked opens the ranked kits', !!window && kits.length === 5, `${kits.length} kits`);
+  check('/ranked opens the ranked kits', !!window && kits.length === 12, `${kits.length} kits`);
   check('ranked menu shows the placement progress', texts.some((text) => /Placement 0\/5/.test(text)),
       texts.find((text) => text.includes('Sumo'))?.replace(/\n/g, ' | '));
   if (window) admin.bot.closeWindow(window);

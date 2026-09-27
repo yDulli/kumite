@@ -93,6 +93,7 @@ public final class BotService implements Listener {
         private int switchStrafe;
         private int potions;
         private int apples;
+        private int soups;
         private int nextHeal;
 
         Bot(UUID participant, UUID player, BotDifficulty difficulty) {
@@ -291,12 +292,15 @@ public final class BotService implements Listener {
         }
         bot.potions = 0;
         bot.apples = 0;
+        bot.soups = 0;
         for (int slot = 0; slot < 36; slot++) {
             ItemStack item = items[slot];
             if (item == null) {
                 continue;
             }
-            if (isHealingPotion(item)) {
+            if (item.getType() == Material.MUSHROOM_STEW) {
+                bot.soups += item.getAmount();
+            } else if (isHealingPotion(item)) {
                 bot.potions += item.getAmount();
             } else if (item.getType() == Material.GOLDEN_APPLE || item.getType() == Material.ENCHANTED_GOLDEN_APPLE) {
                 bot.apples += item.getAmount();
@@ -451,7 +455,14 @@ public final class BotService implements Listener {
         if (bot.difficulty.healAt() <= 0 || bot.tick < bot.nextHeal || body.getHealth() > 20 * bot.difficulty.healAt()) {
             return;
         }
-        if (bot.potions > 0) {
+        if (bot.soups > 0) {
+            // Soup heals 3.5 hearts at once, like for players.
+            bot.soups--;
+            AttributeInstance max = body.getAttribute(Attribute.MAX_HEALTH);
+            body.setHealth(Math.min(max == null ? 20 : max.getValue(), body.getHealth() + 7));
+            body.getWorld().playSound(HEAL_SOUND, body.getX(), body.getY(), body.getZ());
+            bot.nextHeal = bot.tick + 8;
+        } else if (bot.potions > 0) {
             bot.potions--;
             ThrownPotion potion = body.launchProjectile(ThrownPotion.class, new Vector(0, -0.6, 0));
             ItemStack item = new ItemStack(Material.SPLASH_POTION);
@@ -497,7 +508,8 @@ public final class BotService implements Listener {
                 return;
             }
         }
-        if (match.kit().kit().winCondition() == WinCondition.FALL) {
+        WinCondition win = match.kit().kit().winCondition();
+        if (win == WinCondition.FALL || win == WinCondition.HITS) {
             event.setDamage(0);
         }
         double left = bot.body.getHealth() + bot.body.getAbsorptionAmount();
@@ -508,6 +520,11 @@ public final class BotService implements Listener {
             if (hitter != null) {
                 hitter.stats().meleeHit(dealt, event instanceof EntityDamageByEntityEvent byEntity && byEntity.isCritical());
                 self.attackedBy(hitter.uuid(), System.currentTimeMillis());
+                if (win == WinCondition.HITS && hitter.stats().hits() >= match.kit().kit().rules().hitsToWin()) {
+                    event.setCancelled(true);
+                    matches.eliminateBot(match, bot.participant, bot.body.getHealth());
+                    return;
+                }
             }
             bot.steerAgain = bot.tick + KNOCKBACK_TICKS;
             if (bot.difficulty.jumpReset() && bot.body.isOnGround()) {

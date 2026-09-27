@@ -205,6 +205,10 @@ admin:
         <muted>Wert:</muted> <accent><value></accent>
       # Zusätzliche Zeilen bei Ein/Aus-Regeln.
       hint-toggle: "<muted>Klicken zum Umschalten</muted>"
+      # Zusätzliche Lore-Zeilen von Zahlen-Regeln.
+      hint-number: |-
+        <muted>Linksklick: mehr · Rechtsklick: weniger</muted>
+        <muted>Shift: größere Schritte</muted>
       # Zusätzliche Zeilen bei Zeit-Regeln.
       hint-duration: |-
         <muted>Linksklick: länger · Rechtsklick: kürzer</muted>

@@ -183,7 +183,7 @@ bots:
   # false switches bot fights off.
   enabled: true
   # Kits you can fight bots in (bots fight with the kit's armor and best melee weapon). [] = every kit.
-  kits: [nodebuff, debuff, gapple, classic, sumo, builduhc]
+  kits: [nodebuff, debuff, gapple, classic, sumo, builduhc, boxing, soup, axe, vanilla]
   # The difficulties (add or change as you like; deleted ones stay deleted):
   #   reach: attack range in blocks · charge: how far the attack cooldown must be charged before it hits (0.1–1;
   #   1 = only full hits, lower = earlier and weaker hits, like a player) · accuracy: share of hits that land (0–1)

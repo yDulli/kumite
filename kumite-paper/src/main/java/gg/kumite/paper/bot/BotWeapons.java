@@ -30,6 +30,7 @@ final class BotWeapons {
             case STONE_AXE, IRON_AXE, DIAMOND_AXE -> 9;
             case NETHERITE_AXE -> 10;
             case TRIDENT -> 9;
+            case MACE -> 6;
             default -> 0;
         };
     }
@@ -45,6 +46,7 @@ final class BotWeapons {
             case IRON_AXE -> 0.9;
             case GOLDEN_AXE, DIAMOND_AXE, NETHERITE_AXE -> 1.0;
             case TRIDENT -> 1.1;
+            case MACE -> 0.6;
             default -> FIST_SPEED;
         };
     }

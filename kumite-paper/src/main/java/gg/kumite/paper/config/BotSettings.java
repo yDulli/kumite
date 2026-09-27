@@ -23,7 +23,8 @@ public record BotSettings(boolean enabled, List<String> kits, Map<String, BotDif
     public static final Map<String, BotDifficulty> DEFAULT_DIFFICULTIES = defaults();
 
     public static final BotSettings DEFAULT = new BotSettings(true,
-            List.of("nodebuff", "debuff", "gapple", "classic", "sumo", "builduhc"), DEFAULT_DIFFICULTIES);
+            List.of("nodebuff", "debuff", "gapple", "classic", "sumo", "builduhc", "boxing", "soup", "axe", "vanilla"),
+            DEFAULT_DIFFICULTIES);
 
     public BotSettings {
         kits = List.copyOf(kits);

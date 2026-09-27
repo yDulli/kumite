@@ -13,10 +13,15 @@ import gg.kumite.paper.scheduler.PaperScheduler;
 import io.papermc.paper.event.entity.EntityKnockbackEvent;
 import java.time.Duration;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.sound.Sound;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.EnderPearl;
@@ -28,6 +33,7 @@ import org.bukkit.entity.ThrownPotion;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
@@ -38,6 +44,7 @@ import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
@@ -57,6 +64,12 @@ public final class MatchListener implements Listener {
 
     /** Thrown helpful potions that reach the thrower with less intensity than this count as missed. */
     private static final double POTION_HIT_INTENSITY = 0.5;
+
+    /** Health a soup gives back (3.5 hearts). */
+    private static final double SOUP_HEALTH = 7;
+    /** Blocks of the arena a Spleef kit may break. */
+    private static final Set<Material> SPLEEF_BLOCKS = Set.of(Material.SNOW_BLOCK, Material.SNOW);
+    private static final Sound SOUP_SOUND = Sound.sound(Key.key("entity.generic.drink"), Sound.Source.PLAYER, 0.6f, 1.2f);
 
     private final MatchService matches;
     private final MessageService messages;
@@ -126,8 +139,9 @@ public final class MatchListener implements Listener {
         if (match == null || match.state() != MatchState.FIGHTING) {
             return;
         }
-        if (match.kit().kit().winCondition() == WinCondition.FALL) {
-            // Sumo: hits push, but nobody can be beaten down – only falling off decides.
+        WinCondition win = match.kit().kit().winCondition();
+        if (win == WinCondition.FALL || win == WinCondition.HITS) {
+            // Sumo and Boxing: hits push, but nobody can be beaten down – falling off or the hit count decides.
             event.setDamage(0);
         }
         double damage = event.getFinalDamage();
@@ -158,6 +172,12 @@ public final class MatchListener implements Listener {
         hurt.stats().damaged(dealt, attacker != null);
         if (attacker != null) {
             hurt.attackedBy(attacker.uuid(), System.currentTimeMillis());
+            if (win == WinCondition.HITS && attacker.stats().hits() >= match.kit().kit().rules().hitsToWin()) {
+                // Boxing: the one who got hit last loses the round.
+                event.setCancelled(true);
+                matches.eliminate(match, victim);
+                return;
+            }
         }
         if (damage >= left && !holdsTotem(victim)) {
             event.setCancelled(true);
@@ -349,7 +369,10 @@ public final class MatchListener implements Listener {
         }
     }
 
-    /** Only blocks placed during the match can be broken; the arena itself stays intact. */
+    /**
+     * Only blocks placed during the match can be broken; the arena itself stays intact. Spleef kits may also break the
+     * arena's snow (it drops nothing; the journal restores it after the match).
+     */
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
         Match match = matches.match(event.getPlayer().getUniqueId());
@@ -357,7 +380,12 @@ public final class MatchListener implements Listener {
             return;
         }
         Block block = event.getBlock();
-        if (match.state() != MatchState.FIGHTING || !match.kit().kit().rules().build()
+        KitRules rules = match.kit().kit().rules();
+        if (match.state() == MatchState.FIGHTING && rules.spleef() && SPLEEF_BLOCKS.contains(block.getType())) {
+            event.setDropItems(false);
+            return;
+        }
+        if (match.state() != MatchState.FIGHTING || !rules.build()
                 || !match.wasPlaced(block.getX(), block.getY(), block.getZ())) {
             event.setCancelled(true);
             messages.send(event.getPlayer(), Message.ARENA_BUILD_DENIED);
@@ -441,6 +469,30 @@ public final class MatchListener implements Listener {
         if (!hit) {
             match.participant(thrower.getUniqueId()).stats().potionMissed();
         }
+    }
+
+    /** Soup kits: mushroom stew heals 3.5 hearts right away and leaves the bowl. */
+    @EventHandler(priority = EventPriority.NORMAL)
+    public void onSoup(PlayerInteractEvent event) {
+        ItemStack item = event.getItem();
+        if (item == null || item.getType() != Material.MUSHROOM_STEW || event.getHand() != EquipmentSlot.HAND
+                || (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK)) {
+            return;
+        }
+        Player player = event.getPlayer();
+        Match match = matches.match(player.getUniqueId());
+        if (match == null || match.state() != MatchState.FIGHTING || !match.kit().kit().rules().soup()) {
+            return;
+        }
+        event.setCancelled(true);
+        AttributeInstance maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
+        double max = maxHealth == null ? 20 : maxHealth.getValue();
+        if (player.getHealth() >= max) {
+            return;
+        }
+        player.setHealth(Math.min(max, player.getHealth() + SOUP_HEALTH));
+        player.getInventory().setItemInMainHand(new ItemStack(Material.BOWL));
+        player.getWorld().playSound(SOUP_SOUND, player.getX(), player.getY(), player.getZ());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

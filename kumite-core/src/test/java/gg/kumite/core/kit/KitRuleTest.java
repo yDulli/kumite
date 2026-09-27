@@ -44,8 +44,23 @@ class KitRuleTest {
         assertThatThrownBy(() -> KitRule.HUNGER.apply(kit, "maybe")).hasMessage("Use true or false");
         assertThatThrownBy(() -> KitRule.MAX_DURATION.apply(kit, "0s")).hasMessageContaining("longer than 0s");
         assertThatThrownBy(() -> KitRule.PEARL_COOLDOWN.apply(kit, "soon")).hasMessageContaining("Invalid duration");
-        assertThatThrownBy(() -> KitRule.WIN_CONDITION.apply(kit, "points")).hasMessage("Use death or fall");
+        assertThatThrownBy(() -> KitRule.WIN_CONDITION.apply(kit, "points")).hasMessage("Use death, fall or hits");
+        assertThatThrownBy(() -> KitRule.HITS_TO_WIN.apply(kit, "0")).hasMessage("Use a number from 1 to 1000");
+        assertThatThrownBy(() -> KitRule.HITS_TO_WIN.apply(kit, "many")).hasMessage("Use a number from 1 to 1000");
         assertThatThrownBy(() -> KitRule.ARENA_TAGS.apply(kit, ",")).hasMessageContaining("At least one tag");
+    }
+
+    @Test
+    void boxingAndSoupRules() {
+        Kit boxing = KitRule.WIN_CONDITION.apply(KitRule.HITS_TO_WIN.apply(kit, "50"), "hits");
+        assertThat(boxing.winCondition()).isEqualTo(WinCondition.HITS);
+        assertThat(boxing.rules().hitsToWin()).isEqualTo(50);
+        assertThat(KitRule.HITS_TO_WIN.format(boxing)).isEqualTo("50");
+        assertThat(KitRule.SOUP.apply(kit, "true").rules().soup()).isTrue();
+        assertThat(KitRule.SPLEEF.apply(kit, "true").rules().spleef()).isTrue();
+        // Changing one rule keeps all others.
+        assertThat(KitRule.SOUP.apply(boxing, "true").rules().hitsToWin()).isEqualTo(50);
+        assertThat(kit.rules().hitsToWin()).isEqualTo(KitRules.DEFAULT_HITS_TO_WIN);
     }
 
     @Test

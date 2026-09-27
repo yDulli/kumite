@@ -205,6 +205,10 @@ admin:
         <muted>Value:</muted> <accent><value></accent>
       # Extra lore lines of toggle rules.
       hint-toggle: "<muted>Click to switch</muted>"
+      # Extra lore lines of number rules.
+      hint-number: |-
+        <muted>Left-click: more · Right-click: fewer</muted>
+        <muted>Shift: bigger steps</muted>
       # Extra lore lines of duration rules.
       hint-duration: |-
         <muted>Left-click: longer · Right-click: shorter</muted>

@@ -84,6 +84,11 @@ final class KitRulesMenu extends Menu {
                     rule.format(kit));
             case ROUNDS -> next(List.of("1", "3", "5"), rule.format(kit));
             case TAGS -> null;
+            case NUMBER -> {
+                int step = click.isShift() ? 50 : 10;
+                int current = Integer.parseInt(rule.format(kit));
+                yield String.valueOf(Math.clamp(click.isRight() ? current - step : current + step, 10, 1000));
+            }
         };
         if (value == null) {
             messages.send(click.player(), Message.KIT_RULES_HINT_COMMAND, placeholder("kit", kitId),
@@ -103,6 +108,7 @@ final class KitRulesMenu extends Menu {
         return switch (rule.type()) {
             case BOOLEAN -> Message.KIT_RULES_HINT_TOGGLE;
             case DURATION -> Message.KIT_RULES_HINT_DURATION;
+            case NUMBER -> Message.KIT_RULES_HINT_NUMBER;
             case KNOCKBACK, WIN_CONDITION, ROUNDS -> Message.KIT_RULES_HINT_CYCLE;
             case TAGS -> Message.KIT_RULES_HINT_COMMAND;
         };
@@ -116,6 +122,7 @@ final class KitRulesMenu extends Menu {
             case WIN_CONDITION -> Material.TARGET;
             case ROUNDS -> Material.REPEATER;
             case TAGS -> Material.NAME_TAG;
+            case NUMBER -> Material.TARGET;
         };
     }
 }

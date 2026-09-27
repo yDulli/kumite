@@ -20,7 +20,7 @@ public final class DefaultArenas {
     }
 
     public static List<Generated> all() {
-        return List.of(dojo(), sumo(), field());
+        return List.of(dojo(), sumo(), field(), spleef());
     }
 
     /**
@@ -87,6 +87,28 @@ public final class DefaultArenas {
                 List.of(new ArenaDefinition.Spawn(center - 2.5, 2, center + 0.5, -90, 0),
                         new ArenaDefinition.Spawn(center + 3.5, 2, center + 0.5, 90, 0)),
                 new Box(-6, -8, -6, size + 5, 10, size + 5), 2, null, "Kumite", 0);
+        return new Generated(definition, blocks.build());
+    }
+
+    /**
+     * Spleef: a round floor of snow floating in the void, one block thick. Whoever falls through loses the round.
+     */
+    static Generated spleef() {
+        int size = 25;
+        int center = 12;
+        ArenaTemplate.Builder blocks = ArenaTemplate.builder(size, 1, size);
+        for (int x = 0; x < size; x++) {
+            for (int z = 0; z < size; z++) {
+                double distance = Math.sqrt((x - center) * (x - center) + (z - center) * (z - center));
+                if (distance <= 11.5) {
+                    blocks.set(x, 0, z, distance > 10.5 ? "minecraft:packed_ice" : "minecraft:snow_block");
+                }
+            }
+        }
+        ArenaDefinition definition = new ArenaDefinition("spleef", "<primary>Spleef Floor", Set.of("spleef"),
+                List.of(new ArenaDefinition.Spawn(center - 5.5, 1, center + 0.5, -90, 0),
+                        new ArenaDefinition.Spawn(center + 6.5, 1, center + 0.5, 90, 0)),
+                new Box(-6, -10, -6, size + 5, 10, size + 5), 1, null, "Kumite", 0);
         return new Generated(definition, blocks.build());
     }
 

@@ -213,8 +213,8 @@ const rival = new Player('KumiteRival');
 const watcher = new Player('KumiteWatch');
 
 async function premadeContent() {
-  check('premade kits installed', !!(await admin.command('kumite kit list', /Kits \(7\)/)));
-  check('premade arenas installed', !!(await admin.command('kumite arena list', /Arenas \(3\)/)));
+  check('premade kits installed', !!(await admin.command('kumite kit list', /Kits \(14\)/)));
+  check('premade arenas installed', !!(await admin.command('kumite arena list', /Arenas \(4\)/)));
   await sleep(500);
   check('joining players land in the lobby (adventure)', admin.bot.game.gameMode === 'adventure'
       && rival.bot.game.gameMode === 'adventure', `${admin.bot.game.gameMode}/${rival.bot.game.gameMode}`);
@@ -225,7 +225,7 @@ async function queueMenu() {
   admin.bot.chat('/queue');
   const window = await Promise.race([opened, sleep(5000).then(() => null)]);
   const kits = window ? kitIcons(window).length : 0;
-  check('/queue opens the kit menu', !!window && kits === 7, `${kits} kits`);
+  check('/queue opens the kit menu', !!window && kits === 14, `${kits} kits`);
   if (window) {
     const classic = window.containerItems().find((item) => item.name === 'iron_sword');
     const mark = admin.mark();
