@@ -163,7 +163,10 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
   „reparieren“). `WebData` wird von Web-Threads aufgerufen: nur Datenbank, Concurrent-Caches, Settings-Supplier oder
   Kopien vom Main-Thread (`PaperWebData#refresh`) – nie direkt `KitService` o. Ä. Keine IPs/Config ins JSON. Texte der
   Seitenköpfe und Vorschaubilder als `web.*`-Nachrichten (ohne Small Caps), die Oberfläche selbst in
-  `kumite-web/src/i18n.ts` (en/de). Neue API-Felder in `WebModel` **und** `kumite-web/src/api.ts`.
+  `kumite-web/src/i18n.ts` (en/de). Neue API-Felder in `WebModel` **und** `kumite-web/src/api.ts`. Design der Seiten
+  (D111): flach, 1-px-Linien, 4 px Ecken, kleine eckige Tags, Linien-Icons aus `lucide-react` über `<Icon>` (12–14 px),
+  Farbquadrate (`.swatch`) für Kits und Gürtel – keine Verläufe, Glows, Unschärfe oder Pillen. Vorschaubilder im
+  selben Stil.
 - **Platzhalter/Admin-MiniMessage:** `MessageService.formatted` fügt den Wert als eigene Komponente ein (keine
   auslaufenden Farben). Für bereits gerenderte Teile `MessageService.component` nutzen.
 

@@ -660,6 +660,24 @@ Zusätzlich: 257 Tests grün (lokal 2 übersprungen: MySQL/MariaDB ohne Docker).
 | D109 | **Web-Texte in den Nachrichten-Dateien** (`web.*`, ohne Small Caps), Oberfläche en/de im Frontend | Vorschau-Texte anpassbar wie alles andere; Small Caps gehören ins Spiel, nicht in Suchergebnisse |
 | D110 | **Bot-Kämpfe ohne Match-Link** (`FinishedMatch#stored`) | Sie werden nicht gespeichert (D90) – der Link führte ins Leere |
 
+### Nachtrag: schlichteres Design (2026-09-27)
+
+Nutzerwunsch: Die Seiten sahen „zu sehr nach KI“ aus – schlichter, weniger rund, mehr Mini-Icons, trotzdem modern.
+Gewählt (Rückfrage): feine Linien-Icons und 4 px Ecken.
+
+- Weg: Verläufe, Glüh-Flächen, Glas-Unschärfe, Pillen-Badges, 16-px-Rundungen, Verlaufs-Schrift, Hover-Hüpfer.
+- Neu: flache Flächen (`#0e0f11`/`#141518`), 1-px-Linien, 4 px Ecken, kleine eckige Tags, Tabellen und Raster-Zeilen,
+  Farbquadrate für Kits und Gürtel, 12–14-px-Linien-Icons (`lucide-react` 1.48.0, ISC) an Überschriften, Kennzahlen,
+  Fakten und Stats; Match-Liste auf dem Handy als Raster (kürzt mit „…“), kurze Ergebnis-Labels (Sieg/Niederlage/Remis/
+  Abbruch); flaches Logo und Favicon.
+- Vorschaubilder im selben Stil: kein Leuchten, dünne rote Linie oben, Trennlinie unter dem Kopf, 8-px-Rahmen.
+- Geprüft mit Screenshots (390 px und 1280 px): kein Überlaufen, keine Script-Fehler; zwei Runden Nachbesserung
+  (Match-Liste auf dem Handy abgeschnitten, Dauer und Zeit ohne Abstand).
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| D111 | **Flaches Design mit Linien-Icons** (Lucide), 4 px Ecken, Tabellen statt Kachel-Stapeln | Nutzerwunsch; wirkt ruhiger und professioneller als Verläufe und Glows |
+
 ### Abweichungen Spec ↔ echte API
 
 - Spec: „Rate-Limit und Caching“ – umgesetzt als Token-Bucket pro Besucher und Antwort-Cache mit Laufzeiten je Inhalt
