@@ -30,6 +30,12 @@ class WebInputTest {
         assertThat(WebInput.isMatchId("01J8Z3K9Q7W5X2V4B6N8M0P1RU")).isFalse();
         assertThat(WebInput.isKit("nodebuff")).isTrue();
         assertThat(WebInput.isKit("NoDebuff")).isFalse();
+        assertThat(WebInput.isClanTag("KMT")).isTrue();
+        assertThat(WebInput.isClanTag("k1")).isTrue();
+        assertThat(WebInput.isClanTag("K")).isFalse();
+        assertThat(WebInput.isClanTag("TOOLONG")).isFalse();
+        assertThat(WebInput.isClanTag("K-T")).isFalse();
+        assertThat(WebInput.isClanTag("../x")).isFalse();
         assertThat(WebInput.number("12")).hasValue(12);
         assertThat(WebInput.number("-1")).isEmpty();
         assertThat(WebInput.number("99999999999")).isEmpty();

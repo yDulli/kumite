@@ -18,6 +18,8 @@ public final class WebInput {
     /** Match ids are ULIDs: 26 characters of Crockford base 32. */
     private static final Pattern MATCH_ID = Pattern.compile("[0-9A-HJKMNP-TV-Z]{26}");
     private static final Pattern KIT_ID = Pattern.compile("[a-z0-9_-]{1,32}");
+    /** Clan tags: 2–5 letters or digits. */
+    private static final Pattern CLAN_TAG = Pattern.compile("[A-Za-z0-9]{2,5}");
     private static final Pattern NUMBER = Pattern.compile("[0-9]{1,9}");
     /** Files of the web build: /assets/name.hash.js and a few files at the top level. */
     private static final Pattern ASSET = Pattern.compile("/assets/[A-Za-z0-9_.-]{1,128}");
@@ -47,6 +49,10 @@ public final class WebInput {
 
     public static boolean isKit(String text) {
         return text != null && KIT_ID.matcher(text).matches();
+    }
+
+    public static boolean isClanTag(String text) {
+        return text != null && CLAN_TAG.matcher(text).matches();
     }
 
     /** A non-negative number that fits an int, or empty. */
