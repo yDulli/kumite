@@ -73,8 +73,11 @@ class RankedRepositoryTest {
         assertThat(history.getFirst().opponents()).containsExactly("RankedWinner");
         assertThat(history.getFirst().ratingBefore()).isEqualTo(1460);
         assertThat(history.getFirst().ratingAfter()).isEqualTo(1450);
-        assertThat(matches.rankedPairsSince(0).join()).hasSize(1);
-        assertThat(matches.rankedPairsSince(5_000).join()).isEmpty();
+        // The server databases are shared with the other repository tests: only count this test's players.
+        assertThat(matches.rankedPairsSince(0).join()).filteredOn(pair -> pair.first().equals(winner)
+                || pair.second().equals(winner)).hasSize(1);
+        assertThat(matches.rankedPairsSince(5_000).join()).filteredOn(pair -> pair.first().equals(winner)
+                || pair.second().equals(winner)).isEmpty();
         assertThat(players.find("rAnKeDwInNeR").join()).get().extracting(PlayerRepository.KnownPlayer::uuid).isEqualTo(winner);
 
         // New season: ratings are copied soft-reset, the old season stays as it was.
