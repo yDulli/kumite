@@ -16,7 +16,7 @@ Bericht (Vorlage in `SPEC.md` §10) → auf OK warten.
 | Testserver (niedrigste Version, 1.21.4, Java 21) | `./gradlew runServer` |
 | Testserver (neueste stabile Version, 26.2, Java 25) | `./gradlew runServerLatest` |
 | Nur der Kompatibilitäts-Check gegen die neueste Paper-API | `./gradlew :kumite-paper:compileAgainstLatestPaperApi` |
-| Bot-Abnahme im Spiel (lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && npm install && npm run m1` bzw. `m2` … `m6` |
+| Bot-Abnahme im Spiel (lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && npm install && npm run m1` bzw. `m2` … `m7` |
 | Webseiten allein bauen (Typecheck + Vite) | `./gradlew :kumite-web:buildWeb` |
 | Webseiten mit Live-Reload gegen einen Testserver (`web.enabled: true`, Port 8080) | `cd kumite-web && npm install && npm run dev` |
 | Abhängigkeits-Updates prüfen | Versionen stehen zentral in `gradle/libs.versions.toml` |
@@ -64,14 +64,14 @@ kumite-paper/       Paper-Plugin
     kit/       Kits (inkl. Standard-Kits), Layouts, Kit-Raum, Trims, Loadouts, Editor, Menüs, Befehle
     lobby/     Lobby-Position (lobby.yml), Hotbar je Zustand, Lobby-Schutz, Weltregeln, Doppelsprung, Spieler ausblenden, /kumite setlobby
     display/   Scoreboard (Seitenleiste, Leben unter dem Namen), Tab-Liste, Bestenlisten-Hologramme
-    match/     Match-Ablauf (MatchService), Regeln/Stats (MatchListener), Zusammenfassung, Inventar-Ansicht, Spielerbefehle
+    match/     Match-Ablauf (MatchService), Regeln/Stats (MatchListener), Zusammenfassung, Inventar-Ansicht, Zuschauer-Menü (LiveMenu), Spielerbefehle
     queue/     Warteschlangen (unranked, ranked, 2v2) + Menü
     ranked/    Ratings (Cache), Saisons, Bestenlisten, Anzeige von Gurt/Dan, /stats, /leaderboard, /kumite season
     duel/      Duell-Anfragen (1v1 und Party gegen Party) + Kit-Auswahl
     party/     Partys (PartyService), Befehle, Menüs, Party-Kämpfe (Split, FFA), Party-Chat
     bot/       Übungs-Bots: Steuerung pro Tick (BotService), Waffenschaden, Menüs, /bot
     chat/      Chat-Format, Join-/Quit-Nachrichten, Willkommen
-    web/       Webserver (WebServer), API-Modell, Daten (PaperWebData), Köpfe, Vorschaubilder, Meta-Tags
+    web/       Webserver (WebServer), API-Modell, Daten (PaperWebData), Live-Stand (LiveSnapshots), Köpfe, Vorschaubilder/Karten, Meta-Tags, /profile
     hook/      Optionale Integrationen (PlaceholderAPI-Expansion; Klasse nur laden, wenn das Plugin da ist)
     menu/      Menü-Framework (Menu, MenuListener, Items)
     player/    Spielerzustand (Aktivitäten, Snapshots), Einstellungen (/settings), Legacy-Kampf, Join/Quit
@@ -135,10 +135,14 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
   Profil-Knöpfe öffnen andere Menüs über deren Befehl (`performCommand`), nicht über direkte Verweise. Jeder Knopf gibt Feedback über
   `Click`: `feedback(Feedback.SUCCESS|ERROR|NAVIGATE|TOGGLE_ON|TOGGLE_OFF)`, `pulse()`, `deny(text)`; `quiet()`, wenn eine
   Nachricht mit eigenem Sound folgt. Ohne Angabe spielt der normale Klick-Sound.
-- **Hotbar:** Lobby-Hotbar bewusst luftig: Kämpfe links (0–2), Party Mitte (4), Eigenes rechts (Kit-Editor 7,
-  Profil 8); Party-Hotbars halten Party auf 4 und Kit-Editor auf 7. Items kommen aus `hotbar.yml` (Texte `hotbar.<zustand>.<id>` in allen Sprachen, Test prüft das). Nach
+- **Hotbar:** Lobby-Hotbar bewusst luftig: Kämpfe links (0–2), Party Mitte (4), Live-Matches 6, Eigenes rechts
+  (Kit-Editor 7, Profil 8); Party-Hotbars halten Party auf 4 und Kit-Editor auf 7. Items kommen aus `hotbar.yml` (Texte `hotbar.<zustand>.<id>` in allen Sprachen, Test prüft das). Nach
   Zustandswechseln setzt `LobbyService#refreshHotbar` die passende Hotbar (läuft über `PlayerStateService#onChange`).
   Inventare, die zu Kits werden, nie ohne `HotbarService.isHotbarItem`-Filter übernehmen.
+- **Kit-Regeln** (`KitRules`, `KitRule`): neue Regel = Feld in `KitRules` (+ `with…`), Eintrag in `KitRule` (Format,
+  Anwenden, Menü-Typ), Zeile mit Kommentar in der Vorlage von `KitYaml`. Sonderregeln wirken in `MatchListener` und für
+  Bots in `BotService`: `win-condition: hits` (Boxing, Treffer ohne Schaden), `soup` (Suppe heilt sofort), `spleef`
+  (Schnee der Arena abbaubar, ohne Drops – sonst sind nur selbst gesetzte Blöcke abbaubar).
 - **Was ein Spieler für ein Kit bekommt**, immer über `Loadouts#items` (Layout bzw. Kit-Raum-Anordnung + Trim) –
   Match-Ausrüstung und Vorschau nutzen denselben Weg.
 - **Anzeige-Listener** (`PlayerStateService#onChange`, `SettingsService#onChange`) laufen mitten in Match- und
@@ -161,7 +165,7 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
   wird nie gespeichert und nie gewertet. Bot-Entities sind nicht persistent und tragen das Tag `kumite_bot`.
 - **Web:** nur lesend (GET/HEAD); jeder Pfadteil und Parameter geht zuerst durch `WebInput` (Regex, nie
   „reparieren“). `WebData` wird von Web-Threads aufgerufen: nur Datenbank, Concurrent-Caches, Settings-Supplier oder
-  Kopien vom Main-Thread (`PaperWebData#refresh`) – nie direkt `KitService` o. Ä. Keine IPs/Config ins JSON. Texte der
+  Kopien vom Main-Thread (`PaperWebData#refresh`, `LiveSnapshots` jede Sekunde) – nie direkt `KitService` o. Ä. Keine IPs/Config ins JSON. Texte der
   Seitenköpfe und Vorschaubilder als `web.*`-Nachrichten (ohne Small Caps), die Oberfläche selbst in
   `kumite-web/src/i18n.ts` (en/de). Neue API-Felder in `WebModel` **und** `kumite-web/src/api.ts`. Design der Seiten
   (D111): flach, 1-px-Linien, 4 px Ecken, kleine eckige Tags, Linien-Icons aus `lucide-react` über `<Icon>` (12–14 px),
@@ -222,6 +226,8 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
   `action 1`, kein leeres Anzeige-Paket.
 - Im Zuschauermodus zeigt der Client keine Hotbar – Hotbar-Items für Zuschauer wirken dort nicht.
 - Void-Rettung per `PlayerMoveEvent#setTo(lobby)`, nicht per zusätzlichem Teleport im Move-Event.
+- Neue Standard-Kits/-Arenen erreichen bestehende Installationen nur über `/kumite kit defaults` bzw.
+  `/kumite arena defaults`; neue Kit-Regeln fehlen in alten Kit-Dateien und gelten dort mit dem Standardwert (`false`).
 - Hologramm-Entities sind nicht persistent (`setPersistent(false)`): Sie verschwinden beim Chunk-Entladen und werden
   vom `HologramService` neu gespawnt – nie auf ihre dauerhafte Existenz verlassen.
 - Verläufe zerlegen Text in eine Komponente pro Buchstabe – Tests und Bots vergleichen deshalb den Klartext

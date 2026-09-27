@@ -324,6 +324,57 @@ Für einen ersten öffentlichen Test gewünscht; Übungs-Bots standen vorher unt
 - [ ] Beim Posten in Discord eine schöne Vorschau erscheint.
 - [ ] Die Seiten auf dem Handy gut aussehen.
 
+### Erweiterungen nach M6 (auf Wunsch, 2026-09-27)
+
+Aus der Feature-Liste nach M6 gewünscht: Punkte 1, 2, 6, 7, 8, 9, 10 und mehr Standard-Kits. Events und Clans standen
+vorher unter „Nicht in V1“ und sind damit bewusst hereingenommen. Reihenfolge: erst Sichtbares mit wenig Risiko, dann
+die Lastprobe, dann die großen Systeme.
+
+### M7 – Mehr Kits, Live, Rating-Verlauf, Spielerkarte
+
+**Umfang**
+- Neue Standard-Kits: Boxing (Sieg nach N Treffern, kein Schaden), Soup (Suppe heilt sofort), Axe, Mace, Crystal,
+  Spleef (mit eigener Schnee-Arena) und Vanilla. Neue Kit-Regeln `win-condition: hits`, `hits-to-win`, `soup`.
+- Zuschauer-Menü: `/spectate` ohne Namen und ein Lobby-Item listen alle laufenden Matches, Klick = zuschauen.
+- Webseite `/live`: laufende Matches und Warteschlangen, aktualisiert sich selbst.
+- Rating-Verlauf als Diagramm im Profil, direkter Vergleich `/vs/<A>/<B>` mit eigener Vorschau.
+- Spielerkarte `/card/<name>.png` zum Teilen, `/profile [spieler]` schickt Profil- und Karten-Link in den Chat.
+
+**Fertig, wenn:**
+- [ ] Alle neuen Kits auf 1.21.4 und 1.21.11 ein Match starten und ihre Sonderregel greift.
+- [ ] Ein laufendes Match im Menü und auf `/live` erscheint und sich von dort zuschauen lässt.
+- [ ] Profil-Diagramm, Vergleichsseite und Karte auf Handy und Desktop sauber aussehen.
+
+### M8 – Lastprobe
+
+- 100 parallele 1v1-Matches (Bots gegen Bots bzw. Test-Clients) auf einem lokalen Server, gemessen mit spark
+  (MSPT, Anteil von Kumite), Ergebnis und Engpässe in `PROGRESS.md`.
+
+**Fertig, wenn:** das Ziel aus §8 gemessen ist oder die Engpässe benannt und behoben sind.
+
+### M9 – Clans
+
+- Clan gründen, einladen, verlassen, auflösen; Rollen Leiter/Offizier/Mitglied; Clan-Tag im Chat und in der Tab-Liste.
+- Clan-Rangliste (aus den Ratings der Mitglieder) im Spiel und im Web, Clan-Seite im Web.
+- Clan-Kriege: Clan gegen Clan in mehreren 1v1-Runden, Ergebnis zählt für die Clan-Rangliste.
+
+**Fertig, wenn:** zwei Clans mit Test-Clients einen Clan-Krieg austragen und das Ergebnis im Spiel und im Web erscheint.
+
+### M10 – Events und Turniere
+
+- Admin-/Host-Events: Sumo-Event (alle gegen alle in Runden), KOTH (Punkte fürs Halten eines Bereichs) und
+  Turniere im K.-o.-System mit Bracket; Ankündigung im Chat, Beitreten per Klick/Befehl, Zuschauen.
+- Turnierseite im Web mit Bracket, live aktualisiert.
+
+**Fertig, wenn:** ein Turnier mit mindestens acht Test-Clients bis zum Sieger durchläuft und die Webseite den Baum zeigt.
+
+### M11 – Bessere Bots und Training
+
+- Bots nutzen Perlen, Angel, Bogen und Blöcke, wo das Kit sie hat.
+- Trainingsmodi: Combo-Training, Sumo-Kanten, Clutch-Training (Rückstoß an der Kante).
+
+**Fertig, wenn:** jeder Trainingsmodus auf 1.21.4 und 1.21.11 startet und die Bots die neuen Gegenstände sichtbar nutzen.
+
 ---
 
 ## 8. Qualität, Performance, Sicherheit
@@ -345,7 +396,7 @@ Für einen ersten öffentlichen Test gewünscht; Übungs-Bots standen vorher unt
 
 Kommt später – die Architektur darf diese Punkte **nicht verbauen**:
 
-Bot-Turniere und Bots in Warteschlangen (Übungs-Bots kamen mit M5b) · Events (Turniere, Sumo, KOTH) · FFA-Arenen · Ranked 2v2 · Folia zur Laufzeit · Netzwerk-Modus mit Redis · Replays · 1.8-Server · eigener Shop / eigene Economy · Pflicht-Ressourcenpaket
+Bot-Turniere und Bots in Warteschlangen (Übungs-Bots kamen mit M5b, Events und Clans sind als M9/M10 eingeplant) · FFA-Arenen · Ranked 2v2 · Folia zur Laufzeit · Netzwerk-Modus mit Redis · Replays · 1.8-Server · eigener Shop / eigene Economy · Pflicht-Ressourcenpaket
 
 ---
 

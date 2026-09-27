@@ -694,6 +694,81 @@ Gewählt (Rückfrage): feine Linien-Icons und 4 px Ecken.
 
 ---
 
+## M7 – Mehr Kits, Live, Rating-Verlauf, Spielerkarte
+
+Auf Wunsch (2026-09-27): die Vorschläge 1, 2, 6, 7, 8, 9, 10 nach M6 und mehr Standard-Kits. Aufgeteilt in M7–M11
+(SPEC §7): M7 Kits + Live + Verlauf/Vergleich + Karte, M8 Lastprobe, M9 Clans, M10 Events/Turniere, M11 Bots/Training.
+
+### Aufgaben
+
+- [x] Kit-Regeln `win-condition: hits` mit `hits-to-win` (Boxing: Treffer machen keinen Schaden, N Treffer gewinnen die
+  Runde), `soup` (Suppe heilt sofort 3,5 Herzen, Schüssel bleibt), `spleef` (Schnee der Arena abbaubar, ohne Drops);
+  im Regel-Menü (Zahlen ±10, mit Shift ±50) und per `/kumite kit rule`
+- [x] Sieben neue Standard-Kits, jetzt 14: Boxing, Soup, Axe (Axt, Schild, Armbrust), Mace (Streitkolben,
+  Windladungen), Crystal (Kristalle, Anker, Totems), Spleef, Vanilla (Netherite, Totems, Perlen); neue Standard-Arena
+  „Spleef“ (runde Schneefläche über dem Nichts, Rand aus Packeis)
+- [x] Bots können Boxing (zählen Treffer), Soup (essen Suppen zuerst), Axe und Vanilla; Streitkolben in `BotWeapons`
+- [x] Zuschauer-Menü (`LiveMenu`): `/spectate` ohne Namen und neues Lobby-Item (Slot 6) listen alle laufenden Matches
+  mit Kit, Modus, Spielern, Zeit, Stand und Zuschauerzahl; aktualisiert sich jede Sekunde, Klick = zuschauen
+- [x] `LiveSnapshots`: jede Sekunde ein Schnappschuss auf dem Main-Thread (Matches, Warteschlangen je Kit und Art,
+  Spielerzahl) für `/api/live` – Web-Threads lesen nur die fertige Kopie
+- [x] Webseiten: `/live` (laufende Matches, Warteschlangen, lädt alle 5 s neu, Link von der Startseite); Rating-Verlauf
+  im Profil (Diagramm je Kit, Sparkline in der Kit-Tabelle); Vergleich `/vs/<A>/<B>` (Bilanz, letzte 20 Begegnungen,
+  eigenes Vorschaubild), erreichbar über „Vergleichen mit …“ im Profil und „Direkter Vergleich“ auf 1v1-Match-Seiten
+- [x] Spielerkarte `/card/<name>.png` (1200×400, Stil der Vorschaubilder), Knopf im Profil; `/profile [spieler]`
+  schickt Profil- und Karten-Link in den Chat (nur mit `web.public-url`)
+- [x] Daten ohne neue Migration: `MatchRepository#ratingHistory` (aus `rating_before/after`), `#versus`; Tests dazu
+- [x] Bot-Szenario m7; m2/m3/m4/m6 an 14 Kits, 4 Arenen und das Live-Item angepasst
+
+### Abnahme
+
+| Kriterium | Ergebnis | Nachweis |
+|---|---|---|
+| Alle neuen Kits starten auf 1.21.4 und 1.21.11, ihre Sonderregel greift | ✅ | m7: Boxing – fünf Treffer gewinnen, Leben bleibt bei 20; Soup – 13,3 → 20 Leben und Schüssel in der Hand; Spleef – Schnee unter den Füßen abgebaut, keine Drops, Durchfallen verliert; Axe/Mace/Crystal/Vanilla starten mit ihren Items – **25/25** auf 1.21.4 und 1.21.11 |
+| Ein laufendes Match erscheint im Menü und auf `/live`, Zuschauen von dort | ✅ | m7: ein dritter Spieler öffnet das Live-Menü, findet „KumiteBot vs KumiteRival“, Klick → Zuschauermodus; `/api/live` zeigt das Match mit beiden Spielern und ≥ 3 online |
+| Diagramm, Vergleich und Karte sehen auf Handy und Desktop sauber aus | ✅ (Screenshots) | Chrome headless 390 px und 1280 px: Live, Profil mit Verlauf, Vergleich; Bilder Karte und Vergleichs-Vorschau – alle 200, kein Überlaufen, keine Script-Fehler |
+
+Gefunden und behoben: Im Spleef-Kit war der Schnee nicht abbaubar (nur selbst gesetzte Blöcke) → neue Regel `spleef`;
+„1 Draws“ auf Vergleichsseite und Vorschaubild → „Unentschieden: 1“; m2 prüfte noch 7 Kits/3 Arenen.
+
+Zusätzlich: 261 Tests grün (lokal 2 übersprungen: MySQL/MariaDB ohne Docker). Bot-Kette auf frischem Plugin-Ordner (1.21.4, Web aus): **M2 47/47 + 2/2, M3 29/29 + 2/2, M4 54/54, M5 51/51, M6 52/52**, keine `WARN`/`ERROR` von Kumite.
+
+### Messwerte
+
+| Messung | Wert |
+|---|---|
+| JavaScript · CSS (gzip) | 265 KB (81 KB) · 15 KB (3,8 KB); M6: 241 KB (75 KB) – der Zuwachs sind Live, Vergleich und Diagramme |
+| Plugin-JAR | 1,39 MB |
+| Plugin-Start (1.21.4) · (1.21.11) | 2.273 ms · 1.285 ms (14 Kits, 4 Arenen) |
+| Live-Schnappschuss | einmal pro Sekunde, nur Listen kopieren (keine DB, keine Blöcke); `/api/live` 2 s im Cache |
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| D112 | **Boxing als Sieg-Bedingung `hits`**: Treffer richten keinen Schaden an, gezählt werden die normalen Treffer-Stats | Kein zweiter Zähler; Kombos, Treffer und Zusammenfassung stimmen automatisch |
+| D113 | **Suppe heilt sofort 3,5 Herzen** (Rechtsklick, auch ohne Hunger), die Schüssel bleibt im Slot; nur mit Regel `soup` | So kennen es Soup-Spieler; ohne Regel bleibt Suppe normales Essen |
+| D114 | **Spleef über eine Regel statt über `build`**: nur Schnee/Schneeschicht der Arena, ohne Drops; der Journal-Reset stellt ihn wieder her | `build` bleibt „nur selbst Gesetztes“ – kein Kit kann versehentlich die Arena abreißen |
+| D115 | **Live-Daten als Schnappschuss je Sekunde** (`LiveSnapshots`, `volatile`) statt Abfragen aus Web-Threads | Matches und Warteschlangen gehören dem Main-Thread; die Seite braucht keine Echtzeit |
+| D116 | **Rating-Verlauf aus den gespeicherten Matches** (`rating_before/after` je Saison, max. 5.000 Punkte) | Keine neue Tabelle/Migration; Daten waren seit M3 da |
+| D117 | **Vergleich zählt alle Matches mit beiden in verschiedenen Teams** (auch 2v2/Party, nie Bots), Bilanz über die letzten 500, Liste 20 | Einfach zu erklären; Bot-Kämpfe werden ohnehin nicht gespeichert |
+| D118 | **Crystal, Mace und Spleef nicht in `bots.kits`** | Die Bots können Kristalle, Windladungen und Graben noch nicht – kommt mit M11 |
+| D119 | **Live-Item auf Slot 6** (Kämpfe 0–2, Party 4, Eigenes 7–8) | Luftige Hotbar bleibt; Zuschauen ist „Spielen light“ und steht zwischen Party und Eigenem |
+
+### Abweichungen Spec ↔ echte API
+
+- Keine. Streitkolben (1.21) und Windladungen gibt es auf allen unterstützten Versionen.
+
+### Offene Punkte
+
+- Bestehende Installationen bekommen die neuen Kits/Arena über `/kumite kit defaults` und `/kumite arena defaults`,
+  das Live-Item nur mit neuer `hotbar.yml` (Zustände sind *opaque*).
+- Soup ohne Nachfüllen (Suppen aus einer Kiste o. Ä.) – eine Runde endet, wenn die Suppen leer sind.
+- Die Live-Seite fragt alle 5 s neu, kein Push (SSE/WebSocket) – für die Anzeige genügt das.
+- Die Spielerkarte zeigt Matches, Siege und Siegquote; Gürtel/Rating je Kit wären eine Erweiterung.
+
+---
+
 ## Ideen für später
 
 - HikariCP-Logausgaben leiser stellen (Logger-Level per Log4j-API beim Start).
@@ -708,7 +783,5 @@ Gewählt (Rückfrage): feine Linien-Icons und 4 px Ecken.
 - Arena-Vorschau als Menü mit Karten-Icon; Arena-Rotation/Gewichtung pro Kit.
 - Bot-Szenarien in der CI (Paper-Server im Container, Mineflayer) statt nur lokal.
 - Bot-Tests auf der neuesten Version über ViaVersion/ViaBackwards (nur lokal), bis Mineflayer 26.x kann.
-- Lasttest „100 parallele Matches“ mit Bot-Schwarm und spark-Profil.
-- Zuschauer-Menü (laufende Matches zum Anklicken); Zuschauer-Hotbar über Abenteuermodus, sobald Kollisionen mit versteckten Spielern geprüft sind (D62).
+- Zuschauer-Hotbar über Abenteuermodus, sobald Kollisionen mit versteckten Spielern geprüft sind (D62).
 - Warteschlangen-Schätzung („~20 s“) im Menü.
-- Web-Profil zeigt Rating-Verlauf pro Saison (Daten sind da: `match_players.rating_before/after`).
