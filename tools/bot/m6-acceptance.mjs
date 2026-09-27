@@ -291,7 +291,8 @@ async function botMenu() {
   const hotbar = [...Array(9).keys()].map((slot) => itemName(rival.bot.inventory.slots[36 + slot]));
   check('tidy lobby hotbar: fights left, party in the middle, own things right',
       /Unranked/.test(hotbar[0]) && /Ranked/.test(hotbar[1]) && /Bot fight/.test(hotbar[2]) && !hotbar[3]
-      && /Party/.test(hotbar[4]) && !hotbar[5] && !hotbar[6] && /Kit editor/.test(hotbar[7]) && /Profile/.test(hotbar[8]),
+      && /Party/.test(hotbar[4]) && !hotbar[5] && /Live/.test(hotbar[6]) && /Kit editor/.test(hotbar[7])
+      && /Profile/.test(hotbar[8]),
       hotbar.map((name) => name.split(' ·')[0] || '-').join(' | '));
   const opened = rival.nextWindow();
   await rival.use(2);
@@ -313,11 +314,12 @@ async function botMenu() {
   check('the difficulty opens the kit menu', !!kitMenu && /Easy » choose a kit/.test(plainText(safeJson(kitMenu.title))));
   if (!kitMenu) return;
   const kits = kitMenu.slots.slice(0, kitMenu.inventoryStart).map((item, slot) => ({ slot, name: itemName(item) }))
-      .filter((icon) => ['NoDebuff', 'Debuff', 'Gapple', 'Classic', 'Sumo', 'BuildUHC', 'Archer'].includes(icon.name));
-  check('only the kits bots can fight in', kits.length === 6 && !kits.some((icon) => icon.name === 'Archer'),
-      kits.map((icon) => icon.name).join(', '));
-  check('six kits sit centered in the middle row', kits.map((icon) => icon.slot).join(',') === '19,20,21,23,24,25',
-      kits.map((icon) => icon.slot).join(','));
+      .filter((icon) => ['NoDebuff', 'Debuff', 'Gapple', 'Classic', 'Sumo', 'BuildUHC', 'Archer', 'Boxing', 'Soup', 'Axe',
+        'Mace', 'Crystal', 'Spleef', 'Vanilla'].includes(icon.name));
+  check('only the kits bots can fight in', kits.length === 10 && !kits.some((icon) => ['Archer', 'Crystal', 'Spleef', 'Mace']
+      .includes(icon.name)), kits.map((icon) => icon.name).join(', '));
+  check('ten kits: a full middle row, three centered below', kits.map((icon) => icon.slot).join(',')
+      === '19,20,21,22,23,24,25,30,31,32', kits.map((icon) => icon.slot).join(','));
   const sumo = kits.find((icon) => icon.name === 'Sumo');
   const mark = rival.mark();
   await rival.click(sumo.slot);

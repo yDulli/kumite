@@ -29,6 +29,7 @@ In-game acceptance tests played by [Mineflayer](https://github.com/PrismarineJS/
 | `npm run m3:after-restart` | Run after restarting the server: active season and all-time stats are still there |
 | `npm run m5` | Four players: party create/invite/accept, party chat (`@` and `/party chat`), party hotbars and sidebar line, solo queue/duel blocked in a party, 2v2 from two parties and from four single players, party against party with a disconnect in the fight, party split, party FFA (own start positions), kick, promote, disband, a partner quitting while the duo is queued |
 | `npm run m6` | Tidy lobby hotbar, big centered menus and the play tabs (bot → unranked → 2v2); practice bots: lobby item and menus, a Sumo fight lost by stepping off, an expert bot beating an idle player, a player beating a harmless bot (with `KUMITE_PLUGIN_DIR`), rematch button, disconnect, party/kit/difficulty checks; chat format, join/quit/first-join messages, welcome; lobby world (noon, no rain, game rules), chests, armor stands, item pickup, double jump. Runs on 1.21.4 (zombie bots) and 1.21.11 (mannequins, `KUMITE_VERSION=1.21.11`) |
+| `npm run m7` | New premade kits: Boxing (five hits win, no damage), Soup (a stew heals 3.5 hearts, leaves a bowl), Spleef (dig the snow under your feet, no drops, falling through loses), Axe/Mace/Crystal/Vanilla start with their items; the live menu (`/spectate`, lobby item) lists the running match and a click starts watching; with `KUMITE_WEB` also `/api/live`, the head-to-head API and page, the player card and `/profile` links. Runs on 1.21.4 and 1.21.11 |
 | `npm run m4` | A brand-new player reaches a ranked match with the hotbar and menu alone (time from joining), queue hotbar and leave item, sidebar per state (lobby, queue, match, spectator), tab list, health below the name, lobby protection (drop, fall damage, void), `/settings` (scoreboard, hide players, duel requests, spectators), kit room (take, throw away, saved arrangement in a match), armor trims, leaderboard hologram, and – with `KUMITE_PLUGIN_DIR` – a `menus.yml` change applied by `/kumite reload` |
 
 ### Extra setup for `m2`
@@ -72,3 +73,12 @@ console smoke tests.
 - With `web.enabled: true` and `KUMITE_WEB=<web.public-url>` the scenario also plays a duel, opens the match link of
   the chat summary and checks the page, the API data, the preview image and the profile history.
 - PlaceholderAPI without LuckPerms: the chat line has no rank (`%luckperms_prefix%` stays unresolved and shows nothing).
+
+### Extra setup for `m7`
+
+- `KumiteBot` (operator), `KumiteRival` and `KumiteWatch` – `max-players` at least 3.
+- Runs `/kumite kit defaults` and `/kumite arena defaults` itself, so it can run on the data of `m6`. Kit files written
+  before a rule existed keep its default: delete `kits/spleef.*` once if it came from an older build (no `spleef` rule),
+  and `hotbar.yml` if it has no `live` item.
+- With `web.enabled: true` and `KUMITE_WEB=<web.public-url>` the web checks run too (they need `web.public-url` for the
+  `/profile` links).
