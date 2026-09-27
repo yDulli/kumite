@@ -936,6 +936,38 @@ dabei behoben: die Spalte „Seit“ erschien auf dem Handy trotz Ausblendung, u
 - Bestehende Installationen: die neue Seitenleisten-Zeile und `<clan>` im Chat-Format kommen nur mit neuen Texten
   (Merger); der Chat-Tag erscheint trotzdem vor dem Namen.
 
+
+### Nachtrag: offene Punkte behoben (2026-09-27)
+
+Auf Wunsch vor M10: alles, was in den Berichten als Fehler oder Risiko offen war.
+
+| Offener Punkt (aus) | Lösung |
+|---|---|
+| Geänderte Standardtexte/Layouts erreichen bestehende Installationen nicht (M4, M7 Hotbar, M9 Seitenleiste/Chat-Format) | `defaults-history.json`: jeder frühere Standardwert von `messages/*.yml`, `menus.yml`, `hotbar.yml` (aus der Git-Historie, 1.770 Werte); `YamlUpgrader` ersetzt beim Laden Werte, die noch einem früheren Standard gleichen, durch den aktuellen – geänderte bleiben, Kommentare und Formatierung auch. `updateDefaultsHistory` + Test halten die Historie aktuell |
+| Speicher/GC-Pausen durch Arena-Kopien nach Spitzen (M8) | `arenas.idle-release: 10m`: Kopien über `warm-instances`, die so lange ungenutzt waren, geben ihre Chunk-Tickets ab; der Slot wird bei Bedarf neu gebaut (Test: 14 Kopien → nach 1 min 8, je Arena 2 bleiben) |
+| Alte Installationen behalten `slot-spacing: 1024` (M8) | Hinweis im Log, wenn alle Arenen in 256 passen (Einstellungen werden nie automatisch geändert) |
+| Mojang-Anfragen (429) für Kopf-Items im Offline-Mode (M8) | Köpfe ohne Skin-Daten bekommen kein Profil mehr (Standardkopf), wenn der Server offline läuft |
+| Kein Tag über dem Kopf (M9) | Teams `kc_<tag>` in jedem Spieler-Scoreboard, Präfix = Clan-Tag; `clans.name-tag` (abschaltbar, falls ein anderes Plugin Namensschilder verwaltet) |
+| Keine Clan-Farbe/kein Banner (M9) | `/clan color <farbe|none>` (Leitung): 14 benannte Farben, Tag in Chat, Tab-Liste, über dem Kopf und im Web in der Farbe, Menü-Symbol = Banner in der Farbe; Migration V12 |
+| Abgesprochene Kriege (M9) | `clans.war.repeat-window: 24h`: der 2. Krieg derselben Clans zählt 1/2, der 3. 1/3 …; beide Clans werden beim Annehmen informiert |
+| Tags wie `JOIN`/`DENY` kollidieren mit Befehlen (M9) | Reservierte Tags (`join`, `deny`, `top`, `info`, `chat`) werden abgelehnt |
+
+Bewusst nicht geändert: Suppen ohne Nachfüllen (so ist Soup gedacht), die Live-Seite fragt weiter alle 5 s (genügt),
+der echte Discord-Post braucht eine öffentliche Adresse, Papers Ticket-Aufräumen auf 1.21.11 ist nicht Kumite, und die
+Lastprobe auf echter Server-Hardware steht aus.
+
+Abnahme: m9 erweitert (reservierte Tags, Farbe in Tab-Liste und Web, Tag über dem Kopf, zweiter Krieg zählt 50 % →
+„rating 1023 (+7)“) – **60/60 auf 1.21.4 und 1.21.11**; `ConfigServiceTest` prüft das Aktualisieren alter Standards
+(Hotbar ohne Live-Item, Chat-Format ohne `<clan>`) mit echten Dateien; Pool-Test für die Freigabe. Bot-Kette auf frischem Plugin-Ordner (1.21.4, Web aus): **M2 47/47 + 2/2, M3 29/29 + 2/2, M4 54/54, M5 51/51, M6 52/52, M7 20/20, M9 55/55**.
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| D135 | **Historie aller früheren Standardwerte statt Versionsnummern pro Text** | Funktioniert rückwirkend für jede ältere Installation; ein Test verhindert, dass ein geänderter Standard fehlt |
+| D136 | **Nur Texte, Menüs und Hotbar werden aktualisiert, nie `config.yml`** | Einstellungen sind Entscheidungen des Admins, Texte und Layouts sind Aussehen |
+| D137 | **Leere Kopien nach Leerlauf freigeben** statt sie dauerhaft zu halten | Der Speicher einer Spitze ist später wieder frei; neu bauen kostet ~0,6 s pro Kopie im Tick-Budget |
+| D138 | **Clan-Farben aus den benannten Minecraft-Farben** (ohne Schwarz/Dunkelgrau) | Lesbar auf dunklem Chat, passen zu Bannern, gehen durch Chat, Tab-Liste, Teams und Web |
+| D139 | **Wiederholte Kriege zählen 1/(1+n)** statt verboten | Revanchen bleiben möglich und machen Spaß, Rating-Farmen lohnt nicht |
+
 ---
 
 ## Ideen für später

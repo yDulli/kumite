@@ -18,6 +18,7 @@ Bericht (Vorlage in `SPEC.md` §10) → auf OK warten.
 | Nur der Kompatibilitäts-Check gegen die neueste Paper-API | `./gradlew :kumite-paper:compileAgainstLatestPaperApi` |
 | Bot-Abnahme im Spiel (lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && npm install && npm run m1` bzw. `m2` … `m9` |
 | Lasttest (200 Clients, 100 Matches, spark + JFR; lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && LOAD_SERVER_DIR=<server> LOAD_SERVER_JAR=paper.jar npm run load` |
+| Geänderte Standardtexte/Menüs/Hotbar als bekannte Standards festhalten (Test erzwingt es) | `./gradlew :kumite-paper:updateDefaultsHistory` |
 | Webseiten allein bauen (Typecheck + Vite) | `./gradlew :kumite-web:buildWeb` |
 | Webseiten mit Live-Reload gegen einen Testserver (`web.enabled: true`, Port 8080) | `cd kumite-web && npm install && npm run dev` |
 | Abhängigkeits-Updates prüfen | Versionen stehen zentral in `gradle/libs.versions.toml` |
@@ -118,6 +119,10 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
 - **Configs:** Jede Option in der YAML kommentieren. Neue Keys einfach in die Default-Datei im JAR schreiben –
   `YamlMerger` ergänzt sie beim Nutzer. Umbenennungen brauchen eine Config-Migration (`config-version`).
   Nutzerdefinierte Sammlungen (z. B. Knockback-Profile) als *opaque* markieren, damit gelöschte Einträge nicht zurückkommen.
+  Geänderte Standardwerte in `messages/*.yml`, `menus.yml` und `hotbar.yml` erreichen Installationen, die den alten
+  Wert nie geändert haben, über `defaults-history.json` (`YamlUpgrader`): nach jeder Änderung
+  `./gradlew :kumite-paper:updateDefaultsHistory` und die Datei committen (`DefaultsHistoryTest` erzwingt es).
+  `config.yml`-Werte werden nie automatisch geändert (Einstellungen, keine Texte).
 - **Datenbank:** Schemaänderungen nur als neue Migration (`V<n+1>__…sql`) **für beide Dialekte**; bestehende Migrationen
   nie ändern (Checksumme wird geprüft). Neue Migration in `Migrations.ALL` eintragen.
 - **Libraries:** Große Libraries (JDBC-Treiber, HikariCP) über `libraries:` in der `plugin.yml`, nicht shaden.
@@ -132,7 +137,8 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
 - **Arena-Welt:** jede Blockänderung dort muss entweder durch `ArenaListener` ins Journal einer aufzeichnenden Instanz
   laufen oder abgebrochen werden. Neue Blockänderungs-Events dort ergänzen. Sicht-/Simulationsdistanz und Raster
   (`arenas.view-distance`, `simulation-distance`, `slot-spacing`) sind auf viele parallele Matches ausgelegt (M8);
-  Gamerules der Welt in `ArenaWorld#create` (Locator-Bar aus).
+  Gamerules der Welt in `ArenaWorld#create` (Locator-Bar aus). Leere Kopien über `warm-instances` gibt
+  `arenas.idle-release` nach Leerlauf frei (Tickets weg, Slot leer; beim nächsten Bau werden alte Blöcke geräumt).
 - **Menüs:** von `Menu` ableiten; Klicks sind standardmäßig abgebrochen. Eigenes Inventar nur mit `allowsOwnInventory()`.
   Layout immer aus `menus.yml` über `MenuLayouts#get("name")`: `layout.rows(…)`, `layout.content(…)` für Listen,
   `button/item(layout, "slot-name", fallback, …)` für Einzelknöpfe, am Ende `fill(layout)` (Rahmen + Füllung). Neues
@@ -163,6 +169,8 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
   (`Match#spawnOf`), nie aus `arena.spawn(team)` direkt. Nur 1v1 ist ranked.
 - **Clans:** Mitgliedschaft nur über `ClanService`; Clans sind unveränderliche Objekte in Concurrent-Maps (Lesen von
   jedem Thread: Chat, Web, Platzhalter), Änderungen auf dem Main-Thread, Schreiben im Hintergrund über `ClanRepository`.
+  Clan-Farbe aus `ClanColor` (benannte Farben), den Tag im Clan-Farbton immer über `ClanService#tag` einsetzen;
+  Tag über dem Kopf = Teams `kc_<tag>` in jedem Spieler-Scoreboard (`ScoreboardService#refreshNameTags`).
   Clan-Kriege über `ClanWarService`: Duelle sind normale ungewertete 1v1-Matches (`Match.Origin.CLAN_WAR`), das
   Ergebnis kommt über `MatchService#onEnd` (und `onCleanup`, falls ein Duell nie startet). Neue Kriegs-/Clan-Wege
   prüfen Party (nur gemeinsam) und `PlayerStateService#isBusy`.
@@ -245,11 +253,12 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
   vom `HologramService` neu gespawnt – nie auf ihre dauerhafte Existenz verlassen.
 - Verläufe zerlegen Text in eine Komponente pro Buchstabe – Tests und Bots vergleichen deshalb den Klartext
   (`PlainTextComponentSerializer` bzw. `plainText` im Bot), nie das rohe JSON. Bots laufen mit `theme.small-caps: false`.
-- Der YamlMerger ergänzt nur fehlende Schlüssel: geänderte Standardtexte oder Layouts erreichen bestehende
-  Installationen nicht (siehe PROGRESS M4, offene Punkte).
+- Der YamlMerger ergänzt nur fehlende Schlüssel; unveränderte alte Standardtexte, Layouts und Hotbar-Zustände ersetzt
+  danach der `YamlUpgrader` (Historie). Was der Admin geändert hat, bleibt – auch wenn es zufällig einem sehr alten
+  Standard gleicht, wird es ersetzt (in der Praxis nie).
 - `<prefix>` ist in allen Nachrichten das Kumite-Präfix – eigene Platzhalter nie `prefix` nennen (Chat nutzt `<rank>`).
-- `hotbar.yml`: Zustände sind *opaque* – ein neues Item in einem bestehenden Zustand (z. B. `lobby.bot`) erscheint bei
-  bestehenden Installationen nicht von selbst; Datei löschen oder Eintrag von Hand ergänzen.
+- `hotbar.yml`: Zustände sind *opaque* – ein neues Item in einem bestehenden Zustand erscheint bei bestehenden
+  Installationen nur, wenn der Zustand dort unverändert ist (dann über die Historie); sonst von Hand ergänzen.
 - Mannequins (Bots mit Spieler-Look) gibt es erst ab 1.21.9: Typ nur über
   `Registry.ENTITY_TYPE.get(NamespacedKey.minecraft("mannequin"))` holen, sonst Zombie mit `Mob#setAware(false)`.
   Treffer der Bots über `target.damage(schaden, body)` – so gibt es Vanilla-Rückstoß und das Event nennt den Bot.
