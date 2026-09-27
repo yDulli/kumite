@@ -16,7 +16,7 @@ Bericht (Vorlage in `SPEC.md` §10) → auf OK warten.
 | Testserver (niedrigste Version, 1.21.4, Java 21) | `./gradlew runServer` |
 | Testserver (neueste stabile Version, 26.2, Java 25) | `./gradlew runServerLatest` |
 | Nur der Kompatibilitäts-Check gegen die neueste Paper-API | `./gradlew :kumite-paper:compileAgainstLatestPaperApi` |
-| Bot-Abnahme im Spiel (lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && npm install && npm run m1` bzw. `m2` … `m7` |
+| Bot-Abnahme im Spiel (lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && npm install && npm run m1` bzw. `m2` … `m9` |
 | Lasttest (200 Clients, 100 Matches, spark + JFR; lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && LOAD_SERVER_DIR=<server> LOAD_SERVER_JAR=paper.jar npm run load` |
 | Webseiten allein bauen (Typecheck + Vite) | `./gradlew :kumite-web:buildWeb` |
 | Webseiten mit Live-Reload gegen einen Testserver (`web.enabled: true`, Port 8080) | `cd kumite-web && npm install && npm run dev` |
@@ -70,6 +70,7 @@ kumite-paper/       Paper-Plugin
     ranked/    Ratings (Cache), Saisons, Bestenlisten, Anzeige von Gurt/Dan, /stats, /leaderboard, /kumite season
     duel/      Duell-Anfragen (1v1 und Party gegen Party) + Kit-Auswahl
     party/     Partys (PartyService), Befehle, Menüs, Party-Kämpfe (Split, FFA), Party-Chat
+    clan/      Clans (ClanService: Cache, Mitglieder, Rollen, Chat, Tab-Tag, Rangliste), Clan-Kriege (ClanWarService), Menüs, /clan
     bot/       Übungs-Bots: Steuerung pro Tick (BotService), Waffenschaden, Menüs, /bot
     chat/      Chat-Format, Join-/Quit-Nachrichten, Willkommen
     web/       Webserver (WebServer), API-Modell, Daten (PaperWebData), Live-Stand (LiveSnapshots), Köpfe, Vorschaubilder/Karten, Meta-Tags, /profile
@@ -160,6 +161,11 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
   `MatchCore` (`leave`, `timeout`, `abort`) führen, nie Spieler direkt teleportieren. Neue Match-Arten über
   `MatchService#start(teams, kit, origin, MatchMode, ranked)`; Startpositionen kommen aus `SpawnLayout`
   (`Match#spawnOf`), nie aus `arena.spawn(team)` direkt. Nur 1v1 ist ranked.
+- **Clans:** Mitgliedschaft nur über `ClanService`; Clans sind unveränderliche Objekte in Concurrent-Maps (Lesen von
+  jedem Thread: Chat, Web, Platzhalter), Änderungen auf dem Main-Thread, Schreiben im Hintergrund über `ClanRepository`.
+  Clan-Kriege über `ClanWarService`: Duelle sind normale ungewertete 1v1-Matches (`Match.Origin.CLAN_WAR`), das
+  Ergebnis kommt über `MatchService#onEnd` (und `onCleanup`, falls ein Duell nie startet). Neue Kriegs-/Clan-Wege
+  prüfen Party (nur gemeinsam) und `PlayerStateService#isBusy`.
 - **Partys:** Mitgliedschaft nur über `PartyService`; Änderungen melden sich über `PartyService#onChange` (Hotbar,
   Seitenleiste, 2v2-Gruppen). Party-Mitglieder kämpfen nur gemeinsam – neue Warteschlangen/Duelle müssen das prüfen.
 - **Match-Ergebnisse** (Record, Ratings, Stats) nur über `MatchRepository#save(MatchResult)`: eine Transaktion, und
@@ -171,7 +177,8 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
   wird nie gespeichert und nie gewertet. Bot-Entities sind nicht persistent und tragen das Tag `kumite_bot`.
 - **Web:** nur lesend (GET/HEAD); jeder Pfadteil und Parameter geht zuerst durch `WebInput` (Regex, nie
   „reparieren“). `WebData` wird von Web-Threads aufgerufen: nur Datenbank, Concurrent-Caches, Settings-Supplier oder
-  Kopien vom Main-Thread (`PaperWebData#refresh`, `LiveSnapshots` jede Sekunde) – nie direkt `KitService` o. Ä. Keine IPs/Config ins JSON. Texte der
+  Kopien vom Main-Thread (`PaperWebData#refresh`, `LiveSnapshots` jede Sekunde), die Lese-Methoden des `ClanService`
+  (Concurrent-Cache) – nie direkt `KitService` o. Ä. Keine IPs/Config ins JSON. Texte der
   Seitenköpfe und Vorschaubilder als `web.*`-Nachrichten (ohne Small Caps), die Oberfläche selbst in
   `kumite-web/src/i18n.ts` (en/de). Neue API-Felder in `WebModel` **und** `kumite-web/src/api.ts`. Design der Seiten
   (D111): flach, 1-px-Linien, 4 px Ecken, kleine eckige Tags, Linien-Icons aus `lucide-react` über `<Icon>` (12–14 px),
@@ -267,6 +274,8 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
   Schwung (wie das Spiel).
 - JDK-Werkzeuge (`jcmd`, `javap`, `jfr`) liegen nicht im PATH (nur der `javapath`-Shim): Pfad über
   `java -XshowSettings:properties -version` → `java.home`. Profile per JFR, nicht mit dem spark-Profiler (lädt hoch).
+- `MatchService#onEnd` läuft nur für entschiedene Matches (auch Abbrüche mit `end`); ein Match, dessen Arena nie
+  bereit wurde, geht direkt in `cleanup` – wer auf das Ende eines Matches wartet, hört auch auf `onCleanup`.
 - `paper chunkinfo <welt>` zeigt geladene/tickende Chunks pro Welt – hilfreich bei Lastfragen.
 - Beim Schreiben von Skripten über das Bash-Tool können `\n`-Escapes in Heredocs zu echten Zeilenumbrüchen werden – Skripte mit
   Backslashes per Write-Tool als Datei anlegen.

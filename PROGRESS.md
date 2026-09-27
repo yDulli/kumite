@@ -862,6 +862,82 @@ Kampfphase, je 60 s, 200 Clients auf 1.21.4 (außer letzte Zeile):
 
 ---
 
+## M9 – Clans
+
+### Aufgaben
+
+- [x] Core (`gg.kumite.core.clan`, getestet): `Clan` (unveränderlich, genau ein Leiter), `ClanMember`, `ClanRole`
+  (Rechte), `ClanNames` (Tag 2–5 Buchstaben/Ziffern, Name 3–24, eindeutig ohne Groß/klein), `ClanRecord`,
+  `ClanWarRating` (Elo, K 32), `ClanWarTally` (Duelle zählen)
+- [x] Datenbank: Migrationen V9 `clans`, V10 `clan_members`, V11 `clan_wars` (SQLite und MySQL), `ClanRepository`
+  (Laden, Gründen mit Eindeutigkeit in einer Transaktion, Mitglieder, Rollen, Übergabe, Auflösen, Krieg + beide
+  Clan-Stände in einer Transaktion, Kriegsliste, beste Ratings je Mitglied); Tests auch gegen MySQL/MariaDB
+- [x] `ClanService`: alle Clans im Speicher (Lesen von jedem Thread), gründen, einladen (mit Knöpfen, 60 s),
+  annehmen/ablehnen, verlassen, entfernen, befördern/zurückstufen, Leitung übergeben, auflösen mit Bestätigung,
+  Clan-Chat (`/clan chat`, Präfix `#`), `/clan info`, Rangliste und Stärke (alle 5 min und nach Saisonwechsel)
+- [x] Clan-Kriege (`ClanWarService`): `/clan war [tag] [kit] [anzahl]` → Annehmen/Ablehnen (Leitung/Offiziere) →
+  Anmelden per Knopf (`/clan war join`) → alle Duelle gleichzeitig als normale 1v1-Matches → Auswertung, Elo für beide
+  Clans, Speichern, Nachricht an beide Clans und an den Server
+- [x] Anzeige: Tag im Chat (`<clan>` im Format, ältere Formate bekommen ihn vor den Namen), in der Tab-Liste
+  (`clans.tab-list-tag`), in der Seitenleiste (Zeile „Clan“), PlaceholderAPI `%kumite_clan_tag|name|role|rating|rank%`
+- [x] Menüs `clan`, `clan-none`, `clan-top` (6 Reihen): Kopf mit Rating/Rang/Stärke, Mitglieder mit Rolle und Status
+  (Leitung: Klick befördert/stuft zurück, Shift-Klick entfernt), Rangliste, Kriegs-Info, Verlassen/Auflösen
+- [x] Web: `/api/clans`, `/api/clans/<tag>`, Seiten `/clans` und `/clan/<tag>` (Mitglieder, Kriege mit Duellen und
+  Rating-Änderung), Vorschaubild `/og/clan/<tag>.png`, Clan-Tag im Profil, Link „Clans“ im Kopf
+- [x] Config `clans` (an/aus, Größe, Einladungszeit, Chat-Präfix, Tab-Liste, Kriegs-Zeiten, Anzahl, K, Ansage),
+  alle Texte en/de, Bot-Szenario m9
+
+### Abnahme
+
+| Kriterium | Ergebnis | Nachweis |
+|---|---|---|
+| Zwei Clans tragen mit Test-Clients einen Clan-Krieg aus, das Ergebnis erscheint im Spiel und im Web | ✅ | m9 mit 4 Clients: Clans KBT und RVL gegründet, Einladung/Annahme, Beförderung; Krieg in Sumo mit 2 Duellen gleichzeitig → „Clan war won! KBT 2–0 RVL · rating 1016 (+16)“, Verlierer 984 (−16), Ansage an alle; Rangliste im Menü und `/clan info` („Rating 984 (#2)“); Web: `/api/clans` mit KBT 1016 vor RVL 984, Clan-Seite mit Krieg 2–0 und beiden Duellen, Vorschaubild, Clan im Profil – **44/44 auf 1.21.4 und 1.21.11** |
+
+Zusätzlich: Tag in Chat, Tab-Liste und Seitenleiste, Clan-Chat bleibt im Clan, Rechte (Mitglieder laden nicht ein,
+Offiziere entfernen die Leitung nicht, nur die Leitung löst auf), Verlassen/Entfernen/Auflösen samt Web-Rangliste
+wieder leer – alles in m9. Screenshots der Clan-Seiten (390 px und 1280 px): kein Überlaufen, keine Script-Fehler;
+dabei behoben: die Spalte „Seit“ erschien auf dem Handy trotz Ausblendung, und Daten zeigten die Uhrzeit mit.
+269 Tests grün (lokal 2 übersprungen). Bot-Kette auf frischem Plugin-Ordner (1.21.4, Web aus): **M2 47/47 + 2/2, M3 29/29 + 2/2, M4 54/54, M5 51/51, M6 52/52, M7 20/20, M9 39/39**, keine `WARN`/`ERROR` von Kumite.
+
+### Messwerte
+
+| Messung | Wert |
+|---|---|
+| Plugin-JAR | 1,51 MB |
+| JavaScript · CSS (gzip) | 272 KB (82 KB) · 16 KB (4,0 KB) |
+| Plugin-Start (1.21.4) · (1.21.11) | 2.955 ms · 1.520 ms (Clans werden danach im Hintergrund geladen) |
+| Clan-Krieg mit 2 Duellen | Start sofort, sobald beide Seiten voll sind; Ergebnis direkt nach dem letzten Duell |
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| D127 | **Clans im Speicher als unveränderliche Objekte**, Änderungen im Hintergrund in die Datenbank; nur das Gründen wartet auf sie (Id, Eindeutigkeit) | Chat, Tab-Liste, Web und Platzhalter lesen von fremden Threads – ohne Sperren und ohne Datenbank im Tick |
+| D128 | **Rangliste nach Clan-Rating (Elo aus Kriegen, Start 1000, K 32)**, die Stärke (Durchschnitt der besten platzierten Ratings der fünf stärksten Mitglieder) steht daneben und entscheidet bei Gleichstand | Kriege sollen zählen (Spec); die Stärke ordnet neue Clans ohne Kriege und zeigt, wie gut die Mitglieder sind. Präzisierung der Spec („aus den Ratings der Mitglieder“) |
+| D129 | **Krieg = N gleichzeitige 1v1-Duelle als normale, ungewertete Matches** (`Match.Origin.CLAN_WAR`); mehr Siege gewinnen, Unentschieden und abgebrochene Duelle zählen für niemanden | Nutzt Arenen, Zuschauen, Zusammenfassung und Match-Seiten; alle kämpfen gleichzeitig statt nacheinander zu warten |
+| D130 | **Anmeldung per Knopf** statt Aufstellung durch die Leitung; Start, sobald beide Seiten voll sind, sonst nach 60 s mit so vielen Paaren wie die kleinere Seite hat | Wer online und bereit ist, kämpft; kein Warten auf Abwesende |
+| D131 | **Party-Mitglieder und Spieler in Warteschlange oder Match können sich nicht anmelden** | Party-Mitglieder kämpfen nur gemeinsam; niemand wird aus einem laufenden Kampf gezogen |
+| D132 | **Kriege behalten Tag und Name beider Clans**, die Clan-Id wird beim Auflösen leer | Die Kriegs-Historie des anderen Clans bleibt lesbar |
+| D133 | **Chat-Tag über `<clan>` im Format**, ältere Formate ohne `<clan>` bekommen ihn vor den Namen; Tab-Liste per `playerListName` (abschaltbar) | Bestehende Installationen zeigen den Tag ohne Handarbeit |
+| D134 | **Clan-Chat mit `#`** (wie `@` für Partys) | Gleiches Muster, beide gleichzeitig nutzbar |
+
+### Abweichungen Spec ↔ echte API
+
+- Keine. Match-Ende über einen neuen Hook `MatchService#onEnd`; Duelle, deren Arena nie bereit wurde, beendet
+  `onCleanup` (ohne Ergebnis).
+
+### Offene Punkte
+
+- Kein Tag über dem Kopf (Nametag): bräuchte Scoreboard-Teams in jedem Spieler-Scoreboard.
+- Clans haben keine Farbe/kein Banner; der Tag ist Text in `<accent>`.
+- Kein Schutz gegen abgesprochene Kriege (immer dieselben zwei Clans) wie beim Ranked-Schutz – bei Bedarf später.
+- Tags wie `JOIN` oder `DENY` kollidieren mit `/clan war join|deny`; solche Clans lassen sich nur nicht per Befehl
+  herausfordern (sehr selten).
+- Bestehende Installationen: die neue Seitenleisten-Zeile und `<clan>` im Chat-Format kommen nur mit neuen Texten
+  (Merger); der Chat-Tag erscheint trotzdem vor dem Namen.
+
+---
+
 ## Ideen für später
 
 - HikariCP-Logausgaben leiser stellen (Logger-Level per Log4j-API beim Start).

@@ -355,7 +355,8 @@ die Lastprobe, dann die großen Systeme.
 ### M9 – Clans
 
 - Clan gründen, einladen, verlassen, auflösen; Rollen Leiter/Offizier/Mitglied; Clan-Tag im Chat und in der Tab-Liste.
-- Clan-Rangliste (aus den Ratings der Mitglieder) im Spiel und im Web, Clan-Seite im Web.
+- Clan-Rangliste im Spiel und im Web nach dem Clan-Rating (Elo aus Clan-Kriegen), daneben die Stärke aus den Ratings der
+  Mitglieder (Durchschnitt der besten fünf); Clan-Seite im Web.
 - Clan-Kriege: Clan gegen Clan in mehreren 1v1-Runden, Ergebnis zählt für die Clan-Rangliste.
 
 **Fertig, wenn:** zwei Clans mit Test-Clients einen Clan-Krieg austragen und das Ergebnis im Spiel und im Web erscheint.
