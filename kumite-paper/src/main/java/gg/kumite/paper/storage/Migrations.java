@@ -16,7 +16,10 @@ public final class Migrations {
             new Migration(5, "create_ratings"),
             new Migration(6, "create_player_kit_stats"),
             new Migration(7, "add_kit_layout_items"),
-            new Migration(8, "add_match_mode"));
+            new Migration(8, "add_match_mode"),
+            new Migration(9, "create_clans"),
+            new Migration(10, "create_clan_members"),
+            new Migration(11, "create_clan_wars"));
 
     private Migrations() {
     }
