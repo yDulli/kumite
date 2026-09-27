@@ -81,6 +81,7 @@ public final class ArenaService {
     private final Map<String, LoadedArena> arenas = new TreeMap<>();
     private World world;
     private TaskHandle tickTask;
+    private TaskHandle idleTask;
     /** Set on shutdown: unfinished jobs are cancelled on purpose (the arena world is rebuilt on the next start). */
     private boolean stopping;
 
@@ -125,6 +126,9 @@ public final class ArenaService {
                         budget.lastTickNanos() / 1e6, budget.lastTickSlowestJob(), gc));
             }
         }, 1, 1);
+        if (!settings.idleRelease().isZero()) {
+            idleTask = scheduler.runSyncTimer(this::releaseIdle, 20 * 60, 20 * 60);
+        }
         boolean firstStart = Files.notExists(folder);
         List<String> warnings = new ArrayList<>();
         for (ArenaStore.RawArena raw : store.loadAll(warnings)) {
@@ -140,7 +144,19 @@ public final class ArenaService {
             log.info("First start: installed " + installed.size() + " premade arena(s): " + String.join(", ", installed));
         }
         log.debug(DebugCategory.ARENAS, () -> "Loaded " + arenas.size() + " arena(s): " + String.join(", ", arenas.keySet()));
+        hintSmallerSpacing();
         return warnings;
+    }
+
+    /** Installations from before M8 keep slot-spacing 1024; with every arena fitting 256 that wastes memory. */
+    private void hintSmallerSpacing() {
+        int widest = arenas.values().stream().map(LoadedArena::managedBox)
+                .mapToInt(box -> Math.max(box.sizeX(), box.sizeZ())).max().orElse(0);
+        int suggested = 256;
+        if (settings.slotSpacing() > suggested && widest <= suggested - 2 * ArenaSettings.CELL_MARGIN) {
+            log.info("Arenas: all arenas fit into arenas.slot-spacing: " + suggested + " (now " + settings.slotSpacing()
+                    + "). Close copies share loaded chunks – with many matches at once that saves a lot of memory.");
+        }
     }
 
     /**
@@ -213,6 +229,9 @@ public final class ArenaService {
     public void shutdown() {
         if (tickTask != null) {
             tickTask.cancel();
+        }
+        if (idleTask != null) {
+            idleTask.cancel();
         }
         stopping = true;
         budget.cancelAll();
@@ -472,7 +491,7 @@ public final class ArenaService {
                 log.warn("Arena slot #" + slot.index() + " (" + instance.arena().id() + "): " + differences
                         + " block(s) were not journaled and got repaired by the verification");
             }
-            pool.markReset(slot);
+            pool.markReset(slot, System.currentTimeMillis());
             int changed = rebuild ? -1 : journaled;
             long millis = (System.nanoTime() - started) / 1_000_000;
             log.debug(DebugCategory.ARENAS, () -> "Reset slot #" + slot.index() + " in " + millis + " ms ("
@@ -533,12 +552,42 @@ public final class ArenaService {
                 return;
             }
             instances[slot.index()] = new ArenaInstance(slot, arena, world, origin, settings.maxJournalEntries());
-            pool.markBuilt(slot);
+            pool.markBuilt(slot, System.currentTimeMillis());
             log.debug(DebugCategory.ARENAS, () -> String.format(Locale.ROOT,
                     "Built slot #%d (%s): %d blocks in %d ms over %d ticks, max %.2f ms/tick (budget %.2f ms)",
                     slot.index(), arena.id(), paste.changed(), (System.nanoTime() - started) / 1_000_000,
                     stats.ticks(), stats.maxTickNanos() / 1e6, settings.tickBudget().toNanos() / 1e6));
         });
+    }
+
+    /**
+     * Gives up ready copies beyond the warm ones that nobody used for a while: their chunk tickets go, so the server
+     * can unload them (a copy keeps a ring of chunks in memory, see M8). The slot is rebuilt when needed.
+     */
+    private void releaseIdle() {
+        int released = 0;
+        for (ArenaPool.Slot slot : pool.idle(System.currentTimeMillis(), settings.idleRelease().toMillis(),
+                settings.warmInstances())) {
+            ArenaInstance instance = instances[slot.index()];
+            if (instance != null) {
+                unloadChunks(instance.managedBox());
+            }
+            pool.markReleased(slot);
+            released++;
+        }
+        if (released > 0) {
+            int count = released;
+            log.debug(DebugCategory.ARENAS, () -> "Released " + count + " idle arena cop" + (count == 1 ? "y" : "ies"));
+        }
+    }
+
+    /** Removes the plugin tickets of a world box (the counterpart of {@link #loadChunks}). */
+    private void unloadChunks(Box box) {
+        for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
+            for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
+                world.removePluginChunkTicket(cx, cz, plugin);
+            }
+        }
     }
 
     /** Loads the chunks of a world box asynchronously and keeps them loaded with a plugin ticket. */

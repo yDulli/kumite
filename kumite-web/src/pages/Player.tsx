@@ -47,7 +47,12 @@ function Profile({ server, profile }: { server: ServerInfo; profile: PlayerProfi
           <div className="tags">
             {best?.rating?.belt && <BeltTag belt={best.rating.belt} dan={best.rating.dan} />}
             {profile.clan && (
-              <Link href={`/clan/${profile.clan.tag}`} className="tag tag-link" title={profile.clan.name}>
+              <Link
+                href={`/clan/${profile.clan.tag}`}
+                className="tag tag-link"
+                title={profile.clan.name}
+                style={profile.clan.color ? { color: profile.clan.color } : undefined}
+              >
                 <Icon icon={Shield} size={12} />
                 {profile.clan.tag}
               </Link>

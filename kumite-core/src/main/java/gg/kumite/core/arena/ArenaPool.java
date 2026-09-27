@@ -41,6 +41,8 @@ public final class ArenaPool {
         /** Template whose blocks are physically in the slot right now (may differ from the assignment). */
         private String contentId;
         private long lastUsed;
+        /** When the slot last became ready (built or reset), epoch milliseconds. */
+        private long readySince;
         private int uses;
 
         Slot(int index) {
@@ -157,9 +159,15 @@ public final class ArenaPool {
 
     /** The template was copied in completely. */
     public void markBuilt(Slot slot) {
+        markBuilt(slot, 0);
+    }
+
+    /** The template was copied in completely at {@code now}. */
+    public void markBuilt(Slot slot, long now) {
         require(slot, State.BUILDING);
         slot.contentId = slot.templateId;
         slot.state = State.READY;
+        slot.readySince = now;
     }
 
     /** A freshly built slot goes straight into a match. */
@@ -178,8 +186,48 @@ public final class ArenaPool {
 
     /** The slot is an exact copy of its template again. */
     public void markReset(Slot slot) {
+        markReset(slot, 0);
+    }
+
+    /** The slot is an exact copy of its template again, since {@code now}. */
+    public void markReset(Slot slot, long now) {
         require(slot, State.RESETTING);
         slot.state = State.READY;
+        slot.readySince = now;
+    }
+
+    /**
+     * Ready copies nobody needs right now: of every template the {@code keep} most recently used ready copies stay;
+     * the others are returned once they have been ready (unused) for at least {@code idleMillis}.
+     */
+    public List<Slot> idle(long now, long idleMillis, int keep) {
+        List<Slot> idle = new ArrayList<>();
+        java.util.Map<String, List<Slot>> byTemplate = new java.util.LinkedHashMap<>();
+        for (Slot slot : slots) {
+            if (slot.state == State.READY && slot.templateId != null) {
+                byTemplate.computeIfAbsent(slot.templateId, id -> new ArrayList<>()).add(slot);
+            }
+        }
+        for (List<Slot> ready : byTemplate.values()) {
+            ready.sort(Comparator.comparingLong((Slot slot) -> Math.max(slot.lastUsed, slot.readySince)).reversed());
+            for (Slot slot : ready.subList(Math.min(keep, ready.size()), ready.size())) {
+                if (now - slot.readySince >= idleMillis) {
+                    idle.add(slot);
+                }
+            }
+        }
+        return idle;
+    }
+
+    /**
+     * An idle ready copy is given up (its chunks may unload): the slot becomes empty; its blocks count as leftovers,
+     * cleared on the next build.
+     */
+    public void markReleased(Slot slot) {
+        require(slot, State.READY);
+        slot.state = State.EMPTY;
+        slot.templateId = null;
+        slot.templateHash = null;
     }
 
     /** Building or resetting failed. */

@@ -37,7 +37,9 @@ export function Clans() {
                       </td>
                       <td>
                         <Link href={`/clan/${clan.tag}`} className="clan-link">
-                          <span className="clan-tag">{clan.tag}</span>
+                          <span className="clan-tag" style={clan.color ? { color: clan.color } : undefined}>
+                            {clan.tag}
+                          </span>
                           <span>{clan.name}</span>
                         </Link>
                       </td>

@@ -83,17 +83,22 @@ public final class WebModel {
                                 List<HistoryItem> history, Map<String, List<RatingPoint>> ratingHistory, ClanRef clan) {
     }
 
-    /** A clan by tag and name (e.g. the clan of a player, {@code null} without one). */
-    public record ClanRef(String tag, String name) {
+    /**
+     * A clan by tag and name (e.g. the clan of a player, {@code null} without one).
+     *
+     * @param color the tag's color as {@code #RRGGBB}, {@code null} for the default
+     */
+    public record ClanRef(String tag, String name, String color) {
     }
 
     /**
      * A clan in the ranking.
      *
      * @param strength the average best rating of its strongest members, {@code null} if none is placed
+     * @param color    the tag's color as {@code #RRGGBB}, {@code null} for the default
      */
-    public record ClanSummary(String tag, String name, int rating, int rank, int wars, int wins, int losses, int draws,
-                              int members, Integer strength, PlayerRef leader, long createdAt) {
+    public record ClanSummary(String tag, String name, String color, int rating, int rank, int wars, int wins, int losses,
+                              int draws, int members, Integer strength, PlayerRef leader, long createdAt) {
     }
 
     /** {@code /api/clans}: every clan, best first. */

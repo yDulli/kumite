@@ -15,9 +15,12 @@ import java.util.UUID;
  *
  * @param id        database id
  * @param createdAt epoch milliseconds
+ * @param record    rating and war record
+ * @param color     the tag's color, {@code null} for the theme's accent color
  * @param members   by player; {@link #memberList()} lists them leader first, then officers, then members, oldest first
  */
-public record Clan(long id, String tag, String name, long createdAt, ClanRecord record, Map<UUID, ClanMember> members) {
+public record Clan(long id, String tag, String name, long createdAt, ClanRecord record, ClanColor color,
+                   Map<UUID, ClanMember> members) {
 
     private static final Comparator<ClanMember> ORDER = Comparator.comparing(ClanMember::role)
             .thenComparingLong(ClanMember::joinedAt).thenComparing(member -> member.name().toLowerCase(Locale.ROOT));
@@ -32,7 +35,7 @@ public record Clan(long id, String tag, String name, long createdAt, ClanRecord 
 
     /** A new clan with its founder as leader. */
     public static Clan found(long id, String tag, String name, ClanMember founder) {
-        return new Clan(id, tag, name, founder.joinedAt(), ClanRecord.NEW,
+        return new Clan(id, tag, name, founder.joinedAt(), ClanRecord.NEW, null,
                 Map.of(founder.player(), founder.withRole(ClanRole.LEADER)));
     }
 
@@ -66,13 +69,13 @@ public record Clan(long id, String tag, String name, long createdAt, ClanRecord 
     public Clan withMember(ClanMember member) {
         Map<UUID, ClanMember> changed = new LinkedHashMap<>(members);
         changed.put(member.player(), member);
-        return new Clan(id, tag, name, createdAt, record, changed);
+        return new Clan(id, tag, name, createdAt, record, color, changed);
     }
 
     public Clan without(UUID player) {
         Map<UUID, ClanMember> changed = new LinkedHashMap<>(members);
         changed.remove(player);
-        return new Clan(id, tag, name, createdAt, record, changed);
+        return new Clan(id, tag, name, createdAt, record, color, changed);
     }
 
     /** Officer or member (the lead changes only with {@link #withLeader}). */
@@ -97,10 +100,14 @@ public record Clan(long id, String tag, String name, long createdAt, ClanRecord 
         ClanMember old = leader();
         changed.put(old.player(), old.withRole(ClanRole.OFFICER));
         changed.put(player, next.withRole(ClanRole.LEADER));
-        return new Clan(id, tag, name, createdAt, record, changed);
+        return new Clan(id, tag, name, createdAt, record, color, changed);
     }
 
     public Clan withRecord(ClanRecord value) {
-        return new Clan(id, tag, name, createdAt, value, members);
+        return new Clan(id, tag, name, createdAt, value, color, members);
+    }
+
+    public Clan withColor(ClanColor value) {
+        return new Clan(id, tag, name, createdAt, record, value, members);
     }
 }

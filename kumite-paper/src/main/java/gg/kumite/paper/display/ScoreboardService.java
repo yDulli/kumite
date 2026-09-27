@@ -1,6 +1,7 @@
 package gg.kumite.paper.display;
 
 import gg.kumite.core.scheduler.TaskHandle;
+import gg.kumite.paper.clan.ClanService;
 import gg.kumite.paper.config.DisplaySettings;
 import gg.kumite.paper.kit.KitService;
 import gg.kumite.paper.match.Match;
@@ -37,6 +38,7 @@ import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.RenderType;
 import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.scoreboard.Team;
 
 /**
  * The sidebar per player state (lobby, queue, match, spectator), the tab list header and footer, and the health of
@@ -53,6 +55,8 @@ import org.bukkit.scoreboard.Scoreboard;
 public final class ScoreboardService {
 
     private static final int MAX_LINES = 15;
+    /** Teams of the clan name tags start with this (see {@link ClanService#nameTag}). */
+    private static final String NAME_TAG_TEAM = "kc_";
     /** Ticks one refresh round is spread over. */
     private static final int SLICES = 20;
     private static final Pattern TAG = Pattern.compile("<([a-z0-9_]+)>");
@@ -82,6 +86,8 @@ public final class ScoreboardService {
     private final Supplier<DisplaySettings> display;
     private final PaperScheduler scheduler;
     private final Function<UUID, String> clanTag;
+    private final Function<UUID, ClanService.NameTag> nameTags;
+    private boolean nameTagsPending;
     private final Map<UUID, Board> boards = new HashMap<>();
     private TaskHandle ticker;
     private TaskHandle healthTicker;
@@ -93,8 +99,9 @@ public final class ScoreboardService {
     public ScoreboardService(SettingsService settings, MatchService matches, QueueService queues, SeasonService seasons,
                              KitService kits, PartyService parties, MessageService messages,
                              Supplier<DisplaySettings> display, PaperScheduler scheduler,
-                             Function<UUID, String> clanTag) {
+                             Function<UUID, String> clanTag, Function<UUID, ClanService.NameTag> nameTags) {
         this.clanTag = clanTag;
+        this.nameTags = nameTags;
         this.settings = settings;
         this.parties = parties;
         this.matches = matches;
@@ -153,10 +160,67 @@ public final class ScoreboardService {
         boards.put(player.getUniqueId(), new Board(scoreboard, sidebar));
         player.setScoreboard(scoreboard);
         update(player, globalValues());
+        refreshNameTags();
     }
 
     public void quit(Player player) {
         boards.remove(player.getUniqueId());
+        refreshNameTags();
+    }
+
+    /**
+     * Brings the clan tags above the heads up to date in every scoreboard – on the next tick, once for everything
+     * that changed in this one (joins, quits, clan changes).
+     */
+    public void refreshNameTags() {
+        if (nameTagsPending) {
+            return;
+        }
+        nameTagsPending = true;
+        scheduler.runSync(() -> {
+            nameTagsPending = false;
+            applyNameTags();
+        });
+    }
+
+    /** One team per clan in every board (a player's own board too), with the tag as prefix and the members as entries. */
+    private void applyNameTags() {
+        Map<String, Component> prefixes = new HashMap<>();
+        Map<String, java.util.Set<String>> entries = new HashMap<>();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            ClanService.NameTag tag = nameTags.apply(player.getUniqueId());
+            if (tag != null) {
+                prefixes.put(tag.team(), tag.prefix());
+                entries.computeIfAbsent(tag.team(), team -> new java.util.HashSet<>()).add(player.getName());
+            }
+        }
+        for (Board board : boards.values()) {
+            for (Team team : List.copyOf(board.scoreboard.getTeams())) {
+                if (team.getName().startsWith(NAME_TAG_TEAM) && !prefixes.containsKey(team.getName())) {
+                    team.unregister();
+                }
+            }
+            for (Map.Entry<String, Component> wanted : prefixes.entrySet()) {
+                Team team = board.scoreboard.getTeam(wanted.getKey());
+                if (team == null) {
+                    team = board.scoreboard.registerNewTeam(wanted.getKey());
+                }
+                if (!wanted.getValue().equals(team.prefix())) {
+                    team.prefix(wanted.getValue());
+                }
+                java.util.Set<String> members = entries.get(wanted.getKey());
+                for (String entry : List.copyOf(team.getEntries())) {
+                    if (!members.contains(entry)) {
+                        team.removeEntry(entry);
+                    }
+                }
+                for (String member : members) {
+                    if (!team.hasEntry(member)) {
+                        team.addEntry(member);
+                    }
+                }
+            }
+        }
     }
 
     /** Shows the new state right away (e.g. after joining a queue). */

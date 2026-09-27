@@ -200,13 +200,16 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
                         Duration.ofMinutes(10)),
                 yaml.getString("clans.chat-prefix", defaults.chatPrefix()).strip(),
                 values.bool("clans.tab-list-tag", defaults.tabListTag()),
+                values.bool("clans.name-tag", defaults.nameTag()),
                 values.durationInRange("clans.war.challenge-timeout", defaults.challengeTimeout(), Duration.ofSeconds(10),
                         Duration.ofMinutes(10)),
                 values.durationInRange("clans.war.gather-time", defaults.gatherTime(), Duration.ofSeconds(10),
                         Duration.ofMinutes(10)),
                 defaultSize, maxSize,
                 values.intInRange("clans.war.k-factor", (int) defaults.kFactor(), 1, 100),
-                values.bool("clans.war.announce", defaults.announce()));
+                values.bool("clans.war.announce", defaults.announce()),
+                values.durationInRange("clans.war.repeat-window", defaults.repeatWindow(), Duration.ZERO,
+                        Duration.ofDays(30)));
     }
 
     private static PlayerSettings parsePlayerSettings(Values values) {
@@ -290,7 +293,8 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
                 values.bool("arenas.reset.verify", true),
                 values.bool("arenas.fire-spread", false),
                 arenaDistance(values, "arenas.view-distance", 6),
-                arenaDistance(values, "arenas.simulation-distance", 4));
+                arenaDistance(values, "arenas.simulation-distance", 4),
+                values.durationInRange("arenas.idle-release", Duration.ofMinutes(10), Duration.ZERO, Duration.ofDays(1)));
     }
 
     /** 0 keeps the server's distance; the server accepts 2 to 32. */

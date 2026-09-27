@@ -1358,6 +1358,12 @@ clan:
   # Platzhalter: <min> <max>
   tag-length: "<prefix><error>Ein Clan-Tag hat <min> bis <max> Zeichen.</error>"
   tag-characters: "<prefix><error>Ein Clan-Tag darf nur Buchstaben und Ziffern enthalten.</error>"
+  # Platzhalter: <tag>
+  tag-reserved: "<prefix><error>Der Tag</error> <accent><tag></accent> <error>ist ein Wort des /clan-Befehls.</error>"
+  # An den Clan. Platzhalter: <tag> (in der neuen Farbe) <color>
+  color-set: "<prefix><success>✔ Der Clan-Tag ist jetzt</success> <tag> <muted>(<color>).</muted>"
+  # Platzhalter: <colors>
+  color-unknown: "<prefix><error>Unbekannte Farbe.</error> <muted>Wähle eine von: <colors>, none</muted>"
   # Platzhalter: <min> <max>
   name-length: "<prefix><error>Ein Clan-Name hat <min> bis <max> Zeichen.</error>"
   name-characters: "<prefix><error>Ein Clan-Name darf Buchstaben, Ziffern, Leerzeichen, _ und - enthalten</error> <muted>(Anfang und Ende Buchstabe oder Ziffer).</muted>"
@@ -1583,6 +1589,8 @@ clan:
       subtitle: "<accent><first></accent> <muted>gegen</muted> <accent><second></accent> <muted>· <duels> Duelle</muted>"
       sound: "event.raid.horn:0.6:1.3"
     # An beide Clans.
+    # An beide Clans, wenn sie kürzlich gegeneinander gekämpft haben. Platzhalter: <tag> (der andere Clan) <count> <percent>
+    repeat: "<prefix><muted>Ihr habt kürzlich <count>× gegen</muted> <accent><tag></accent> <muted>gekämpft – dieser Krieg zählt <percent>% fürs Rating.</muted>"
     cancelled: "<prefix><muted>Zu wenige Kämpfer angemeldet – der Clan-Krieg fällt aus.</muted>"
     # An die Kämpfer eines Duells, das nicht starten konnte. Platzhalter: <player>
     duel-failed: "<prefix><muted>Dein Duell gegen</muted> <accent><player></accent> <muted>konnte nicht starten – es zählt für niemanden.</muted>"

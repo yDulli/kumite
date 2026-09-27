@@ -53,6 +53,9 @@ class ConfigServiceTest {
         assertThat(config.arenas().maxArenaWidth()).isEqualTo(128);
         assertThat(config.arenas().viewDistance()).isEqualTo(6);
         assertThat(config.arenas().simulationDistance()).isEqualTo(4);
+        assertThat(config.arenas().idleRelease()).isEqualTo(Duration.ofMinutes(10));
+        assertThat(config.clans().nameTag()).isTrue();
+        assertThat(config.clans().repeatWindow()).isEqualTo(Duration.ofHours(24));
         assertThat(config.lobby()).isEqualTo(LobbySettings.DEFAULT);
         assertThat(config.chat()).isEqualTo(ChatSettings.DEFAULT);
         assertThat(config.bots()).isEqualTo(BotSettings.DEFAULT);
@@ -207,6 +210,31 @@ class ConfigServiceTest {
 
         assertThat(loaded.warnings()).singleElement().asString().contains("language 'xx'");
         assertThat(loaded.messages().language()).isEqualTo("en");
+    }
+
+    /** Texts, layouts and hotbar states the admin never changed get the new default; changed ones stay. */
+    @Test
+    void unchangedOldDefaultsAreBroughtUpToDate() throws Exception {
+        service().load();
+        // Before M7 the lobby hotbar had no live item; before M9 the chat format had no clan tag.
+        String hotbar = read("hotbar.yml");
+        String liveLine = hotbar.lines().filter(line -> line.contains("live:")).findFirst().orElseThrow();
+        write("hotbar.yml", hotbar.replace(liveLine + "\n", ""));
+        String messages = read("messages/en.yml");
+        write("messages/en.yml", messages
+                .replace("format: \"<rank><clan><player> <dark_gray>»</dark_gray> <message>\"",
+                        "format: \"<rank><player> <dark_gray>»</dark_gray> <message>\"")
+                .replace("join: \"<dark_gray>[</dark_gray><success>+</success><dark_gray>]</dark_gray> <text><player></text>\"",
+                        "join: \"<success>Welcome back, <player>!</success>\""));
+
+        LoadedConfig loaded = service().load();
+
+        assertThat(read("hotbar.yml")).contains(liveLine);
+        assertThat(read("messages/en.yml")).contains("format: \"<rank><clan><player> <dark_gray>»</dark_gray> <message>\"")
+                .contains("join: \"<success>Welcome back, <player>!</success>\"");
+        assertThat(logs).anyMatch(line -> line.contains("hotbar.yml: brought 1 unchanged default(s) up to date: lobby"))
+                .anyMatch(line -> line.contains("messages/en.yml: brought 1 unchanged default(s) up to date: chat.format"));
+        assertThat(loaded.hotbar().items().get(HotbarSettings.State.LOBBY)).hasSize(7);
     }
 
     private ConfigService service() {

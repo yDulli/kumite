@@ -101,11 +101,13 @@ export interface PlayerProfile {
 export interface ClanRef {
   tag: string;
   name: string;
+  color: string | null;
 }
 
 export interface ClanSummary {
   tag: string;
   name: string;
+  color: string | null;
   rating: number;
   rank: number;
   wars: number;

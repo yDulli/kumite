@@ -42,7 +42,11 @@ public final class Items {
         ItemStack head = new ItemStack(Material.PLAYER_HEAD);
         Player online = Bukkit.getPlayer(player);
         PlayerProfile profile = online != null ? online.getPlayerProfile() : Bukkit.createProfile(player, name);
-        head.editMeta(SkullMeta.class, meta -> meta.setPlayerProfile(profile));
+        // Offline-mode players have no skin: a profile without textures makes Paper ask Mojang for one, which fails
+        // (or is rate-limited) for made-up accounts. Their head stays the default head instead.
+        if (profile.hasTextures() || Bukkit.getOnlineMode()) {
+            head.editMeta(SkullMeta.class, meta -> meta.setPlayerProfile(profile));
+        }
         return new Items(head);
     }
 

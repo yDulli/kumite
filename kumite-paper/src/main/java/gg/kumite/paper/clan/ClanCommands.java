@@ -10,6 +10,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import gg.kumite.core.clan.Clan;
+import gg.kumite.core.clan.ClanColor;
 import gg.kumite.core.clan.ClanMember;
 import gg.kumite.paper.Permissions;
 import gg.kumite.paper.command.CommandRegistration;
@@ -28,7 +29,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 /**
- * {@code /clan}: the menu, and {@code create|invite|accept|deny|leave|kick|promote|demote|leader|disband|info|top|chat}
+ * {@code /clan}: the menu, and {@code create|invite|accept|deny|leave|kick|promote|demote|leader|color|disband|info|top|chat}
  * plus {@code war [tag] [kit] [size]}, {@code war accept|deny [tag]} and {@code war join}.
  */
 public final class ClanCommands {
@@ -84,6 +85,10 @@ public final class ClanCommands {
                         .executes(context -> support.withPlayer(context, clans::disband))
                         .then(Commands.literal("confirm").executes(context -> support.withPlayer(context,
                                 clans::confirmDisband))))
+                .then(Commands.literal("color").then(Commands.argument("color", StringArgumentType.word())
+                        .suggests((context, builder) -> CommandSupport.suggest(builder, colors()))
+                        .executes(context -> support.withPlayer(context, player ->
+                                clans.setColor(player, StringArgumentType.getString(context, "color"))))))
                 .then(Commands.literal("info")
                         .executes(context -> {
                             clans.info(context.getSource().getSender(), null);
@@ -127,6 +132,12 @@ public final class ClanCommands {
     private RequiredArgumentBuilder<CommandSourceStack, String> kitArgument() {
         return Commands.argument("kit", StringArgumentType.word())
                 .suggests((context, builder) -> CommandSupport.suggest(builder, kits.ids()));
+    }
+
+    private static List<String> colors() {
+        List<String> colors = new java.util.ArrayList<>(java.util.Arrays.stream(ClanColor.values()).map(ClanColor::id).toList());
+        colors.add("none");
+        return colors;
     }
 
     private static String name(CommandContext<CommandSourceStack> context) {

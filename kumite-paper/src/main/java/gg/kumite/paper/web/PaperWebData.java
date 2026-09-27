@@ -156,7 +156,7 @@ public final class PaperWebData implements WebData {
                     return new WebModel.PlayerProfile(profile.uuid(), profile.name(), profile.season(), profile.total(),
                             profile.kits(), profile.history(), Map.copyOf(byKit),
                             clans.enabled() ? clans.clan(player.uuid()).map(clan -> new WebModel.ClanRef(clan.tag(),
-                                    clan.name())).orElse(null) : null);
+                                    clan.name(), hex(clan))).orElse(null) : null);
                 });
     }
 
@@ -189,9 +189,13 @@ public final class PaperWebData implements WebData {
         ClanRecord record = clan.record();
         int strength = clans.strength(clan);
         ClanMember leader = clan.leader();
-        return new WebModel.ClanSummary(clan.tag(), clan.name(), record.displayRating(), rank, record.wars(),
+        return new WebModel.ClanSummary(clan.tag(), clan.name(), hex(clan), record.displayRating(), rank, record.wars(),
                 record.wins(), record.losses(), record.draws(), clan.size(), strength == 0 ? null : strength,
                 new WebModel.PlayerRef(leader.player().toString(), leader.name()), clan.createdAt());
+    }
+
+    private static String hex(Clan clan) {
+        return clan.color() == null ? null : clan.color().hex();
     }
 
     /** A war from the view of the clan with this id. */
@@ -214,8 +218,8 @@ public final class PaperWebData implements WebData {
             WebModel.PlayerRef b = new WebModel.PlayerRef(duel.second().toString(), duel.secondName());
             return new WebModel.ClanDuel(duel.match(), first ? a : b, first ? b : a, duelResult);
         }).toList();
-        return new WebModel.ClanWar(war.id(), first ? new WebModel.ClanRef(war.secondTag(), war.secondName())
-                : new WebModel.ClanRef(war.firstTag(), war.firstName()), result,
+        return new WebModel.ClanWar(war.id(), first ? new WebModel.ClanRef(war.secondTag(), war.secondName(), null)
+                : new WebModel.ClanRef(war.firstTag(), war.firstName(), null), result,
                 first ? war.firstPoints() : war.secondPoints(), first ? war.secondPoints() : war.firstPoints(),
                 war.kit(), war.endedAt(), (int) Math.round(after) - (int) Math.round(before), duels);
     }

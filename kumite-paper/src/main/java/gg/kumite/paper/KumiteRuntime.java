@@ -262,7 +262,8 @@ public final class KumiteRuntime {
                 messages);
 
         ScoreboardService scoreboards = new ScoreboardService(settings, matches, queues, seasons, kits, parties,
-                messages, () -> config.get().display(), scheduler, clans::tagOf);
+                messages, () -> config.get().display(), scheduler, clans::tagOf, clans::nameTag);
+        clans.onChange(player -> guarded(log, "update the clan name tags", scoreboards::refreshNameTags));
         scoreboards.start();
         VisibilityService visibility = new VisibilityService(plugin, lobby, settings);
         HologramService holograms = new HologramService(dataFolder, io, leaderboards, seasons, kits, display, messages,

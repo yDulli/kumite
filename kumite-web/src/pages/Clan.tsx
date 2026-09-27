@@ -19,7 +19,9 @@ function ClanPage({ server, detail }: { server: ServerInfo; detail: ClanDetail }
   return (
     <>
       <section className="player-head">
-        <span className="clan-badge">{clan.tag}</span>
+        <span className="clan-badge" style={clan.color ? { color: clan.color } : undefined}>
+          {clan.tag}
+        </span>
         <div>
           <h1>{clan.name}</h1>
           <div className="tags">

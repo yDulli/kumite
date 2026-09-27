@@ -84,7 +84,7 @@ public final class ClanMenus {
                 return;
             }
             ClanRole own = clan.member(viewer.getUniqueId()).orElseThrow().role();
-            item(layout, "info", 4, Items.of(Material.SHIELD).text(messages.lines(Message.CLAN_MENU_INFO,
+            item(layout, "info", 4, Items.of(banner(clan)).text(messages.lines(Message.CLAN_MENU_INFO,
                     clans.details(clan))).build());
             List<ClanMember> members = clan.memberList();
             List<Integer> slots = layout.content("members", members.size(), size());
@@ -140,6 +140,27 @@ public final class ClanMenus {
                     });
             fill(layout);
         }
+    }
+
+    /** The clan's icon: a banner in its color (a shield without one). */
+    static Material banner(Clan clan) {
+        if (clan.color() == null) {
+            return Material.SHIELD;
+        }
+        return switch (clan.color()) {
+            case RED, DARK_RED -> Material.RED_BANNER;
+            case GOLD -> Material.ORANGE_BANNER;
+            case YELLOW -> Material.YELLOW_BANNER;
+            case GREEN -> Material.LIME_BANNER;
+            case DARK_GREEN -> Material.GREEN_BANNER;
+            case AQUA -> Material.LIGHT_BLUE_BANNER;
+            case DARK_AQUA -> Material.CYAN_BANNER;
+            case BLUE, DARK_BLUE -> Material.BLUE_BANNER;
+            case LIGHT_PURPLE -> Material.MAGENTA_BANNER;
+            case DARK_PURPLE -> Material.PURPLE_BANNER;
+            case WHITE -> Material.WHITE_BANNER;
+            case GRAY -> Material.LIGHT_GRAY_BANNER;
+        };
     }
 
     // ─── Without a clan ───────────────────────────────────────────────────────

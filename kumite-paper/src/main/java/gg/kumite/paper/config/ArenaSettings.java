@@ -16,6 +16,7 @@ import java.time.Duration;
  * @param viewDistance      view distance in the arena world in chunks, 0 = the server's
  * @param simulationDistance simulation distance in the arena world in chunks (at most the view distance), 0 = the
  *                           server's
+ * @param idleRelease       ready copies beyond the warm ones are given up after this long unused, zero = never
  */
 public record ArenaSettings(
         int slotSpacing,
@@ -27,7 +28,8 @@ public record ArenaSettings(
         boolean verifyAfterReset,
         boolean fireSpread,
         int viewDistance,
-        int simulationDistance
+        int simulationDistance,
+        Duration idleRelease
 ) {
 
     /**

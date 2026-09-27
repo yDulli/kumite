@@ -32,6 +32,31 @@ class ArenaPoolTest {
     }
 
     @Test
+    void idleCopiesBeyondTheWarmOnesAreReleasedAndClearedOnTheNextBuild() {
+        ArenaPool pool = new ArenaPool(4);
+        ArenaPool.Slot[] slots = new ArenaPool.Slot[3];
+        for (int i = 0; i < 3; i++) {
+            slots[i] = ((Allocation.Build) pool.allocate("dojo", "h1", false, 0)).slot();
+            pool.markBuilt(slots[i], 1_000);
+        }
+        // Slot 2 was used (and reset) later than the others.
+        pool.markInUse(slots[2], 5_000);
+        pool.markResetting(slots[2]);
+        pool.markReset(slots[2], 6_000);
+
+        assertThat(pool.idle(10_000, 60_000, 1)).isEmpty();
+        assertThat(pool.idle(61_000, 60_000, 1)).containsExactlyInAnyOrder(slots[0], slots[1]);
+        assertThat(pool.idle(61_000, 60_000, 3)).isEmpty();
+
+        pool.markReleased(slots[0]);
+        assertThat(slots[0].state()).isEqualTo(State.EMPTY);
+        assertThat(pool.allocate("temple", "h2", false, 70_000)).isInstanceOfSatisfying(Allocation.Build.class, build -> {
+            assertThat(build.slot()).isSameAs(slots[0]);
+            assertThat(build.previousContent()).isEqualTo("dojo");
+        });
+    }
+
+    @Test
     void warmUpNeverTakesReadyCopiesOrReplacesOtherTemplates() {
         ArenaPool pool = new ArenaPool(1);
         ArenaPool.Slot slot = ((Allocation.Build) pool.allocate("dojo", "h1", false, 0)).slot();

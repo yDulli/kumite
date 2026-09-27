@@ -80,6 +80,8 @@ public final class ClanWarService {
         private State state = State.CHALLENGED;
         private long deadline;
         private long startedAt;
+        /** Wars between the same clans within the repeat window before this one. */
+        private int repeats;
 
         War(String id, long first, long second, LoadedKit kit, int size, long deadline) {
             this.id = id;
@@ -222,6 +224,22 @@ public final class ClanWarService {
                 placeholder("seconds", settings.get().gatherTime().toSeconds()), runCommand("join", "/clan war join")};
         clans.broadcast(challenger, null, Message.CLAN_WAR_GATHER, gather);
         clans.broadcast(own, null, Message.CLAN_WAR_GATHER, gather);
+        long window = settings.get().repeatWindow().toMillis();
+        if (window > 0) {
+            repository.countWars(war.first, war.second, System.currentTimeMillis() - window).thenAcceptAsync(count -> {
+                war.repeats = count;
+                if (count > 0) {
+                    int percent = (int) Math.round(100.0 / (1 + count));
+                    clans.broadcast(challenger, null, Message.CLAN_WAR_REPEAT, placeholder("tag", own.tag()),
+                            placeholder("count", count), placeholder("percent", percent));
+                    clans.broadcast(own, null, Message.CLAN_WAR_REPEAT, placeholder("tag", challenger.tag()),
+                            placeholder("count", count), placeholder("percent", percent));
+                }
+            }, scheduler.syncExecutor()).exceptionally(error -> {
+                log.warn("Could not count the earlier clan wars: " + error);
+                return null;
+            });
+        }
     }
 
     /** A member signs up to fight for their clan. */
@@ -383,8 +401,9 @@ public final class ClanWarService {
         ClanWarTally.Result tally = ClanWarTally.count(war.duels.stream().map(duel -> duel.result).toList());
         ClanRecord firstBefore = first != null ? first.record() : ClanRecord.NEW;
         ClanRecord secondBefore = second != null ? second.record() : ClanRecord.NEW;
+        // The same two clans again within the repeat window: the war counts less (1/2, 1/3, …).
         double[] ratings = ClanWarRating.update(firstBefore.rating(), secondBefore.rating(), tally.scoreOfFirst(),
-                settings.get().kFactor());
+                settings.get().kFactor() / (1 + war.repeats));
         ClanRecord firstAfter = firstBefore.after(ratings[0], tally.outcome(), true);
         ClanRecord secondAfter = secondBefore.after(ratings[1], tally.outcome(), false);
         clans.applyRecords(war.first, firstAfter, war.second, secondAfter);

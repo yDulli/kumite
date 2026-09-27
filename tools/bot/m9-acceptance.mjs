@@ -155,6 +155,27 @@ class Player {
         && this.bot.game.gameMode === 'adventure';
   }
 
+  nameTagPrefix(of) {
+    const team = this.bot.teamMap?.[of];
+    return team?.prefix ? team.prefix.toString() : '';
+  }
+
+  tabColor(of) {
+    const name = this.bot.players[of]?.displayName;
+    if (!name) return '';
+    // The color of the component that holds the tag text.
+    const find = (part) => {
+      if (!part || typeof part !== 'object') return null;
+      if (typeof part.text === 'string' && part.text.includes('KBT')) return part.color ?? null;
+      for (const child of part.extra ?? []) {
+        const color = find(child);
+        if (color) return color;
+      }
+      return null;
+    };
+    return find(name.json ?? name) ?? '';
+  }
+
   tabName(of) {
     const entry = this.bot.players[of];
     return entry?.displayName ? entry.displayName.toString() : '';
@@ -186,6 +207,8 @@ const everyone = [leader, officer, rival, four];
 /** Leftovers of an earlier run: everyone leaves, the leaders disband. */
 async function cleanUp() {
   for (const player of everyone) {
+    // Leaders disband (ask, then confirm), everyone else leaves.
+    await player.command('clan disband', null);
     await player.command('clan disband confirm', null);
     await player.command('clan leave', null);
   }
@@ -197,6 +220,7 @@ async function found() {
   check('a name must be clean', !!(await leader.command('clan create KBT <red>Evil', /A clan name may use letters/, 3000)));
   check('founding a clan', !!(await leader.command('clan create KBT Kumite Bots', /Clan Kumite Bots \[KBT\] founded/, 5000)));
   check('tags are unique regardless of case', !!(await rival.command('clan create kbt Other', /The tag kbt is already taken/, 5000)));
+  check('command words are no tags', !!(await rival.command('clan create JOIN Joiners', /The tag JOIN is a word of the \/clan command/, 3000)));
   check('the second clan', !!(await rival.command('clan create RVL Rivals', /Clan Rivals \[RVL\] founded/, 5000)));
 }
 
@@ -231,6 +255,13 @@ async function display() {
   check('the clan tag in the tab list', tab, rival.tabName('KumiteBot'));
   const side = await waitUntil(() => leader.sidebar().some((line) => /Clan: KBT/.test(line)), 5000);
   check('the clan tag in the sidebar', side, leader.sidebar().join(' | '));
+  const head = await waitUntil(() => /\[KBT\]/.test(rival.nameTagPrefix('KumiteWatch')), 5000);
+  check('the clan tag above the head', head, rival.nameTagPrefix('KumiteWatch'));
+  check('only the leader picks the color', !!(await officer.command('clan color gold', /Only the clan leader can do that/, 3000)));
+  check('unknown colors are refused', !!(await leader.command('clan color black', /Unknown color\. Choose one of: red/, 3000)));
+  check('the clan gets a color', !!(await leader.command('clan color gold', /The clan tag is now KBT \(gold\)/, 3000)));
+  const colored = await waitUntil(() => rival.tabColor('KumiteBot') === 'gold', 5000);
+  check('the tab list shows the color', colored, rival.tabColor('KumiteBot'));
 }
 
 async function menu() {
@@ -246,11 +277,26 @@ async function menu() {
 }
 
 async function war() {
+  await fightWar({ repeat: null, winner: 'rating 1016 \\(\\+16\\)', loser: 'rating 984 \\(-16\\)' });
+}
+
+/** Wars between the same two clans within the repeat window count less for the rating. */
+async function secondWar() {
+  await fightWar({ repeat: /You fought RVL 1× recently – this war counts 50% for the rating/,
+    winner: 'rating 1023 \\(\\+7\\)', loser: 'rating 977 \\(-7\\)' });
+}
+
+async function fightWar(expected) {
   const marks = Object.fromEntries(everyone.map((player) => [player.name, player.mark()]));
   check('challenging a clan', !!(await leader.command('clan war RVL sumo 2', /Your clan challenges RVL · Sumo · 2 duels/, 5000)));
   check('the other clan gets the challenge', !!(await rival.waitFor(/Clan war! Kumite Bots \[KBT\] challenges your clan/, marks.KumiteRival, 5000)));
-  check('members cannot accept', !!(await four.command('clan war accept KBT', /Only the clan leader and officers can do that/, 3000)));
+  if (!expected.repeat) {
+    check('members cannot accept', !!(await four.command('clan war accept KBT', /Only the clan leader and officers can do that/, 3000)));
+  }
   await rival.command('clan war accept KBT', null);
+  if (expected.repeat) {
+    check('a repeated war counts less', !!(await leader.waitFor(expected.repeat, marks.KumiteBot, 5000)));
+  }
   check('both clans are called to fight', !!(await officer.waitFor(/Clan war KBT vs RVL · Sumo · 2 duels/, marks.KumiteWatch, 5000))
       && !!(await four.waitFor(/Clan war KBT vs RVL/, marks.KumiteFour, 5000)));
   for (const player of [leader, rival, officer, four]) {
@@ -263,20 +309,20 @@ async function war() {
   // The rivals step off the ring: both duels go to KBT.
   rival.bot.setControlState('back', true);
   four.bot.setControlState('back', true);
-  const won = await leader.waitFor(/Clan war won! KBT 2–0 RVL · rating 1016 \(\+16\)/, marks.KumiteBot, 20000);
+  const won = await leader.waitFor(new RegExp(`Clan war won! KBT 2–0 RVL · ${expected.winner}`), marks.KumiteBot, 20000);
   rival.bot.clearControlStates();
   four.bot.clearControlStates();
   check('the winners hear about it', !!won);
-  check('the losers too', !!(await rival.waitFor(/Clan war lost\. RVL 0–2 KBT · rating 984 \(-16\)/, marks.KumiteRival, 5000)));
+  check('the losers too', !!(await rival.waitFor(new RegExp(`Clan war lost\\. RVL 0–2 KBT · ${expected.loser}`), marks.KumiteRival, 5000)));
   check('the server hears about it', !!(await four.waitFor(/Clan war: KBT beat RVL 2–0/, marks.KumiteFour, 5000)));
   await waitUntil(() => everyone.every((player) => player.inLobby()), 15000);
 }
 
 async function ranking() {
-  check('/clan info', !!(await rival.command('clan info RVL', /Rating 984 \(#2\) · Wars 1 · 0W 1L 0D/, 5000)));
+  check('/clan info', !!(await rival.command('clan info RVL', /Rating 977 \(#2\) · Wars 2 · 0W 2L 0D/, 5000)));
   const window = await rival.openWindow('clan top');
   const entries = window ? window.containerItems().map(itemText).filter((text) => /^#\d/.test(text)) : [];
-  check('the ranking menu', /#1 Kumite Bots \[KBT\][\s\S]*Rating 1016/.test(entries[0] ?? '') && /#2 Rivals \[RVL\]/.test(entries[1] ?? ''),
+  check('the ranking menu', /#1 Kumite Bots \[KBT\][\s\S]*Rating 1023/.test(entries[0] ?? '') && /#2 Rivals \[RVL\]/.test(entries[1] ?? ''),
     entries.map((text) => text.split('\n')[0]).join(', '));
   rival.bot.closeWindow(window);
 }
@@ -287,12 +333,14 @@ async function webPages() {
     return;
   }
   const clans = await api('/api/clans');
-  check('the web ranking', clans.json?.clans?.[0]?.tag === 'KBT' && clans.json.clans[0].rating === 1016,
+  check('the web ranking', clans.json?.clans?.[0]?.tag === 'KBT' && clans.json.clans[0].rating === 1023
+      && clans.json.clans[0].color === '#FFAA00',
     JSON.stringify(clans.json?.clans?.map((clan) => `${clan.tag} ${clan.rating}`)));
   const detail = await api('/api/clans/kbt');
   const warEntry = detail.json?.wars?.[0];
-  check('the clan page data: members and the war', detail.json?.members?.length === 2 && warEntry?.result === 'win'
-      && warEntry.points === 2 && warEntry.duels.length === 2 && warEntry.opponent.tag === 'RVL',
+  check('the clan page data: members and the wars', detail.json?.members?.length === 2 && warEntry?.result === 'win'
+      && warEntry.points === 2 && warEntry.duels.length === 2 && warEntry.opponent.tag === 'RVL'
+      && warEntry.ratingChange === 7 && detail.json.wars.length === 2,
   JSON.stringify(warEntry ?? detail.status));
   const page = await (await fetch(`${web}/clan/KBT`)).text();
   check('the clan page has its preview', /og:image" content="[^"]*\/og\/clan\/KBT\.png"/.test(page));
@@ -322,7 +370,7 @@ async function main() {
     await player.connect();
   }
   // M9_KEEP=1 leaves the clans in place (e.g. to look at the web pages afterwards).
-  const steps = [cleanUp, found, invites, roles, display, menu, war, ranking, webPages,
+  const steps = [cleanUp, found, invites, roles, display, menu, war, secondWar, ranking, webPages,
     ...(process.env.M9_KEEP === '1' ? [] : [leaving])];
   for (const step of steps) {
     console.log(`── ${step.name}`);

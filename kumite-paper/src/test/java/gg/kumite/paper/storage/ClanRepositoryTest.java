@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import gg.kumite.core.clan.Clan;
+import gg.kumite.core.clan.ClanColor;
 import gg.kumite.core.clan.ClanMember;
 import gg.kumite.core.clan.ClanRecord;
 import gg.kumite.core.clan.ClanRole;
@@ -68,6 +69,14 @@ class ClanRepositoryTest {
         });
         Clan rated = clans.loadAll().join().stream().filter(clan -> clan.id() == rivals.id()).findFirst().orElseThrow();
         assertThat(rated.record()).isEqualTo(second);
+        assertThat(rated.color()).isNull();
+        // Arranged wars: earlier wars between the same two clans are counted (either side first).
+        assertThat(clans.countWars(rivals.id(), kumite.id(), 60_000).join()).isEqualTo(1);
+        assertThat(clans.countWars(kumite.id(), rivals.id(), 70_000).join()).isZero();
+
+        clans.setColor(rivals.id(), ClanColor.GOLD).join();
+        assertThat(clans.loadAll().join().stream().filter(clan -> clan.id() == rivals.id()).findFirst().orElseThrow()
+                .color()).isEqualTo(ClanColor.GOLD);
 
         // Leaving and disbanding: the war stays readable without the clan.
         clans.removeMember(leader).join();

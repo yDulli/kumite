@@ -3,6 +3,7 @@ package gg.kumite.paper.storage;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import gg.kumite.core.clan.Clan;
+import gg.kumite.core.clan.ClanColor;
 import gg.kumite.core.clan.ClanMember;
 import gg.kumite.core.clan.ClanNames;
 import gg.kumite.core.clan.ClanRecord;
@@ -52,12 +53,12 @@ public final class ClanRepository {
         return database.supplyAsync(connection -> {
             Map<Long, Clan> found = new LinkedHashMap<>();
             try (PreparedStatement statement = connection.prepareStatement("SELECT id, tag, name, created_at, rating,"
-                    + " wars, wins, losses, draws FROM " + clans + " ORDER BY id");
+                    + " wars, wins, losses, draws, color FROM " + clans + " ORDER BY id");
                  ResultSet rows = statement.executeQuery()) {
                 while (rows.next()) {
                     found.put(rows.getLong(1), new Clan(rows.getLong(1), rows.getString(2), rows.getString(3),
                             rows.getLong(4), new ClanRecord(rows.getDouble(5), rows.getInt(6), rows.getInt(7),
-                            rows.getInt(8), rows.getInt(9)), Map.of()));
+                            rows.getInt(8), rows.getInt(9)), ClanColor.byId(rows.getString(10)).orElse(null), Map.of()));
                 }
             }
             Map<Long, Map<UUID, ClanMember>> byClan = new HashMap<>();
@@ -75,7 +76,8 @@ public final class ClanRepository {
             for (Clan clan : found.values()) {
                 Map<UUID, ClanMember> list = byClan.getOrDefault(clan.id(), Map.of());
                 if (!list.isEmpty()) {
-                    result.add(new Clan(clan.id(), clan.tag(), clan.name(), clan.createdAt(), clan.record(), list));
+                    result.add(new Clan(clan.id(), clan.tag(), clan.name(), clan.createdAt(), clan.record(), clan.color(),
+                            list));
                 }
             }
             return result;
@@ -135,6 +137,28 @@ public final class ClanRepository {
             insertMember(connection, clan, member);
             return null;
         }));
+    }
+
+    /** The tag's color, {@code null} for none. */
+    public CompletableFuture<Void> setColor(long clan, ClanColor color) {
+        return update("UPDATE " + clans + " SET color = ? WHERE id = ?", color == null ? "" : color.id(), clan);
+    }
+
+    /** Wars between the two clans (either side) that ended at or after {@code since}. */
+    public CompletableFuture<Integer> countWars(long first, long second, long since) {
+        return database.supplyAsync(connection -> {
+            try (PreparedStatement statement = connection.prepareStatement("SELECT COUNT(*) FROM " + wars
+                    + " WHERE ended_at >= ? AND ((first_clan = ? AND second_clan = ?) OR (first_clan = ? AND second_clan = ?))")) {
+                statement.setLong(1, since);
+                statement.setLong(2, first);
+                statement.setLong(3, second);
+                statement.setLong(4, second);
+                statement.setLong(5, first);
+                try (ResultSet rows = statement.executeQuery()) {
+                    return rows.next() ? rows.getInt(1) : 0;
+                }
+            }
+        });
     }
 
     public CompletableFuture<Void> removeMember(UUID player) {

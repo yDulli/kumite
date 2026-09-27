@@ -104,6 +104,9 @@ arenas:
   # player entities (arrows, pearls) and blocks are ticked. 4 covers arenas up to about 100 blocks and keeps few chunks
   # ticking with many matches. Requires a restart.
   simulation-distance: 4
+  # Ready copies beyond warm-instances that nobody used for this long are given up (their chunks may unload), so
+  # the memory of a busy evening is free again later. They are rebuilt when needed. 0s = keep every copy.
+  idle-release: 10m
 
 # The lobby ("Dojo"): where players wait between matches. Set its position in game with /kumite setlobby
 # (until then the spawn of the main world is used). Kumite resets players there: empty inventory, full health.
@@ -199,6 +202,9 @@ clans:
   chat-prefix: "#"
   # Show the clan tag in front of names in the tab list.
   tab-list-tag: true
+  # Show the clan tag in front of names above the heads (a scoreboard team per clan; switch off if another plugin
+  # manages name tags).
+  name-tag: true
   # Clan wars: a leader or officer challenges another clan, members of both sign up, then everyone fights a 1v1 at the
   # same time. The clan with more won duels wins the war; the clan rating (Elo) changes.
   war:
@@ -213,6 +219,9 @@ clans:
     k-factor: 32
     # Tell the whole server who won a clan war.
     announce: true
+    # Wars between the same two clans within this time count less for the rating: the second one half, the third a
+    # third, and so on – arranged wars can't farm rating. 0s = every war counts fully.
+    repeat-window: 24h
 
 # Practice bots (/bot): fight a bot that walks, circles, hits and heals like a player. From Minecraft 1.21.9 on it
 # looks like a player (a mannequin), before that it is a zombie in the kit's armor. Bot fights are never ranked or stored.

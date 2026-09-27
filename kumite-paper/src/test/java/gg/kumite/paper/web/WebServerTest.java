@@ -60,7 +60,7 @@ class WebServerTest {
                     List.of(new WebModel.HistoryItem(MATCH_ID, "nodebuff", "1v1", true, 61_000, 60_000, "win",
                             List.of("KumiteRival"), 1600, 1612)),
                     Map.of("nodebuff", List.of(new WebModel.RatingPoint(1_000, 1600), new WebModel.RatingPoint(61_000, 1612))),
-                    new WebModel.ClanRef("KMT", "Kumite Bots"))));
+                    new WebModel.ClanRef("KMT", "Kumite Bots", "#FFAA00"))));
         }
 
         @Override
@@ -97,7 +97,7 @@ class WebServerTest {
         }
 
         private static WebModel.ClanSummary kumite() {
-            return new WebModel.ClanSummary("KMT", "Kumite Bots", 1016, 1, 1, 1, 0, 0, 2, 1612,
+            return new WebModel.ClanSummary("KMT", "Kumite Bots", "#FFAA00", 1016, 1, 1, 1, 0, 0, 2, 1612,
                     new WebModel.PlayerRef(BOT.toString(), "KumiteBot"), 1_000);
         }
 
@@ -113,7 +113,7 @@ class WebServerTest {
             }
             return CompletableFuture.completedFuture(Optional.of(new WebModel.ClanDetail(kumite(),
                     List.of(new WebModel.ClanMember(BOT.toString(), "KumiteBot", "leader", 1_000)),
-                    List.of(new WebModel.ClanWar("01J8Z3K9Q7W5X2V4B6N8M0P1W1", new WebModel.ClanRef("RVL", "Rivals"), "win",
+                    List.of(new WebModel.ClanWar("01J8Z3K9Q7W5X2V4B6N8M0P1W1", new WebModel.ClanRef("RVL", "Rivals", null), "win",
                             1, 0, "sumo", 61_000, 16, List.of(new WebModel.ClanDuel(MATCH_ID,
                             new WebModel.PlayerRef(BOT.toString(), "KumiteBot"),
                             new WebModel.PlayerRef(RIVAL.toString(), "KumiteRival"), "win")))))));
@@ -186,7 +186,8 @@ class WebServerTest {
         assertThat(get("/api/versus/KumiteBot/..").statusCode()).isEqualTo(404);
         assertThat(text(get("/api/live"))).contains("\"online\":2").contains("\"score\":\"0–0\"");
         assertThat(text(get("/api/players/KumiteBot"))).contains("\"clan\":{\"tag\":\"KMT\"");
-        assertThat(text(get("/api/clans"))).contains("\"tag\":\"KMT\"").contains("\"strength\":1612");
+        assertThat(text(get("/api/clans"))).contains("\"tag\":\"KMT\"").contains("\"strength\":1612")
+                .contains("\"color\":\"#FFAA00\"");
         assertThat(text(get("/api/clans/kmt"))).contains("\"role\":\"leader\"").contains("\"opponent\":{\"tag\":\"RVL\"");
         assertThat(get("/api/clans/NOPE").statusCode()).isEqualTo(404);
         assertThat(get("/api/clans/K-T").statusCode()).isEqualTo(404);

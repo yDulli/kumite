@@ -36,6 +36,9 @@ class ClanTest {
         assertThatThrownBy(() -> clan().withRole(leader, ClanRole.MEMBER)).isInstanceOf(IllegalArgumentException.class);
         assertThat(clan().withRole(officer, ClanRole.MEMBER).member(officer).orElseThrow().role()).isEqualTo(ClanRole.MEMBER);
         assertThat(clan().without(member).size()).isEqualTo(2);
+        assertThat(clan().withColor(ClanColor.GOLD).withLeader(member).color()).isEqualTo(ClanColor.GOLD);
+        assertThat(ClanColor.byId("Light_Purple")).contains(ClanColor.LIGHT_PURPLE);
+        assertThat(ClanColor.byId("black")).isEmpty();
     }
 
     @Test
@@ -56,6 +59,8 @@ class ClanTest {
         assertThat(ClanNames.checkTag("K")).contains(ClanNames.Problem.TAG_LENGTH);
         assertThat(ClanNames.checkTag("TOOLONG")).contains(ClanNames.Problem.TAG_LENGTH);
         assertThat(ClanNames.checkTag("K-T")).contains(ClanNames.Problem.TAG_CHARACTERS);
+        assertThat(ClanNames.checkTag("JOIN")).contains(ClanNames.Problem.TAG_RESERVED);
+        assertThat(ClanNames.checkTag("deny")).contains(ClanNames.Problem.TAG_RESERVED);
         assertThat(ClanNames.checkName("Kumite Bots")).isEmpty();
         assertThat(ClanNames.checkName("The_Best-Clan 2")).isEmpty();
         assertThat(ClanNames.checkName("ab")).contains(ClanNames.Problem.NAME_LENGTH);

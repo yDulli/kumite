@@ -1,9 +1,11 @@
 package gg.kumite.paper.clan;
 
+import static gg.kumite.paper.message.MessageService.component;
 import static gg.kumite.paper.message.MessageService.placeholder;
 import static gg.kumite.paper.message.MessageService.runCommand;
 
 import gg.kumite.core.clan.Clan;
+import gg.kumite.core.clan.ClanColor;
 import gg.kumite.core.clan.ClanMember;
 import gg.kumite.core.clan.ClanNames;
 import gg.kumite.core.clan.ClanRecord;
@@ -32,6 +34,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -209,6 +212,7 @@ public final class ClanService {
                 case TAG_LENGTH -> messages.send(player, Message.CLAN_TAG_LENGTH, placeholder("min", ClanNames.TAG_MIN),
                         placeholder("max", ClanNames.TAG_MAX));
                 case TAG_CHARACTERS -> messages.send(player, Message.CLAN_TAG_CHARACTERS);
+                case TAG_RESERVED -> messages.send(player, Message.CLAN_TAG_RESERVED, placeholder("tag", tag));
                 case NAME_LENGTH -> messages.send(player, Message.CLAN_NAME_LENGTH,
                         placeholder("min", ClanNames.NAME_MIN), placeholder("max", ClanNames.NAME_MAX));
                 case NAME_CHARACTERS -> messages.send(player, Message.CLAN_NAME_CHARACTERS);
@@ -453,6 +457,35 @@ public final class ClanService {
         changed(List.of(actor.getUniqueId(), target.player()));
     }
 
+    /** The leader gives the tag a color ({@code none} takes it away). */
+    public void setColor(Player actor, String colorName) {
+        Clan clan = requireRole(actor, ClanRole::canManageRoles, Message.CLAN_NOT_LEADER);
+        if (clan == null) {
+            return;
+        }
+        ClanColor color = ClanColor.byId(colorName).orElse(null);
+        if (color == null && !colorName.equalsIgnoreCase("none")) {
+            messages.send(actor, Message.CLAN_COLOR_UNKNOWN, placeholder("colors",
+                    String.join(", ", java.util.Arrays.stream(ClanColor.values()).map(ClanColor::id).toList())));
+            return;
+        }
+        Clan changed = clan.withColor(color);
+        put(changed);
+        write(repository.setColor(clan.id(), color), "color [" + clan.tag() + "]");
+        broadcast(changed, null, Message.CLAN_COLOR_SET, tag(changed),
+                placeholder("color", color == null ? "none" : color.id()));
+        changed(List.copyOf(changed.members().keySet()));
+    }
+
+    /** The tag as a placeholder {@code <tag>}: in the clan's color, or plain text (then the message decides). */
+    public TagResolver tag(Clan clan) {
+        if (clan.color() == null) {
+            return placeholder("tag", clan.tag());
+        }
+        NamedTextColor color = NamedTextColor.NAMES.value(clan.color().id());
+        return component("tag", Component.text(clan.tag(), color));
+    }
+
     /** Asks the leader to confirm; {@link #confirmDisband} then dissolves the clan. */
     public void disband(Player actor) {
         Clan clan = requireRole(actor, ClanRole::canManageRoles, Message.CLAN_NOT_LEADER);
@@ -536,15 +569,33 @@ public final class ClanService {
 
     /** The chat tag of a player, empty without a clan. Safe from the chat thread. */
     public Component chatTag(UUID player) {
-        String tag = tagOf(player);
-        return tag == null ? Component.empty() : messages.render(Message.CLAN_CHAT_TAG, placeholder("tag", tag));
+        Clan clan = enabled() ? clan(player).orElse(null) : null;
+        return clan == null ? Component.empty() : messages.render(Message.CLAN_CHAT_TAG, tag(clan));
+    }
+
+    /**
+     * What goes in front of the name above the head: the team (one per clan) and its prefix, or {@code null}
+     * without a clan or with name tags switched off.
+     */
+    public NameTag nameTag(UUID player) {
+        Clan clan = enabled() && settings.get().nameTag() ? clan(player).orElse(null) : null;
+        return clan == null ? null : new NameTag("kc_" + clan.tagKey(), messages.render(Message.CLAN_CHAT_TAG, tag(clan)));
+    }
+
+    /**
+     * A clan's name tag.
+     *
+     * @param team   scoreboard team name, the same for every member
+     * @param prefix shown in front of the name
+     */
+    public record NameTag(String team, Component prefix) {
     }
 
     /** Puts the clan tag in front of the player's name in the tab list (or takes it away). */
     public void refreshTabName(Player player) {
-        String tag = settings.get().tabListTag() ? tagOf(player.getUniqueId()) : null;
-        if (tag != null) {
-            player.playerListName(messages.render(Message.CLAN_TABLIST_NAME, placeholder("tag", tag),
+        Clan clan = settings.get().tabListTag() && enabled() ? clan(player.getUniqueId()).orElse(null) : null;
+        if (clan != null) {
+            player.playerListName(messages.render(Message.CLAN_TABLIST_NAME, tag(clan),
                     placeholder("player", player.getName())));
             tabNamed.add(player.getUniqueId());
         } else if (tabNamed.remove(player.getUniqueId())) {
