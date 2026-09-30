@@ -18,6 +18,7 @@
     "m6": "node m6-acceptance.mjs",
     "m7": "node m7-acceptance.mjs",
     "m9": "node m9-acceptance.mjs",
+    "m10": "node m10-acceptance.mjs",
     "load": "node load/load-test.mjs"
   },
   "dependencies": {

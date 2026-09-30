@@ -31,6 +31,7 @@ In-game acceptance tests played by [Mineflayer](https://github.com/PrismarineJS/
 | `npm run m6` | Tidy lobby hotbar, big centered menus and the play tabs (bot → unranked → 2v2); practice bots: lobby item and menus, a Sumo fight lost by stepping off, an expert bot beating an idle player, a player beating a harmless bot (with `KUMITE_PLUGIN_DIR`), rematch button, disconnect, party/kit/difficulty checks; chat format, join/quit/first-join messages, welcome; lobby world (noon, no rain, game rules), chests, armor stands, item pickup, double jump. Runs on 1.21.4 (zombie bots) and 1.21.11 (mannequins, `KUMITE_VERSION=1.21.11`) |
 | `npm run m7` | New premade kits: Boxing (five hits win, no damage), Soup (a stew heals 3.5 hearts, leaves a bowl), Spleef (dig the snow under your feet, no drops, falling through loses), Axe/Mace/Crystal/Vanilla start with their items; the live menu (`/spectate`, lobby item) lists the running match and a click starts watching; with `KUMITE_WEB` also `/api/live`, the head-to-head API and page, the player card and `/profile` links. Runs on 1.21.4 and 1.21.11 |
 | `npm run m9` | Clans: founding (tag and name rules, unique tags), invites with buttons, accepting, roles (promote, officers can't kick the leader), reserved tags, the tag in chat, the tab list, the sidebar and above the head, the clan color, clan chat with `#`, the clan menu; a clan war of two Sumo duels (challenge, accept, sign-up, parallel duels, result 2–0, rating 1016/984, announcement) and a second one that counts half (+7), the ranking menu and `/clan info`; with `KUMITE_WEB` the clan API, the clan page preview and the clan on the profile; leaving, kicking and disbanding. Runs on 1.21.4 and 1.21.11 |
+| `npm run m10` | Events: `/event` rights and errors, sign-up with the join button, the leave item, `/event start` with too few players, cancelling; a tournament of nine in Sumo (bracket of 16, seven free passes, eight fights to the champion, party and queue players can't join); a tournament of three whose final is a walkover; a Sumo event of four that starts on its own while the others watch and one of them quits; king of the hill for three (ring start, contested hill, 5 points win); with `KUMITE_WEB` the event API, the bracket and the page texts. Runs on 1.21.4 and 1.21.11 |
 | `npm run m4` | A brand-new player reaches a ranked match with the hotbar and menu alone (time from joining), queue hotbar and leave item, sidebar per state (lobby, queue, match, spectator), tab list, health below the name, lobby protection (drop, fall damage, void), `/settings` (scoreboard, hide players, duel requests, spectators), kit room (take, throw away, saved arrangement in a match), armor trims, leaderboard hologram, and – with `KUMITE_PLUGIN_DIR` – a `menus.yml` change applied by `/kumite reload` |
 
 ### Extra setup for `m2`
@@ -91,6 +92,11 @@ console smoke tests.
   Sumo kit and arena.
 - The sidebar check needs the clan line of the current `messages/<language>.yml` (a fresh plugin folder, or delete the
   file once). Clans of an earlier run are disbanded at the start; `M9_KEEP=1` keeps them at the end.
+
+### Extra setup for `m10`
+
+- Ten bots: `KumiteBot` (operator) and `KumiteWatch`, `KumiteRival`, `KumiteFour` … `KumiteTen` – `max-players` at
+  least 10; the premade Sumo kit and arena. The Sumo event waits for the full `events.signup-time` (default 60 s).
 
 ## Load test (`load/`)
 
