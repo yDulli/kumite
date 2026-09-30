@@ -4,6 +4,8 @@ import { Header, Load, Message } from './components';
 import { setLanguage, t } from './i18n';
 import { Clan } from './pages/Clan';
 import { Clans } from './pages/Clans';
+import { Event } from './pages/Event';
+import { Events } from './pages/Events';
 import { Home } from './pages/Home';
 import { Leaderboard } from './pages/Leaderboard';
 import { Live } from './pages/Live';
@@ -59,6 +61,10 @@ function Page({ route, server }: { route: Route; server: ServerInfo }) {
       return <Clans />;
     case 'clan':
       return <Clan key={route.tag} server={server} tag={route.tag} />;
+    case 'events':
+      return <Events server={server} />;
+    case 'event':
+      return <Event key={route.id} server={server} id={route.id} />;
     case 'missing':
       return <Message title={t().notFoundTitle} text={t().notFoundText} />;
   }
@@ -82,6 +88,9 @@ function title(route: Route, server: ServerInfo): string {
       return `${t().clans} · ${server.name}`;
     case 'clan':
       return `[${route.tag}] · ${server.name}`;
+    case 'events':
+    case 'event':
+      return `${t().events} · ${server.name}`;
     case 'missing':
       return `${t().notFoundTitle} · ${server.name}`;
     default:

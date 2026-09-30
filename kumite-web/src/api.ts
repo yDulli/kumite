@@ -271,6 +271,47 @@ export interface Leaderboard {
   entries: LeaderboardRow[];
 }
 
+export interface EventMatch {
+  first: PlayerRef | null;
+  second: PlayerRef | null;
+  winner: PlayerRef | null;
+  matchId: string | null;
+  bye: boolean;
+  running: boolean;
+}
+
+export interface EventScore {
+  player: PlayerRef;
+  points: number;
+}
+
+export interface EventSummary {
+  id: string;
+  type: 'tournament' | 'sumo' | 'koth';
+  kit: string;
+  host: string;
+  status: 'signup' | 'running' | 'finished';
+  players: number;
+  left: number;
+  winner: PlayerRef | null;
+  startedAt: number | null;
+  endedAt: number | null;
+}
+
+export interface Events {
+  current: EventSummary | null;
+  recent: EventSummary[];
+}
+
+export interface EventDetail {
+  event: EventSummary;
+  players: PlayerRef[];
+  rounds: EventMatch[][];
+  fights: EventMatch[];
+  points: EventScore[];
+  target: number | null;
+}
+
 export type Loaded<T> =
   | { state: 'loading' }
   | { state: 'missing' }
@@ -305,7 +346,7 @@ export function useApi<T>(path: string | null): Loaded<T> {
   return loaded;
 }
 
-/** Loads an API path again every {@code everyMs}; keeps showing the last data while reloading. */
+/** Loads an API path again every {@code everyMs} (0: only once); keeps showing the last data while reloading. */
 export function usePolling<T>(path: string, everyMs: number): Loaded<T> {
   const [loaded, setLoaded] = useState<Loaded<T>>({ state: 'loading' });
   useEffect(() => {
@@ -322,7 +363,7 @@ export function usePolling<T>(path: string, everyMs: number): Loaded<T> {
         })
         .catch(() => current && setLoaded((previous) => (previous.state === 'ready' ? previous : { state: 'error' })));
     load();
-    const timer = window.setInterval(load, everyMs);
+    const timer = everyMs > 0 ? window.setInterval(load, everyMs) : undefined;
     return () => {
       current = false;
       window.clearInterval(timer);

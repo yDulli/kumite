@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Activity, Search as SearchIcon, SearchX, Shield, Trophy } from 'lucide-react';
+import { Activity, Award, Search as SearchIcon, SearchX, Shield, Trophy } from 'lucide-react';
 import { type CSSProperties, type FormEvent, type ReactNode, useState } from 'react';
 import { avatar, type BeltInfo, type KitInfo, type Loaded, mainRankedKit, type ServerInfo } from './api';
 import { t } from './i18n';
@@ -59,6 +59,10 @@ export function Header({ server }: { server: ServerInfo | null }) {
           <Link href="/live" className="nav-link" aria-label={t().live}>
             <Icon icon={Activity} size={15} />
             <span className="nav-label">{t().live}</span>
+          </Link>
+          <Link href="/events" className="nav-link" aria-label={t().events}>
+            <Icon icon={Award} size={15} />
+            <span className="nav-label">{t().events}</span>
           </Link>
           <Link href="/clans" className="nav-link" aria-label={t().clans}>
             <Icon icon={Shield} size={15} />

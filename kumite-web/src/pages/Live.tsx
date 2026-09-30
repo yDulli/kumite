@@ -1,12 +1,15 @@
-import { Activity, Eye, Hourglass, Swords, Users } from 'lucide-react';
-import { type Live as LiveData, type LiveMatch, type ServerInfo, useNow, usePolling } from '../api';
+import { Activity, Award, Eye, Hourglass, Swords, Users } from 'lucide-react';
+import { type Events, type Live as LiveData, type LiveMatch, type ServerInfo, useNow, usePolling } from '../api';
 import { Avatar, Icon, KitName, Load, PageHead, Panel, Tag } from '../components';
 import { duration } from '../format';
 import { t } from '../i18n';
 import { Link } from '../router';
+import { CurrentEvent } from './Events';
 
 export function Live({ server }: { server: ServerInfo }) {
   const loaded = usePolling<LiveData>('/api/live', 5000);
+  const events = usePolling<Events>('/api/events', 5000);
+  const event = events.state === 'ready' ? events.data.current : null;
   const now = useNow();
   return (
     <Load loaded={loaded} missing={t().notFoundText}>
@@ -24,6 +27,11 @@ export function Live({ server }: { server: ServerInfo }) {
               </div>
             }
           />
+          {event && (
+            <Panel icon={Award} title={t().events}>
+              <CurrentEvent server={server} event={event} />
+            </Panel>
+          )}
           <Panel icon={Swords} title={t().runningMatches} aside={live.matches.length}>
             {live.matches.length === 0 ? (
               <p className="panel-body muted">{t().noLiveMatches}</p>
