@@ -26,7 +26,9 @@ public final class PlayerStateService {
         ARENA_TEST,
         QUEUE,
         MATCH,
-        SPECTATE
+        SPECTATE,
+        /** Signed up for an event (tournament, Sumo event, king of the hill), waiting in the lobby for the next fight. */
+        EVENT
     }
 
     /** Called when an activity is ended by a quit or shutdown instead of by the activity itself. */

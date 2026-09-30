@@ -189,6 +189,50 @@ public final class WebModel {
     public record Live(int online, int maxPlayers, List<LiveMatch> matches, List<LiveQueue> queues, long updatedAt) {
     }
 
+    /**
+     * One pairing of a tournament or one fight of a Sumo event.
+     *
+     * @param first   {@code null} while the earlier round is still open
+     * @param winner  {@code null} while undecided
+     * @param matchId the match (for its page), {@code null} for byes and walkovers
+     * @param bye     a first-round free pass
+     * @param running the fight is going on right now
+     */
+    public record EventMatch(PlayerRef first, PlayerRef second, PlayerRef winner, String matchId, boolean bye,
+                             boolean running) {
+    }
+
+    /** King of the hill: seconds a player held the hill alone. */
+    public record EventScore(PlayerRef player, int points) {
+    }
+
+    /**
+     * An event in a list.
+     *
+     * @param type   tournament, sumo or koth
+     * @param status signup, running or finished
+     * @param left   players still in
+     */
+    public record EventSummary(String id, String type, String kit, String host, String status, int players, int left,
+                               PlayerRef winner, Long startedAt, Long endedAt) {
+    }
+
+    /** {@code /api/events}: the running event (or {@code null}) and the latest finished ones. */
+    public record Events(EventSummary current, List<EventSummary> recent) {
+    }
+
+    /**
+     * {@code /api/events/<id>}: everything about one event.
+     *
+     * @param rounds tournament bracket, first round first
+     * @param fights Sumo fights in order
+     * @param points king of the hill, most points first
+     * @param target king of the hill: points that win
+     */
+    public record EventDetail(EventSummary event, List<PlayerRef> players, List<List<EventMatch>> rounds,
+                              List<EventMatch> fights, List<EventScore> points, Integer target) {
+    }
+
     /** {@code /api/leaderboards/<kit>?season=<id>}. */
     public record Leaderboard(String kit, SeasonInfo season, int placed, List<LeaderboardRow> entries) {
     }

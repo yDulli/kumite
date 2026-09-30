@@ -17,6 +17,8 @@ import gg.kumite.paper.clan.ClanListener;
 import gg.kumite.paper.clan.ClanMenus;
 import gg.kumite.paper.clan.ClanService;
 import gg.kumite.paper.clan.ClanWarService;
+import gg.kumite.paper.event.EventCommands;
+import gg.kumite.paper.event.EventService;
 import gg.kumite.paper.command.CommandRegistration;
 import gg.kumite.paper.command.KumiteCommand;
 import gg.kumite.paper.config.ConfigException;
@@ -65,6 +67,7 @@ import gg.kumite.paper.ranked.SeasonService;
 import gg.kumite.paper.scheduler.BukkitTaskScheduler;
 import gg.kumite.paper.scheduler.PaperScheduler;
 import gg.kumite.paper.storage.ClanRepository;
+import gg.kumite.paper.storage.EventRepository;
 import gg.kumite.paper.storage.Database;
 import gg.kumite.paper.storage.KitLayoutRepository;
 import gg.kumite.paper.storage.MatchRepository;
@@ -112,7 +115,8 @@ public final class KumiteRuntime {
                             ArenaDraftService arenaDrafts, LobbyService lobby, MatchService matches,
                             QueueService queues, DuelService duels, RatingService ratings,
                             ScoreboardService scoreboards, HologramService holograms, PartyService parties,
-                            ClanService clans, ClanWarService clanWars, BotService bots, WebService web,
+                            ClanService clans, ClanWarService clanWars, EventService events, BotService bots,
+                            WebService web,
                             MenuLayouts menus,
                             AtomicReference<HotbarSettings> hotbar,
                             AtomicReference<Runnable> placeholders) {
@@ -260,6 +264,13 @@ public final class KumiteRuntime {
         clanWars.start();
         ClanCommands clanCommands = new ClanCommands(clans, clanWars, new ClanMenus(clans, messages, menus), kits,
                 messages);
+        EventRepository eventRepository = new EventRepository(database);
+        EventService events = new EventService(matches, states, parties, ratings, eventRepository, messages, scheduler,
+                () -> config.get().events(), log);
+        events.start();
+        // /leave while waiting for the next event fight leaves the event.
+        matchCommands.addLeaveHandler(player -> events.leave(player, false));
+        EventCommands eventCommands = new EventCommands(events, kits, matches, messages);
 
         ScoreboardService scoreboards = new ScoreboardService(settings, matches, queues, seasons, kits, parties,
                 messages, () -> config.get().display(), scheduler, clans::tagOf, clans::nameTag);
@@ -275,7 +286,7 @@ public final class KumiteRuntime {
         scheduler.runSyncTimer(() -> guarded(log, "take the live snapshot for the web pages", live::update), 20, 20);
         PaperWebData webData = new PaperWebData(kits, seasons, leaderboards, players, ratingRepository, statsRepository,
                 matchRepository, ranked::get, () -> config.get().web().name(), messages::language, live::get, clans,
-                clanRepository);
+                clanRepository, events::live, eventRepository);
         WebService web = new WebService(webData, (message, placeholders) ->
                 PlainTextComponentSerializer.plainText().serialize(messages.render(message, placeholders)), log);
         web.apply(config.get().web());
@@ -313,8 +324,8 @@ public final class KumiteRuntime {
 
         KumiteRuntime runtime = new KumiteRuntime(plugin, log, buildInfo, configService, messages, database, io,
                 scheduler, new Services(states, kits, arenas, arenaDrafts, lobby, matches, queues, duels, ratings,
-                scoreboards, holograms, parties, clans, clanWars, bots, web, menus, hotbarSettings, placeholders), config,
-                ranked);
+                scoreboards, holograms, parties, clans, clanWars, events, bots, web, menus, hotbarSettings,
+                placeholders), config, ranked);
         runtime.registerListeners(
                 new MenuListener(scheduler, menus),
                 new PlayerListener(players, layouts, ratings, settings, states, lobby, () -> config.get().lobby(),
@@ -326,6 +337,7 @@ public final class KumiteRuntime {
                 new MatchListener(matches, messages, scheduler, bots::participantOf),
                 bots,
                 duels,
+                events,
                 new PartyListener(parties, scheduler),
                 new ClanListener(clans, scheduler),
                 new ChatListener(messages, scheduler, () -> config.get().chat(), placeholderText, clans::chatTag));
@@ -342,7 +354,8 @@ public final class KumiteRuntime {
                 event.registrar().register(command.node(), command.description(), List.of());
             }
             for (CommandRegistration command : List.of(settingsCommand.command(), partyCommands.command(),
-                    clanCommands.command(), botCommands.command(), webCommands.command())) {
+                    clanCommands.command(), eventCommands.command(), botCommands.command(),
+                    webCommands.command())) {
                 event.registrar().register(command.node(), command.description(), List.of());
             }
         });
@@ -483,6 +496,7 @@ public final class KumiteRuntime {
         services.holograms().shutdown();
         services.parties().shutdown();
         services.clanWars().shutdown();
+        services.events().shutdown();
         services.clans().shutdown();
         services.scoreboards().shutdown();
         services.queues().shutdown();

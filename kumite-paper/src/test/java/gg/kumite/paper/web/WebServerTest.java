@@ -119,6 +119,27 @@ class WebServerTest {
                             new WebModel.PlayerRef(RIVAL.toString(), "KumiteRival"), "win")))))));
         }
 
+        private static final String EVENT_ID = "01J8Z3K9Q7W5X2V4B6N8M0P1E1";
+
+        private static WebModel.EventDetail event() {
+            WebModel.PlayerRef bot = new WebModel.PlayerRef(BOT.toString(), "KumiteBot");
+            WebModel.PlayerRef rival = new WebModel.PlayerRef(RIVAL.toString(), "KumiteRival");
+            return new WebModel.EventDetail(new WebModel.EventSummary(EVENT_ID, "tournament", "nodebuff", "KumiteBot",
+                    "finished", 2, 1, bot, 1_000L, 61_000L), List.of(bot, rival),
+                    List.of(List.of(new WebModel.EventMatch(bot, rival, bot, MATCH_ID, false, false))), List.of(),
+                    List.of(), null);
+        }
+
+        @Override
+        public CompletableFuture<WebModel.Events> events() {
+            return CompletableFuture.completedFuture(new WebModel.Events(null, List.of(event().event())));
+        }
+
+        @Override
+        public CompletableFuture<Optional<WebModel.EventDetail>> event(String id) {
+            return CompletableFuture.completedFuture(id.equals(EVENT_ID) ? Optional.of(event()) : Optional.empty());
+        }
+
         @Override
         public WebModel.Live live() {
             return new WebModel.Live(2, 20, List.of(new WebModel.LiveMatch("nodebuff", "1v1", true, 1_000, "0–0", 1,
@@ -191,6 +212,11 @@ class WebServerTest {
         assertThat(text(get("/api/clans/kmt"))).contains("\"role\":\"leader\"").contains("\"opponent\":{\"tag\":\"RVL\"");
         assertThat(get("/api/clans/NOPE").statusCode()).isEqualTo(404);
         assertThat(get("/api/clans/K-T").statusCode()).isEqualTo(404);
+        assertThat(text(get("/api/events"))).contains("\"current\":null").contains("\"type\":\"tournament\"");
+        assertThat(text(get("/api/events/" + FakeData.EVENT_ID))).contains("\"rounds\":[[{\"first\":{")
+                .contains("\"target\":null");
+        assertThat(get("/api/events/" + MATCH_ID).statusCode()).isEqualTo(404);
+        assertThat(get("/api/events/nope").statusCode()).isEqualTo(404);
     }
 
     @Test
@@ -230,6 +256,10 @@ class WebServerTest {
         assertThat(text(get("/clans"))).contains("<title>web.clans.title</title>");
         assertThat(text(get("/clan/KMT"))).contains("<title>web.clan.title</title>").contains("/og/clan/KMT.png");
         assertThat(get("/clan/NOPE").statusCode()).isEqualTo(404);
+        assertThat(text(get("/events"))).contains("<title>web.events.title</title>");
+        assertThat(text(get("/event/" + FakeData.EVENT_ID))).contains("<title>web.event.title</title>")
+                .contains("web.event.description");
+        assertThat(get("/event/" + MATCH_ID).statusCode()).isEqualTo(404);
 
         HttpResponse<byte[]> unknown = get("/player/%3Cscript%3Ealert(1)%3C%2Fscript%3E");
         assertThat(unknown.statusCode()).isEqualTo(404);

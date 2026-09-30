@@ -1,6 +1,8 @@
 package gg.kumite.paper.web;
 
 import com.destroystokyo.paper.profile.PlayerProfile;
+import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 import gg.kumite.core.clan.Clan;
 import gg.kumite.core.clan.ClanMember;
 import gg.kumite.core.clan.ClanRecord;
@@ -18,6 +20,7 @@ import gg.kumite.paper.ranked.LeaderboardService;
 import gg.kumite.paper.ranked.SeasonService;
 import gg.kumite.paper.storage.ClanRepository;
 import gg.kumite.paper.storage.ClanWarRecord;
+import gg.kumite.paper.storage.EventRepository;
 import gg.kumite.paper.storage.MatchRepository;
 import gg.kumite.paper.storage.PlayerRepository;
 import gg.kumite.paper.storage.RatingRepository;
@@ -50,6 +53,8 @@ public final class PaperWebData implements WebData {
     private static final int VERSUS_COUNTED = 500;
     private static final int VERSUS_LISTED = 20;
     private static final int CLAN_WARS = 20;
+    private static final int EVENTS = 20;
+    private static final Gson GSON = new Gson();
     private static final Pattern FIRST_COLOR = Pattern.compile("<(?:color:|c:)?(#[0-9A-Fa-f]{6})>");
 
     private final KitService kits;
@@ -66,13 +71,19 @@ public final class PaperWebData implements WebData {
     // Clans are immutable snapshots in concurrent maps: safe to read from the web threads.
     private final ClanService clans;
     private final ClanRepository clanRepository;
+    // The running event is a snapshot the event service replaces on the main thread.
+    private final Supplier<WebModel.EventDetail> liveEvent;
+    private final EventRepository events;
     private volatile List<WebModel.KitInfo> kitInfo = List.of();
 
     public PaperWebData(KitService kits, SeasonService seasons, LeaderboardService leaderboards, PlayerRepository players,
                         RatingRepository ratings, StatsRepository stats, MatchRepository matches,
                         Supplier<RankedSettings> ranked, Supplier<String> name, Supplier<String> language,
-                        Supplier<WebModel.Live> live, ClanService clans, ClanRepository clanRepository) {
+                        Supplier<WebModel.Live> live, ClanService clans, ClanRepository clanRepository,
+                        Supplier<WebModel.EventDetail> liveEvent, EventRepository events) {
         this.live = live;
+        this.liveEvent = liveEvent;
+        this.events = events;
         this.clans = clans;
         this.clanRepository = clanRepository;
         this.kits = kits;
@@ -183,6 +194,39 @@ public final class PaperWebData implements WebData {
                 member.player().toString(), member.name(), member.role().id(), member.joinedAt())).toList();
         return clanRepository.wars(clan.id(), CLAN_WARS).thenApply(wars -> Optional.of(new WebModel.ClanDetail(
                 summary(clan, clans.rank(clan)), members, wars.stream().map(war -> war(clan.id(), war)).toList())));
+    }
+
+    @Override
+    public CompletableFuture<WebModel.Events> events() {
+        WebModel.EventDetail running = liveEvent.get();
+        return events.recent(EVENTS).thenApply(stored -> new WebModel.Events(running == null ? null : running.event(),
+                stored.stream().map(PaperWebData::summary).toList()));
+    }
+
+    @Override
+    public CompletableFuture<Optional<WebModel.EventDetail>> event(String id) {
+        WebModel.EventDetail running = liveEvent.get();
+        if (running != null && running.event().id().equals(id)) {
+            return CompletableFuture.completedFuture(Optional.of(running));
+        }
+        return events.find(id).thenApply(stored -> stored.map(event -> {
+            try {
+                WebModel.EventDetail detail = GSON.fromJson(event.data(), WebModel.EventDetail.class);
+                if (detail != null && detail.event() != null) {
+                    return detail;
+                }
+            } catch (JsonParseException ignored) {
+                // Only the summary then.
+            }
+            return new WebModel.EventDetail(summary(event), List.of(), List.of(), List.of(), List.of(), null);
+        }));
+    }
+
+    private static WebModel.EventSummary summary(EventRepository.StoredEvent event) {
+        WebModel.PlayerRef winner = event.winner() == null ? null
+                : new WebModel.PlayerRef(event.winner().toString(), event.winnerName());
+        return new WebModel.EventSummary(event.id(), event.type(), event.kit(), event.host(), "finished",
+                event.players(), winner == null ? 0 : 1, winner, event.startedAt(), event.endedAt());
     }
 
     private WebModel.ClanSummary summary(Clan clan, int rank) {

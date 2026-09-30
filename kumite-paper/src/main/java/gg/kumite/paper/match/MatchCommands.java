@@ -42,6 +42,8 @@ public final class MatchCommands {
 
     private final MatchService matches;
     private final QueueService queues;
+    /** Asked first by /leave (e.g. leaving an event); {@code true} = handled. */
+    private final List<java.util.function.Predicate<Player>> leaveHandlers = new java.util.ArrayList<>();
     private final DuelService duels;
     private final KitService kits;
     private final MatchRepository repository;
@@ -64,6 +66,11 @@ public final class MatchCommands {
         this.scheduler = scheduler;
         this.log = log;
         this.support = new CommandSupport(messages);
+    }
+
+    /** Lets another part answer /leave first (e.g. the events). */
+    public void addLeaveHandler(java.util.function.Predicate<Player> handler) {
+        leaveHandlers.add(handler);
     }
 
     /** The commands with their descriptions for the command registrar. */
@@ -98,7 +105,8 @@ public final class MatchCommands {
         return Commands.literal("leave")
                 .requires(source -> source.getSender().hasPermission(Permissions.USE))
                 .executes(context -> support.withPlayer(context, player -> {
-                    if (!queues.leave(player) && !matches.leave(player, false) && !matches.stopSpectating(player, false)) {
+                    if (leaveHandlers.stream().noneMatch(handler -> handler.test(player)) && !queues.leave(player)
+                            && !matches.leave(player, false) && !matches.stopSpectating(player, false)) {
                         messages.send(player, Message.LEAVE_NOTHING);
                     }
                 }))

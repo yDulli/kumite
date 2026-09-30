@@ -1293,6 +1293,18 @@ web:
     title: "<name> [<tag>] · <server>"
     # Placeholders: <tag> <name> <rating> <rank> <members> <wins> <losses> <draws>
     description: "Clan rating <rating> (#<rank>) · <members> members · wars <wins>–<losses>–<draws>"
+  events:
+    # Placeholders: <server>
+    title: "Events · <server>"
+    # Placeholders: <server>
+    description: "Tournaments, Sumo events and king of the hill on <server>."
+  event:
+    # Placeholders: <type> <kit> <server>
+    title: "<type> · <kit> · <server>"
+    # Placeholders: <type> <players> <winner>
+    description: "<type> with <players> players · winner: <winner>"
+    # While it is running. Placeholders: <type> <players>
+    running: "<type> with <players> players · live now"
   not-found:
     # Placeholders: <server>
     title: "Not found · <server>"
@@ -1303,6 +1315,10 @@ web:
     split: "Party Split"
     ffa: "Party FFA"
     bot: "Bot fight"
+  event-type:
+    tournament: "Tournament"
+    sumo: "Sumo event"
+    koth: "King of the hill"
   # Words on the preview images.
   image:
     winner: "WINNER"
@@ -1608,6 +1624,91 @@ clan:
     announce: "<prefix><defeat>⚔</defeat> <text>Clan war:</text> <accent><winner></accent> <text>beat</text> <accent><loser></accent> <text><winnerpoints>–<loserpoints></text>"
     # Placeholders: <first> <second> <points>
     announce-draw: "<prefix><defeat>⚔</defeat> <text>Clan war:</text> <accent><first></accent> <muted>and</muted> <accent><second></accent> <text>drew <points>–<points></text>"
+
+# Events: tournaments, Sumo events and king of the hill (/event).
+event:
+  type:
+    tournament: "Tournament"
+    sumo: "Sumo event"
+    koth: "King of the hill"
+  # Placeholders: <type> <types>
+  unknown-type: "<prefix><error>Unknown event type</error> <accent><type></accent><error>.</error> <muted>Types: <types></muted>"
+  none: "<prefix><muted>No event right now.</muted>"
+  # Placeholders: <type>
+  running: "<prefix><error>An event is already on:</error> <accent><type></accent><error>.</error>"
+  # To everyone. Placeholders: <type> <kit> <host> <seconds> <join> (button)
+  announce:
+    chat: |-
+      <prefix><shine><bold>★ <type></bold></shine> <muted>in</muted> <kit> <muted>· hosted by <host></muted>
+      <join><victory><bold>[Join]</bold></victory></join> <muted>· sign-up for <seconds>s · /event join</muted>
+    sound: "ui.toast.challenge_complete:0.6:1.2"
+  # To everyone not signed up. Placeholders: <type> <seconds> <players> <join> (button)
+  reminder: "<prefix><accent><type></accent> <muted>starts in <seconds>s · <players> signed up</muted> <join><victory>[Join]</victory></join>"
+  # Placeholders: <type> <count> <max>
+  joined:
+    chat: "<prefix><success>✔ You're in the <type></success> <muted>(<count>/<max>). /event leave to leave.</muted>"
+    sound: "block.note_block.pling:0.6:1.5"
+  # Placeholders: <type>
+  left: "<prefix><muted>You left the <type>.</muted>"
+  already: "<prefix><muted>You're already signed up.</muted>"
+  # Placeholders: <max>
+  full: "<prefix><error>The event is full</error> <muted>(<max> players).</muted>"
+  closed: "<prefix><error>Sign-up is closed.</error>"
+  busy: "<prefix><error>Finish your match or leave the queue first.</error>"
+  party: "<prefix><error>Leave your party first</error> <muted>– party members only fight together.</muted>"
+  not-joined: "<prefix><muted>You're not in the event.</muted>"
+  # Placeholders: <type> <count> <min>
+  too-few: "<prefix><muted>Not enough players for the <type> (<count>/<min>) – it's off.</muted>"
+  # Placeholders: <type> <player>
+  cancelled: "<prefix><muted>The <type> was cancelled by <player>.</muted>"
+  # To the players. Placeholders: <type> <players>
+  started:
+    title: "<shine><bold><type></bold></shine>"
+    subtitle: "<muted><players> players · good luck!</muted>"
+    sound: "event.raid.horn:0.5:1.3"
+  # To the players. Placeholders: <round> <matches>
+  round: "<prefix><accent><bold><round></bold></accent> <muted>· <matches> fight(s)</muted>"
+  round-name:
+    final: "Final"
+    semi: "Semi-finals"
+    quarter: "Quarter-finals"
+    # Placeholders: <count>
+    of: "Round of <count>"
+  # To both fighters. Placeholders: <player> <round>
+  opponent: "<prefix><text>Next up:</text> <accent>you vs <player></accent> <muted>· <round></muted>"
+  # Placeholders: <round>
+  bye: "<prefix><muted>No opponent this round – you move on (<round>).</muted>"
+  # To the players. Placeholders: <winner> <loser>
+  advanced: "<prefix><accent><winner></accent> <muted>beats</muted> <text><loser></text> <muted>and moves on.</muted>"
+  # Placeholders: <type>
+  eliminated:
+    chat: "<prefix><muted>You're out of the <type>. Thanks for fighting!</muted>"
+    sound: "block.note_block.bass:0.6:0.8"
+  replay: "<prefix><muted>No winner – the fight is played again.</muted>"
+  # To the players. Placeholders: <first> <second> <left>
+  sumo-fight: "<prefix><defeat>⚔</defeat> <accent><first></accent> <muted>vs</muted> <accent><second></accent> <muted>· <left> left</muted>"
+  # To the fighters. Placeholders: <x> <y> <z> <target>
+  koth-hill: "<prefix><text>The hill is the middle of the arena</text> <muted>(<x> <y> <z>).</muted> <text>Hold it alone for</text> <accent><target>s</accent><text>.</text>"
+  # Action bar of the fighters. Placeholders: <player> <points> <target>
+  koth-holder: "<accent><player></accent> <muted>holds the hill ·</muted> <text><points>/<target></text>"
+  koth-contested: "<error>The hill is contested!</error>"
+  koth-free: "<muted>The hill is free – get on it!</muted>"
+  # To everyone. Placeholders: <type> <player> <kit>
+  won:
+    chat: "<prefix><shine><bold>★</bold></shine> <accent><bold><player></bold></accent> <text>wins the <type> in</text> <kit><text>!</text>"
+    sound: "ui.toast.challenge_complete:0.7:1.0"
+  # To the winner.
+  champion:
+    title: "<victory><bold>Champion!</bold></victory>"
+    subtitle: "<muted>You won the event</muted>"
+  # /event while signing up. Placeholders: <type> <kit> <seconds> <players> <max> <join> (button)
+  status-signup: "<prefix><accent><type></accent> <muted>in</muted> <kit> <muted>· sign-up, <seconds>s left · <players>/<max> players</muted> <join><victory>[Join]</victory></join>"
+  # /event while running. Placeholders: <type> <kit> <players> <left>
+  status-running: "<prefix><accent><type></accent> <muted>in</muted> <kit> <muted>· running · <left> of <players> players left</muted>"
+  # Placeholders: <players>
+  started-early: "<prefix><muted>Starting now with <players> players.</muted>"
+  # /event start with too few players. Placeholders: <count> <min>
+  start-too-few: "<prefix><error>Not enough players yet</error> <muted>(<count>/<min>) – the sign-up stays open.</muted>"
 
 # Chat, join and quit messages (config.yml → chat). An empty text ("") hides a join or quit message.
 chat:

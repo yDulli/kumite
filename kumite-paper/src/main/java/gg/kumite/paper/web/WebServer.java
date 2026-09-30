@@ -60,6 +60,8 @@ public final class WebServer {
     private static final Pattern API_CLAN = Pattern.compile("/api/clans/([^/]+)");
     private static final Pattern OG_CLAN = Pattern.compile("/og/clan/([^/]+)\\.png");
     private static final Pattern PAGE_CLAN = Pattern.compile("/clan/([^/]+)/?");
+    private static final Pattern API_EVENT = Pattern.compile("/api/events/([^/]+)");
+    private static final Pattern PAGE_EVENT = Pattern.compile("/event/([^/]+)/?");
     private static final Pattern OG_VERSUS = Pattern.compile("/og/vs/([^/]+)/([^/]+)\\.png");
     private static final Pattern CARD = Pattern.compile("/card/([^/]+)\\.png");
     private static final Pattern PAGE_VERSUS = Pattern.compile("/vs/([^/]+)/([^/]+)/?");
@@ -220,7 +222,19 @@ public final class WebServer {
         if (path.equals("/api/clans")) {
             return cached("api:clans", Duration.ofSeconds(30), () -> json(data.clans()));
         }
+        if (path.equals("/api/events")) {
+            return cached("api:events", Duration.ofSeconds(2),
+                    () -> await(data.events().thenApply(Optional::of)).map(this::json).orElseGet(() -> error(404, "not_found")));
+        }
         Matcher matcher;
+        if ((matcher = API_EVENT.matcher(path)).matches()) {
+            String id = matcher.group(1);
+            if (!WebInput.isMatchId(id)) {
+                return error(404, "not_found");
+            }
+            return cached("api:event:" + id, Duration.ofSeconds(2),
+                    () -> await(data.event(id)).map(this::json).orElseGet(() -> error(404, "not_found")));
+        }
         if ((matcher = API_PLAYER.matcher(path)).matches()) {
             String player = matcher.group(1);
             if (!WebInput.isPlayer(player)) {
@@ -341,6 +355,10 @@ public final class WebServer {
                 page = meta.live(server, data.live());
             } else if (path.equals("/clans") || path.equals("/clans/")) {
                 page = meta.clans(server, data.clans());
+            } else if (path.equals("/events") || path.equals("/events/")) {
+                page = meta.events(server);
+            } else if ((matcher = PAGE_EVENT.matcher(path)).matches() && WebInput.isMatchId(matcher.group(1))) {
+                page = await(data.event(matcher.group(1))).map(event -> meta.event(server, event)).orElse(null);
             } else if ((matcher = PAGE_CLAN.matcher(path)).matches() && WebInput.isClanTag(matcher.group(1))) {
                 page = await(data.clan(matcher.group(1))).map(clan -> meta.clan(server, clan)).orElse(null);
             } else if ((matcher = PAGE_PLAYER.matcher(path)).matches() && WebInput.isPlayer(matcher.group(1))) {

@@ -1557,6 +1557,147 @@
     "duel.target-in-party": [
       "target-in-party: \"<prefix><accent><player></accent> <muted>ist gerade in einer Party.</muted>\""
     ],
+    "event.advanced": [
+      "advanced: \"<prefix><accent><winner></accent> <muted>schlägt</muted> <text><loser></text> <muted>und kommt weiter.</muted>\""
+    ],
+    "event.already": [
+      "already: \"<prefix><muted>Du bist schon angemeldet.</muted>\""
+    ],
+    "event.announce.chat": [
+      "chat: |-\n  <prefix><shine><bold>★ <type></bold></shine> <muted>in</muted> <kit> <muted>· veranstaltet von <host></muted>\n  <join><victory><bold>[Mitmachen]</bold></victory></join> <muted>· Anmeldung <seconds>s · /event join</muted>"
+    ],
+    "event.announce.sound": [
+      "sound: \"ui.toast.challenge_complete:0.6:1.2\""
+    ],
+    "event.busy": [
+      "busy: \"<prefix><error>Beende zuerst dein Match oder verlasse die Warteschlange.</error>\""
+    ],
+    "event.bye": [
+      "bye: \"<prefix><muted>Diese Runde ohne Gegner – du kommst weiter (<round>).</muted>\""
+    ],
+    "event.cancelled": [
+      "cancelled: \"<prefix><muted>Das <type> wurde von <player> abgebrochen.</muted>\""
+    ],
+    "event.champion.subtitle": [
+      "subtitle: \"<muted>Du hast das Event gewonnen</muted>\""
+    ],
+    "event.champion.title": [
+      "title: \"<victory><bold>Champion!</bold></victory>\""
+    ],
+    "event.closed": [
+      "closed: \"<prefix><error>Die Anmeldung ist geschlossen.</error>\""
+    ],
+    "event.eliminated.chat": [
+      "chat: \"<prefix><muted>Du bist aus dem <type> ausgeschieden. Danke fürs Mitkämpfen!</muted>\""
+    ],
+    "event.eliminated.sound": [
+      "sound: \"block.note_block.bass:0.6:0.8\""
+    ],
+    "event.full": [
+      "full: \"<prefix><error>Das Event ist voll</error> <muted>(<max> Spieler).</muted>\""
+    ],
+    "event.joined.chat": [
+      "chat: \"<prefix><success>✔ Du bist beim <type> dabei</success> <muted>(<count>/<max>). /event leave zum Verlassen.</muted>\""
+    ],
+    "event.joined.sound": [
+      "sound: \"block.note_block.pling:0.6:1.5\""
+    ],
+    "event.koth-contested": [
+      "koth-contested: \"<error>Der Hügel ist umkämpft!</error>\""
+    ],
+    "event.koth-free": [
+      "koth-free: \"<muted>Der Hügel ist frei – rauf da!</muted>\""
+    ],
+    "event.koth-hill": [
+      "koth-hill: \"<prefix><text>Der Hügel ist die Mitte der Arena</text> <muted>(<x> <y> <z>).</muted> <text>Halte ihn allein für</text> <accent><target>s</accent><text>.</text>\""
+    ],
+    "event.koth-holder": [
+      "koth-holder: \"<accent><player></accent> <muted>hält den Hügel ·</muted> <text><points>/<target></text>\""
+    ],
+    "event.left": [
+      "left: \"<prefix><muted>Du hast das <type> verlassen.</muted>\""
+    ],
+    "event.none": [
+      "none: \"<prefix><muted>Gerade läuft kein Event.</muted>\""
+    ],
+    "event.not-joined": [
+      "not-joined: \"<prefix><muted>Du bist nicht im Event.</muted>\""
+    ],
+    "event.opponent": [
+      "opponent: \"<prefix><text>Als Nächstes:</text> <accent>du gegen <player></accent> <muted>· <round></muted>\""
+    ],
+    "event.party": [
+      "party: \"<prefix><error>Verlasse zuerst deine Party</error> <muted>– Party-Mitglieder kämpfen nur gemeinsam.</muted>\""
+    ],
+    "event.reminder": [
+      "reminder: \"<prefix><accent><type></accent> <muted>startet in <seconds>s · <players> angemeldet</muted> <join><victory>[Mitmachen]</victory></join>\""
+    ],
+    "event.replay": [
+      "replay: \"<prefix><muted>Kein Sieger – der Kampf wird wiederholt.</muted>\""
+    ],
+    "event.round": [
+      "round: \"<prefix><accent><bold><round></bold></accent> <muted>· <matches> Kampf/Kämpfe</muted>\""
+    ],
+    "event.round-name.final": [
+      "final: \"Finale\""
+    ],
+    "event.round-name.of": [
+      "of: \"Runde der letzten <count>\""
+    ],
+    "event.round-name.quarter": [
+      "quarter: \"Viertelfinale\""
+    ],
+    "event.round-name.semi": [
+      "semi: \"Halbfinale\""
+    ],
+    "event.running": [
+      "running: \"<prefix><error>Es läuft schon ein Event:</error> <accent><type></accent><error>.</error>\""
+    ],
+    "event.start-too-few": [
+      "start-too-few: \"<prefix><error>Noch zu wenige Spieler</error> <muted>(<count>/<min>) – die Anmeldung bleibt offen.</muted>\""
+    ],
+    "event.started-early": [
+      "started-early: \"<prefix><muted>Es geht jetzt los mit <players> Spielern.</muted>\""
+    ],
+    "event.started.sound": [
+      "sound: \"event.raid.horn:0.5:1.3\""
+    ],
+    "event.started.subtitle": [
+      "subtitle: \"<muted><players> Spieler · viel Erfolg!</muted>\""
+    ],
+    "event.started.title": [
+      "title: \"<shine><bold><type></bold></shine>\""
+    ],
+    "event.status-running": [
+      "status-running: \"<prefix><accent><type></accent> <muted>in</muted> <kit> <muted>· läuft · noch <left> von <players> Spielern</muted>\""
+    ],
+    "event.status-signup": [
+      "status-signup: \"<prefix><accent><type></accent> <muted>in</muted> <kit> <muted>· Anmeldung, noch <seconds>s · <players>/<max> Spieler</muted> <join><victory>[Mitmachen]</victory></join>\""
+    ],
+    "event.sumo-fight": [
+      "sumo-fight: \"<prefix><defeat>⚔</defeat> <accent><first></accent> <muted>gegen</muted> <accent><second></accent> <muted>· noch <left> übrig</muted>\""
+    ],
+    "event.too-few": [
+      "too-few: \"<prefix><muted>Zu wenige Spieler für das <type> (<count>/<min>) – es fällt aus.</muted>\""
+    ],
+    "event.type.koth": [
+      "koth: \"King of the Hill\""
+    ],
+    "event.type.sumo": [
+      "sumo: \"Sumo-Event\""
+    ],
+    "event.type.tournament": [
+      "tournament: \"Turnier\""
+    ],
+    "event.unknown-type": [
+      "unknown-type: \"<prefix><error>Unbekannte Event-Art</error> <accent><type></accent><error>.</error> <muted>Arten: <types></muted>\""
+    ],
+    "event.won.chat": [
+      "chat: \"<prefix><shine><bold>★</bold></shine> <accent><bold><player></bold></accent> <text>gewinnt das <type> in</text> <kit><text>!</text>\""
+    ],
+    "event.won.sound": [
+      "sound: \"ui.toast.challenge_complete:0.7:1.0\""
+    ],
     "general.busy.actionbar": [
       "actionbar: \"<error>Schließ erst ab, was du gerade machst.</error>\""
     ],
@@ -2620,6 +2761,30 @@
     "web.clans.title": [
       "title: \"Clans · <server>\""
     ],
+    "web.event-type.koth": [
+      "koth: \"King of the Hill\""
+    ],
+    "web.event-type.sumo": [
+      "sumo: \"Sumo-Event\""
+    ],
+    "web.event-type.tournament": [
+      "tournament: \"Turnier\""
+    ],
+    "web.event.description": [
+      "description: \"<type> mit <players> Spielern · Sieger: <winner>\""
+    ],
+    "web.event.running": [
+      "running: \"<type> mit <players> Spielern · läuft gerade\""
+    ],
+    "web.event.title": [
+      "title: \"<type> · <kit> · <server>\""
+    ],
+    "web.events.description": [
+      "description: \"Turniere, Sumo-Events und King of the Hill auf <server>.\""
+    ],
+    "web.events.title": [
+      "title: \"Events · <server>\""
+    ],
     "web.home.description": [
       "description: \"Spielerprofile, Match-Ergebnisse und Bestenlisten von <server>.\""
     ],
@@ -3596,6 +3761,147 @@
     ],
     "duel.target-in-party": [
       "target-in-party: \"<prefix><accent><player></accent> <muted>is in a party right now.</muted>\""
+    ],
+    "event.advanced": [
+      "advanced: \"<prefix><accent><winner></accent> <muted>beats</muted> <text><loser></text> <muted>and moves on.</muted>\""
+    ],
+    "event.already": [
+      "already: \"<prefix><muted>You're already signed up.</muted>\""
+    ],
+    "event.announce.chat": [
+      "chat: |-\n  <prefix><shine><bold>★ <type></bold></shine> <muted>in</muted> <kit> <muted>· hosted by <host></muted>\n  <join><victory><bold>[Join]</bold></victory></join> <muted>· sign-up for <seconds>s · /event join</muted>"
+    ],
+    "event.announce.sound": [
+      "sound: \"ui.toast.challenge_complete:0.6:1.2\""
+    ],
+    "event.busy": [
+      "busy: \"<prefix><error>Finish your match or leave the queue first.</error>\""
+    ],
+    "event.bye": [
+      "bye: \"<prefix><muted>No opponent this round – you move on (<round>).</muted>\""
+    ],
+    "event.cancelled": [
+      "cancelled: \"<prefix><muted>The <type> was cancelled by <player>.</muted>\""
+    ],
+    "event.champion.subtitle": [
+      "subtitle: \"<muted>You won the event</muted>\""
+    ],
+    "event.champion.title": [
+      "title: \"<victory><bold>Champion!</bold></victory>\""
+    ],
+    "event.closed": [
+      "closed: \"<prefix><error>Sign-up is closed.</error>\""
+    ],
+    "event.eliminated.chat": [
+      "chat: \"<prefix><muted>You're out of the <type>. Thanks for fighting!</muted>\""
+    ],
+    "event.eliminated.sound": [
+      "sound: \"block.note_block.bass:0.6:0.8\""
+    ],
+    "event.full": [
+      "full: \"<prefix><error>The event is full</error> <muted>(<max> players).</muted>\""
+    ],
+    "event.joined.chat": [
+      "chat: \"<prefix><success>✔ You're in the <type></success> <muted>(<count>/<max>). /event leave to leave.</muted>\""
+    ],
+    "event.joined.sound": [
+      "sound: \"block.note_block.pling:0.6:1.5\""
+    ],
+    "event.koth-contested": [
+      "koth-contested: \"<error>The hill is contested!</error>\""
+    ],
+    "event.koth-free": [
+      "koth-free: \"<muted>The hill is free – get on it!</muted>\""
+    ],
+    "event.koth-hill": [
+      "koth-hill: \"<prefix><text>The hill is the middle of the arena</text> <muted>(<x> <y> <z>).</muted> <text>Hold it alone for</text> <accent><target>s</accent><text>.</text>\""
+    ],
+    "event.koth-holder": [
+      "koth-holder: \"<accent><player></accent> <muted>holds the hill ·</muted> <text><points>/<target></text>\""
+    ],
+    "event.left": [
+      "left: \"<prefix><muted>You left the <type>.</muted>\""
+    ],
+    "event.none": [
+      "none: \"<prefix><muted>No event right now.</muted>\""
+    ],
+    "event.not-joined": [
+      "not-joined: \"<prefix><muted>You're not in the event.</muted>\""
+    ],
+    "event.opponent": [
+      "opponent: \"<prefix><text>Next up:</text> <accent>you vs <player></accent> <muted>· <round></muted>\""
+    ],
+    "event.party": [
+      "party: \"<prefix><error>Leave your party first</error> <muted>– party members only fight together.</muted>\""
+    ],
+    "event.reminder": [
+      "reminder: \"<prefix><accent><type></accent> <muted>starts in <seconds>s · <players> signed up</muted> <join><victory>[Join]</victory></join>\""
+    ],
+    "event.replay": [
+      "replay: \"<prefix><muted>No winner – the fight is played again.</muted>\""
+    ],
+    "event.round": [
+      "round: \"<prefix><accent><bold><round></bold></accent> <muted>· <matches> fight(s)</muted>\""
+    ],
+    "event.round-name.final": [
+      "final: \"Final\""
+    ],
+    "event.round-name.of": [
+      "of: \"Round of <count>\""
+    ],
+    "event.round-name.quarter": [
+      "quarter: \"Quarter-finals\""
+    ],
+    "event.round-name.semi": [
+      "semi: \"Semi-finals\""
+    ],
+    "event.running": [
+      "running: \"<prefix><error>An event is already on:</error> <accent><type></accent><error>.</error>\""
+    ],
+    "event.start-too-few": [
+      "start-too-few: \"<prefix><error>Not enough players yet</error> <muted>(<count>/<min>) – the sign-up stays open.</muted>\""
+    ],
+    "event.started-early": [
+      "started-early: \"<prefix><muted>Starting now with <players> players.</muted>\""
+    ],
+    "event.started.sound": [
+      "sound: \"event.raid.horn:0.5:1.3\""
+    ],
+    "event.started.subtitle": [
+      "subtitle: \"<muted><players> players · good luck!</muted>\""
+    ],
+    "event.started.title": [
+      "title: \"<shine><bold><type></bold></shine>\""
+    ],
+    "event.status-running": [
+      "status-running: \"<prefix><accent><type></accent> <muted>in</muted> <kit> <muted>· running · <left> of <players> players left</muted>\""
+    ],
+    "event.status-signup": [
+      "status-signup: \"<prefix><accent><type></accent> <muted>in</muted> <kit> <muted>· sign-up, <seconds>s left · <players>/<max> players</muted> <join><victory>[Join]</victory></join>\""
+    ],
+    "event.sumo-fight": [
+      "sumo-fight: \"<prefix><defeat>⚔</defeat> <accent><first></accent> <muted>vs</muted> <accent><second></accent> <muted>· <left> left</muted>\""
+    ],
+    "event.too-few": [
+      "too-few: \"<prefix><muted>Not enough players for the <type> (<count>/<min>) – it's off.</muted>\""
+    ],
+    "event.type.koth": [
+      "koth: \"King of the hill\""
+    ],
+    "event.type.sumo": [
+      "sumo: \"Sumo event\""
+    ],
+    "event.type.tournament": [
+      "tournament: \"Tournament\""
+    ],
+    "event.unknown-type": [
+      "unknown-type: \"<prefix><error>Unknown event type</error> <accent><type></accent><error>.</error> <muted>Types: <types></muted>\""
+    ],
+    "event.won.chat": [
+      "chat: \"<prefix><shine><bold>★</bold></shine> <accent><bold><player></bold></accent> <text>wins the <type> in</text> <kit><text>!</text>\""
+    ],
+    "event.won.sound": [
+      "sound: \"ui.toast.challenge_complete:0.7:1.0\""
     ],
     "general.busy.actionbar": [
       "actionbar: \"<error>Finish what you are doing first.</error>\""
@@ -4655,6 +4961,30 @@
     ],
     "web.clans.title": [
       "title: \"Clans · <server>\""
+    ],
+    "web.event-type.koth": [
+      "koth: \"King of the hill\""
+    ],
+    "web.event-type.sumo": [
+      "sumo: \"Sumo event\""
+    ],
+    "web.event-type.tournament": [
+      "tournament: \"Tournament\""
+    ],
+    "web.event.description": [
+      "description: \"<type> with <players> players · winner: <winner>\""
+    ],
+    "web.event.running": [
+      "running: \"<type> with <players> players · live now\""
+    ],
+    "web.event.title": [
+      "title: \"<type> · <kit> · <server>\""
+    ],
+    "web.events.description": [
+      "description: \"Tournaments, Sumo events and king of the hill on <server>.\""
+    ],
+    "web.events.title": [
+      "title: \"Events · <server>\""
     ],
     "web.home.description": [
       "description: \"Player profiles, match results and leaderboards of <server>.\""

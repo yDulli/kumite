@@ -1293,6 +1293,18 @@ web:
     title: "<name> [<tag>] · <server>"
     # Platzhalter: <tag> <name> <rating> <rank> <members> <wins> <losses> <draws>
     description: "Clan-Rating <rating> (#<rank>) · <members> Mitglieder · Kriege <wins>–<losses>–<draws>"
+  events:
+    # Platzhalter: <server>
+    title: "Events · <server>"
+    # Platzhalter: <server>
+    description: "Turniere, Sumo-Events und King of the Hill auf <server>."
+  event:
+    # Platzhalter: <type> <kit> <server>
+    title: "<type> · <kit> · <server>"
+    # Platzhalter: <type> <players> <winner>
+    description: "<type> mit <players> Spielern · Sieger: <winner>"
+    # Solange es läuft. Platzhalter: <type> <players>
+    running: "<type> mit <players> Spielern · läuft gerade"
   not-found:
     # Platzhalter: <server>
     title: "Nicht gefunden · <server>"
@@ -1303,6 +1315,10 @@ web:
     split: "Party-Split"
     ffa: "Party-FFA"
     bot: "Bot-Kampf"
+  event-type:
+    tournament: "Turnier"
+    sumo: "Sumo-Event"
+    koth: "King of the Hill"
   # Wörter auf den Vorschaubildern.
   image:
     winner: "SIEGER"
@@ -1608,6 +1624,91 @@ clan:
     announce: "<prefix><defeat>⚔</defeat> <text>Clan-Krieg:</text> <accent><winner></accent> <text>schlägt</text> <accent><loser></accent> <text><winnerpoints>–<loserpoints></text>"
     # Platzhalter: <first> <second> <points>
     announce-draw: "<prefix><defeat>⚔</defeat> <text>Clan-Krieg:</text> <accent><first></accent> <muted>und</muted> <accent><second></accent> <text>trennen sich <points>–<points></text>"
+# Events: Turniere, Sumo-Events und King of the Hill (/event).
+event:
+  type:
+    tournament: "Turnier"
+    sumo: "Sumo-Event"
+    koth: "King of the Hill"
+  # Platzhalter: <type> <types>
+  unknown-type: "<prefix><error>Unbekannte Event-Art</error> <accent><type></accent><error>.</error> <muted>Arten: <types></muted>"
+  none: "<prefix><muted>Gerade läuft kein Event.</muted>"
+  # Platzhalter: <type>
+  running: "<prefix><error>Es läuft schon ein Event:</error> <accent><type></accent><error>.</error>"
+  # An alle. Platzhalter: <type> <kit> <host> <seconds> <join> (Knopf)
+  announce:
+    chat: |-
+      <prefix><shine><bold>★ <type></bold></shine> <muted>in</muted> <kit> <muted>· veranstaltet von <host></muted>
+      <join><victory><bold>[Mitmachen]</bold></victory></join> <muted>· Anmeldung <seconds>s · /event join</muted>
+    sound: "ui.toast.challenge_complete:0.6:1.2"
+  # An alle, die nicht angemeldet sind. Platzhalter: <type> <seconds> <players> <join> (Knopf)
+  reminder: "<prefix><accent><type></accent> <muted>startet in <seconds>s · <players> angemeldet</muted> <join><victory>[Mitmachen]</victory></join>"
+  # Platzhalter: <type> <count> <max>
+  joined:
+    chat: "<prefix><success>✔ Du bist beim <type> dabei</success> <muted>(<count>/<max>). /event leave zum Verlassen.</muted>"
+    sound: "block.note_block.pling:0.6:1.5"
+  # Platzhalter: <type>
+  left: "<prefix><muted>Du hast das <type> verlassen.</muted>"
+  already: "<prefix><muted>Du bist schon angemeldet.</muted>"
+  # Platzhalter: <max>
+  full: "<prefix><error>Das Event ist voll</error> <muted>(<max> Spieler).</muted>"
+  closed: "<prefix><error>Die Anmeldung ist geschlossen.</error>"
+  busy: "<prefix><error>Beende zuerst dein Match oder verlasse die Warteschlange.</error>"
+  party: "<prefix><error>Verlasse zuerst deine Party</error> <muted>– Party-Mitglieder kämpfen nur gemeinsam.</muted>"
+  not-joined: "<prefix><muted>Du bist nicht im Event.</muted>"
+  # Platzhalter: <type> <count> <min>
+  too-few: "<prefix><muted>Zu wenige Spieler für das <type> (<count>/<min>) – es fällt aus.</muted>"
+  # Platzhalter: <type> <player>
+  cancelled: "<prefix><muted>Das <type> wurde von <player> abgebrochen.</muted>"
+  # An die Spieler. Platzhalter: <type> <players>
+  started:
+    title: "<shine><bold><type></bold></shine>"
+    subtitle: "<muted><players> Spieler · viel Erfolg!</muted>"
+    sound: "event.raid.horn:0.5:1.3"
+  # An die Spieler. Platzhalter: <round> <matches>
+  round: "<prefix><accent><bold><round></bold></accent> <muted>· <matches> Kampf/Kämpfe</muted>"
+  round-name:
+    final: "Finale"
+    semi: "Halbfinale"
+    quarter: "Viertelfinale"
+    # Platzhalter: <count>
+    of: "Runde der letzten <count>"
+  # An beide Kämpfer. Platzhalter: <player> <round>
+  opponent: "<prefix><text>Als Nächstes:</text> <accent>du gegen <player></accent> <muted>· <round></muted>"
+  # Platzhalter: <round>
+  bye: "<prefix><muted>Diese Runde ohne Gegner – du kommst weiter (<round>).</muted>"
+  # An die Spieler. Platzhalter: <winner> <loser>
+  advanced: "<prefix><accent><winner></accent> <muted>schlägt</muted> <text><loser></text> <muted>und kommt weiter.</muted>"
+  # Platzhalter: <type>
+  eliminated:
+    chat: "<prefix><muted>Du bist aus dem <type> ausgeschieden. Danke fürs Mitkämpfen!</muted>"
+    sound: "block.note_block.bass:0.6:0.8"
+  replay: "<prefix><muted>Kein Sieger – der Kampf wird wiederholt.</muted>"
+  # An die Spieler. Platzhalter: <first> <second> <left>
+  sumo-fight: "<prefix><defeat>⚔</defeat> <accent><first></accent> <muted>gegen</muted> <accent><second></accent> <muted>· noch <left> übrig</muted>"
+  # An die Kämpfer. Platzhalter: <x> <y> <z> <target>
+  koth-hill: "<prefix><text>Der Hügel ist die Mitte der Arena</text> <muted>(<x> <y> <z>).</muted> <text>Halte ihn allein für</text> <accent><target>s</accent><text>.</text>"
+  # Actionbar der Kämpfer. Platzhalter: <player> <points> <target>
+  koth-holder: "<accent><player></accent> <muted>hält den Hügel ·</muted> <text><points>/<target></text>"
+  koth-contested: "<error>Der Hügel ist umkämpft!</error>"
+  koth-free: "<muted>Der Hügel ist frei – rauf da!</muted>"
+  # An alle. Platzhalter: <type> <player> <kit>
+  won:
+    chat: "<prefix><shine><bold>★</bold></shine> <accent><bold><player></bold></accent> <text>gewinnt das <type> in</text> <kit><text>!</text>"
+    sound: "ui.toast.challenge_complete:0.7:1.0"
+  # An den Sieger.
+  champion:
+    title: "<victory><bold>Champion!</bold></victory>"
+    subtitle: "<muted>Du hast das Event gewonnen</muted>"
+  # /event während der Anmeldung. Platzhalter: <type> <kit> <seconds> <players> <max> <join> (Knopf)
+  status-signup: "<prefix><accent><type></accent> <muted>in</muted> <kit> <muted>· Anmeldung, noch <seconds>s · <players>/<max> Spieler</muted> <join><victory>[Mitmachen]</victory></join>"
+  # /event während es läuft. Platzhalter: <type> <kit> <players> <left>
+  status-running: "<prefix><accent><type></accent> <muted>in</muted> <kit> <muted>· läuft · noch <left> von <players> Spielern</muted>"
+  # Platzhalter: <players>
+  started-early: "<prefix><muted>Es geht jetzt los mit <players> Spielern.</muted>"
+  # /event start mit zu wenigen Spielern. Platzhalter: <count> <min>
+  start-too-few: "<prefix><error>Noch zu wenige Spieler</error> <muted>(<count>/<min>) – die Anmeldung bleibt offen.</muted>"
+
 
 # Chat, Join- und Quit-Nachrichten (config.yml → chat). Ein leerer Text ("") blendet eine Join-/Quit-Nachricht aus.
 chat:

@@ -57,6 +57,32 @@ final class PageMeta {
                         placeholder("leader", leader)), "/og/server.png", "/clans", 200);
     }
 
+    Meta events(WebModel.ServerInfo server) {
+        return new Meta(texts.get(Message.WEB_EVENTS_TITLE, placeholder("server", server.name())),
+                texts.get(Message.WEB_EVENTS_DESCRIPTION, placeholder("server", server.name())), "/og/server.png",
+                "/events", 200);
+    }
+
+    Meta event(WebModel.ServerInfo server, WebModel.EventDetail detail) {
+        WebModel.EventSummary event = detail.event();
+        String type = eventType(event.type());
+        String description = event.winner() != null
+                ? texts.get(Message.WEB_EVENT_DESCRIPTION, placeholder("type", type),
+                        placeholder("players", event.players()), placeholder("winner", event.winner().name()))
+                : texts.get(Message.WEB_EVENT_RUNNING, placeholder("type", type), placeholder("players", event.players()));
+        return new Meta(texts.get(Message.WEB_EVENT_TITLE, placeholder("type", type),
+                placeholder("kit", kitName(server, event.kit())), placeholder("server", server.name())),
+                description, "/og/server.png", "/event/" + event.id(), 200);
+    }
+
+    String eventType(String id) {
+        return texts.get(switch (id) {
+            case "sumo" -> Message.WEB_EVENT_TYPE_SUMO;
+            case "koth" -> Message.WEB_EVENT_TYPE_KOTH;
+            default -> Message.WEB_EVENT_TYPE_TOURNAMENT;
+        });
+    }
+
     Meta clan(WebModel.ServerInfo server, WebModel.ClanDetail detail) {
         WebModel.ClanSummary clan = detail.clan();
         return new Meta(texts.get(Message.WEB_CLAN_TITLE, placeholder("tag", clan.tag()), placeholder("name", clan.name()),

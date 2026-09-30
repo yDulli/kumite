@@ -35,6 +35,12 @@ public interface WebData {
     /** A clan by tag (any case) with its members and latest wars. */
     CompletableFuture<Optional<WebModel.ClanDetail>> clan(String tag);
 
+    /** The running event (if any) and the latest finished ones. */
+    CompletableFuture<WebModel.Events> events();
+
+    /** An event by id: the running one or a finished one. */
+    CompletableFuture<Optional<WebModel.EventDetail>> event(String id);
+
     /** What is happening right now (a snapshot of at most a second ago). */
     WebModel.Live live();
 

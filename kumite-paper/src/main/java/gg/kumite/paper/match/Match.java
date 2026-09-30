@@ -5,6 +5,7 @@ import gg.kumite.core.match.CombatStats;
 import gg.kumite.core.match.MatchCore;
 import gg.kumite.core.match.MatchMode;
 import gg.kumite.core.match.MatchState;
+import gg.kumite.core.match.SpawnLayout;
 import gg.kumite.core.rating.PlayerRating;
 import gg.kumite.core.scheduler.TaskHandle;
 import gg.kumite.core.util.LongHashSet;
@@ -39,7 +40,9 @@ public final class Match {
         /** A fight against a practice bot. */
         BOT,
         /** A duel of a clan war. */
-        CLAN_WAR
+        CLAN_WAR,
+        /** A fight of an event (tournament, Sumo event, king of the hill). */
+        EVENT
     }
 
     /** A player of the match. */
@@ -163,6 +166,7 @@ public final class Match {
     private long deadline = Long.MAX_VALUE;
     private double fallLevel = Double.NEGATIVE_INFINITY;
     private TaskHandle timer;
+    private SpawnLayout.Shape spawnShape = SpawnLayout.Shape.LINE;
 
     /**
      * Ranked details of a match.
@@ -249,6 +253,15 @@ public final class Match {
 
     public Origin origin() {
         return origin;
+    }
+
+    /** How a free for all stands at the start. */
+    public SpawnLayout.Shape spawnShape() {
+        return spawnShape;
+    }
+
+    void spawnShape(SpawnLayout.Shape shape) {
+        this.spawnShape = shape;
     }
 
     public MatchMode mode() {

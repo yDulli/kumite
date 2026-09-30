@@ -41,8 +41,8 @@ import org.bukkit.configuration.ConfigurationSection;
 public record KumiteConfig(int configVersion, String language, Theme theme, StorageSettings storage,
                            ArenaSettings arenas, LobbySettings lobby, MatchSettings matches,
                            PlayerSettings playerSettings, DisplaySettings display, PartySettings party,
-                           ClanSettings clans, BotSettings bots, ChatSettings chat, WebSettings web,
-                           DebugSettings debug) {
+                           ClanSettings clans, EventSettings events, BotSettings bots, ChatSettings chat,
+                           WebSettings web, DebugSettings debug) {
 
     /** User-owned sections of config.yml whose entries are never re-added. */
     public static final Set<String> OPAQUE_PATHS = Set.of("storage.properties", "theme.gradients", "bots.difficulties");
@@ -85,6 +85,7 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
                         values.bool("tablist.enabled", true)),
                 parseParty(yaml, values),
                 parseClans(yaml, values),
+                parseEvents(values),
                 BotSettings.parse(yaml, warnings),
                 new ChatSettings(values.bool("chat.format", true), yaml.getString("chat.rank", "").strip(),
                         values.bool("chat.join-messages", true), values.bool("chat.welcome", true)),
@@ -210,6 +211,23 @@ public record KumiteConfig(int configVersion, String language, Theme theme, Stor
                 values.bool("clans.war.announce", defaults.announce()),
                 values.durationInRange("clans.war.repeat-window", defaults.repeatWindow(), Duration.ZERO,
                         Duration.ofDays(30)));
+    }
+
+    private static EventSettings parseEvents(Values values) {
+        EventSettings defaults = EventSettings.DEFAULT;
+        int min = values.intInRange("events.min-players", defaults.minPlayers(), 2, 256);
+        int max = values.intInRange("events.max-players", defaults.maxPlayers(), 2, 256);
+        if (max < min) {
+            values.warnings().add("config.yml: events.max-players is smaller than events.min-players, using " + min);
+            max = min;
+        }
+        return new EventSettings(
+                values.durationInRange("events.signup-time", defaults.signupTime(), Duration.ofSeconds(10),
+                        Duration.ofMinutes(10)),
+                min, max,
+                values.durationInRange("events.sumo-pause", defaults.sumoPause(), Duration.ZERO, Duration.ofSeconds(30)),
+                values.intInRange("events.koth.radius", (int) defaults.kothRadius(), 1, 32),
+                values.intInRange("events.koth.points", defaults.kothPoints(), 5, 600));
     }
 
     private static PlayerSettings parsePlayerSettings(Values values) {

@@ -326,6 +326,12 @@ public final class MatchService {
      */
     public StartResult start(List<List<Player>> teams, LoadedKit kit, Match.Origin origin, MatchMode mode,
                              boolean ranked) {
+        return start(teams, kit, origin, mode, ranked, SpawnLayout.Shape.LINE);
+    }
+
+    /** Like {@link #start(List, LoadedKit, Match.Origin, MatchMode, boolean)} with a shape for a free for all. */
+    public StartResult start(List<List<Player>> teams, LoadedKit kit, Match.Origin origin, MatchMode mode,
+                             boolean ranked, SpawnLayout.Shape shape) {
         boolean rankedMatch = ranked && mode == MatchMode.SOLO;
         Season season = seasons.active().orElse(null);
         if (rankedMatch && season == null) {
@@ -336,7 +342,7 @@ public final class MatchService {
             if (!player.isOnline()) {
                 return StartResult.PLAYER_OFFLINE;
             }
-            if (states.isBusy(player) && !states.is(player, Activity.QUEUE)) {
+            if (states.isBusy(player) && !states.is(player, Activity.QUEUE) && !states.is(player, Activity.EVENT)) {
                 return StartResult.PLAYER_BUSY;
             }
         }
@@ -353,10 +359,12 @@ public final class MatchService {
         }
         Match match = new Match(Ulid.next(now, ThreadLocalRandom.current()), kit, arena.id(), origin, mode,
                 rankedDetails, teams, now);
+        match.spawnShape(shape);
         matches.put(match.id(), match);
         for (Player player : everyone) {
             byPlayer.put(player.getUniqueId(), match);
-            if (!states.transfer(player, Activity.QUEUE, Activity.MATCH)) {
+            if (!states.transfer(player, Activity.QUEUE, Activity.MATCH)
+                    && !states.transfer(player, Activity.EVENT, Activity.MATCH)) {
                 states.enter(player, Activity.MATCH);
             }
         }
@@ -458,7 +466,8 @@ public final class MatchService {
             spawns.add(new SpawnLayout.Point(spawn.getX(), spawn.getY(), spawn.getZ(), spawn.getYaw(), spawn.getPitch()));
         }
         List<List<UUID>> teams = match.core().teams();
-        List<List<SpawnLayout.Point>> layout = SpawnLayout.layout(spawns, teams.stream().map(List::size).toList());
+        List<List<SpawnLayout.Point>> layout = SpawnLayout.layout(spawns, teams.stream().map(List::size).toList(),
+                match.spawnShape());
         for (int team = 0; team < teams.size(); team++) {
             for (int i = 0; i < teams.get(team).size(); i++) {
                 SpawnLayout.Point point = layout.get(team).get(i);
@@ -903,7 +912,8 @@ public final class MatchService {
         if (!allowed) {
             return SpectateResult.NOT_ALLOWED;
         }
-        if (!states.enter(spectator, Activity.SPECTATE)) {
+        // Event players waiting for their turn may watch the running fight.
+        if (!states.enter(spectator, Activity.SPECTATE) && !states.transfer(spectator, Activity.EVENT, Activity.SPECTATE)) {
             return SpectateResult.BUSY;
         }
         match.spectators().add(spectator.getUniqueId());

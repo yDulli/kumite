@@ -63,12 +63,13 @@ public final class LobbyService {
         this.log = log;
     }
 
-    /** Whether the player is in the lobby: idle or queued, and not in the arena world. */
+    /** Whether the player is in the lobby: idle, queued or waiting in an event, and not in the arena world. */
     public boolean isInLobby(Player player) {
         if (player.getWorld() == arenaWorld.get()) {
             return false;
         }
-        return states.activity(player).map(activity -> activity == Activity.QUEUE).orElse(true);
+        return states.activity(player).map(activity -> activity == Activity.QUEUE || activity == Activity.EVENT)
+                .orElse(true);
     }
 
     public LobbySettings settings() {
@@ -191,7 +192,8 @@ public final class LobbyService {
      */
     public void refreshHotbar(Player player) {
         Optional<Activity> activity = states.activity(player);
-        if (activity.isPresent() && activity.get() == Activity.QUEUE) {
+        if (activity.isPresent() && (activity.get() == Activity.QUEUE || activity.get() == Activity.EVENT)) {
+            // Waiting in an event looks like waiting in a queue: the leave item.
             hotbar.give(player, HotbarSettings.State.QUEUE);
         } else if (activity.isEmpty() && isInLobby(player)) {
             hotbar.give(player, lobbyHotbar(player));

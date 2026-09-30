@@ -24,6 +24,7 @@ permissions:
       kumite.admin: true
       kumite.queue.ranked: true
       kumite.bypass.pinglimit: true
+      kumite.event.host: true
   kumite.use:
     description: Play on Kumite (queues, duels, spectating, kit editor, stats).
     default: true
@@ -35,4 +36,7 @@ permissions:
     default: true
   kumite.bypass.pinglimit:
     description: Ignore the ping limit of queues and duels.
+    default: op
+  kumite.event.host:
+    description: Host events (/event host), start them early and cancel them.
     default: op
