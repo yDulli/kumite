@@ -71,6 +71,7 @@ class ServerDatabaseMigrationTest {
             MatchRepositoryTest.exerciseRepository(database);
             RankedRepositoryTest.exerciseSeasonsAndResults(database);
             ClanRepositoryTest.exerciseRepository(database);
+            EventRepositoryTest.exerciseRepository(database);
             long millis = RankedRepositoryTest.measureLeaderboard(database);
             System.out.println(type + " leaderboard with " + RankedRepositoryTest.LEADERBOARD_PLAYERS
                     + " players: slowest query " + millis + " ms");

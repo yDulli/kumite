@@ -20,7 +20,8 @@ public final class Migrations {
             new Migration(9, "create_clans"),
             new Migration(10, "create_clan_members"),
             new Migration(11, "create_clan_wars"),
-            new Migration(12, "add_clan_color"));
+            new Migration(12, "add_clan_color"),
+            new Migration(13, "create_events"));
 
     private Migrations() {
     }
