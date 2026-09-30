@@ -50,6 +50,27 @@ class SpawnLayoutTest {
     }
 
     @Test
+    void theRingKeepsEveryoneOffTheMiddle() {
+        List<List<Point>> layout = SpawnLayout.layout(spawns, List.of(1, 1, 1), SpawnLayout.Shape.RING);
+
+        Point center = SpawnLayout.center(spawns);
+        assertThat(center.x()).isCloseTo(0.5, within(1e-9));
+        assertThat(center.z()).isCloseTo(0.5, within(1e-9));
+        assertThat(SpawnLayout.ringRadius(spawns)).isCloseTo(10, within(1e-9));
+        List<Point> points = layout.stream().map(List::getFirst).toList();
+        // The first one stands on the first spawn, the others a third of the circle further each.
+        assertThat(points.get(0).x()).isCloseTo(0.5, within(1e-9));
+        assertThat(points.get(0).z()).isCloseTo(-9.5, within(1e-9));
+        assertThat(points).allSatisfy(point -> {
+            assertThat(Math.hypot(point.x() - 0.5, point.z() - 0.5)).isCloseTo(10, within(1e-9));
+            assertThat(point.y()).isEqualTo(64);
+        });
+        assertThat(Math.hypot(points.get(1).x() - points.get(2).x(), points.get(1).z() - points.get(2).z()))
+                .isCloseTo(10 * Math.sqrt(3), within(1e-9));
+        assertThat(points.get(0).yaw()).isCloseTo(0f, within(1e-4f));
+    }
+
+    @Test
     void facingPointsTowardsTheCenter() {
         assertThat(SpawnLayout.facing(10, 0, 0, 0, 0)).isCloseTo(90f, within(1e-4f));
         assertThat(SpawnLayout.facing(-10, 0, 0, 0, 0)).isCloseTo(-90f, within(1e-4f));
