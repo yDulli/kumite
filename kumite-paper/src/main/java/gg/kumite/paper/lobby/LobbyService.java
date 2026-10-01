@@ -192,9 +192,10 @@ public final class LobbyService {
      */
     public void refreshHotbar(Player player) {
         Optional<Activity> activity = states.activity(player);
-        if (activity.isPresent() && (activity.get() == Activity.QUEUE || activity.get() == Activity.EVENT)) {
-            // Waiting in an event looks like waiting in a queue: the leave item.
+        if (activity.isPresent() && activity.get() == Activity.QUEUE) {
             hotbar.give(player, HotbarSettings.State.QUEUE);
+        } else if (activity.isPresent() && activity.get() == Activity.EVENT) {
+            hotbar.give(player, HotbarSettings.State.EVENT);
         } else if (activity.isEmpty() && isInLobby(player)) {
             hotbar.give(player, lobbyHotbar(player));
         }

@@ -39,6 +39,15 @@ function plainText(component) {
   return text;
 }
 
+function safeJson(text) {
+  if (typeof text !== 'string') return text;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
 class Player {
   constructor(name) {
     this.name = name;
@@ -113,6 +122,12 @@ class Player {
   /** Name of the item in hotbar slot {@code slot} (0–8). */
   hotbar(slot) {
     return this.bot.inventory.slots[36 + slot]?.name ?? '';
+  }
+
+  /** Display name of the item in hotbar slot {@code slot} (0–8). */
+  hotbarName(slot) {
+    const item = this.bot.inventory.slots[36 + slot];
+    return item?.customName ? plainText(safeJson(item.customName)) : '';
   }
 
   /** Walks straight towards a point (x, z) until close enough. */
@@ -205,7 +220,8 @@ async function signupAndCancel() {
     announced.map((line) => (line ? 1 : 0)).join(''));
   check('a second event waits', !!(await host.command('event host sumo sumo', /An event is already on: Tournament\./, 3000)));
   check('joining', !!(await seven.command('event join', /You're in the Tournament \(1\/64\)/, 3000)));
-  check('the leave item while waiting', await waitUntil(() => seven.hotbar(8) === 'red_dye', 3000), seven.hotbar(8));
+  check('the leave item while waiting', await waitUntil(() => seven.hotbar(8) === 'red_dye'
+      && /Leave the event/.test(seven.hotbarName(8)), 3000), `${seven.hotbar(8)} "${seven.hotbarName(8)}"`);
   check('starting early needs enough players', !!(await host.command('event start', /Not enough players yet \(1\/2\) – the sign-up stays open\./, 3000)));
   check('/leave leaves the event', !!(await seven.command('leave', /You left the Tournament\./, 3000)));
   check('the lobby items come back', await waitUntil(() => seven.hotbar(8) !== 'red_dye', 3000), seven.hotbar(8));

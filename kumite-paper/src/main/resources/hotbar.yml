@@ -28,6 +28,10 @@ lobby:
 queue:
   leave: { slot: 8, material: red_dye, action: leave }
 
+# Signed up for an event (/event), waiting for the start or the next fight.
+event:
+  leave: { slot: 8, material: red_dye, action: event leave }
+
 # In the lobby as the leader of a party.
 party-leader:
   fight: { slot: 0, material: diamond_sword, action: party fight }

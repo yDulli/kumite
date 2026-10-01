@@ -117,6 +117,8 @@ class MenuAndHotbarConfigTest {
                 .containsExactly("party", "kiteditor", "party leave");
         assertThat(hotbar.items(HotbarSettings.State.QUEUE)).extracting(HotbarSettings.Item::command)
                 .containsExactly("leave");
+        assertThat(hotbar.items(HotbarSettings.State.EVENT)).extracting(HotbarSettings.Item::command)
+                .containsExactly("event leave");
         for (String language : ConfigService.BUNDLED_LANGUAGES) {
             YamlConfiguration messages = yaml("messages/" + language + ".yml");
             for (HotbarSettings.State state : HotbarSettings.State.values()) {

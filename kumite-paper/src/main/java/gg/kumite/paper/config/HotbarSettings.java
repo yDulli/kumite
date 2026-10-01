@@ -16,12 +16,15 @@ import org.bukkit.configuration.ConfigurationSection;
 public record HotbarSettings(Map<State, List<Item>> items) {
 
     /** The state sections of hotbar.yml: user-owned, merged and brought up to date as a whole. */
-    public static final java.util.Set<String> STATES = java.util.Set.of("lobby", "queue", "party-leader", "party-member");
+    public static final java.util.Set<String> STATES = java.util.Set.of("lobby", "queue", "event", "party-leader",
+            "party-member");
 
     /** Player states with their own hotbar. */
     public enum State {
         LOBBY("lobby"),
         QUEUE("queue"),
+        /** Signed up for an event, waiting for the start or the next fight. */
+        EVENT("event"),
         /** In the lobby as the leader of a party. */
         PARTY_LEADER("party-leader"),
         /** In the lobby as a member of a party. */

@@ -1908,6 +1908,9 @@ hotbar:
   queue:
     leave: |-
       <defeat><bold>Warteschlange verlassen</bold></defeat> <muted>· Rechtsklick</muted>
+  event:
+    leave: |-
+      <defeat><bold>Event verlassen</bold></defeat> <muted>· Rechtsklick</muted>
   party-leader:
     fight: |-
       <brand><bold>Party-Kampf</bold></brand> <muted>· Rechtsklick</muted>

@@ -1,5 +1,8 @@
 {
   "hotbar.yml": {
+    "event": [
+      "event:\n  leave: { slot: 8, material: red_dye, action: event leave }"
+    ],
     "lobby": [
       "lobby:\n  unranked: { slot: 0, material: iron_sword, action: queue }\n  ranked: { slot: 1, material: diamond_sword, action: ranked }\n  bot: { slot: 2, material: zombie_head, action: bot }\n  party: { slot: 4, material: nether_star, action: party }\n  kit-editor: { slot: 7, material: book, action: kiteditor }\n  profile: { slot: 8, material: player_head, action: stats }",
       "lobby:\n  unranked: { slot: 0, material: iron_sword, action: queue }\n  ranked: { slot: 1, material: diamond_sword, action: ranked }\n  bot: { slot: 2, material: zombie_head, action: bot }\n  party: { slot: 4, material: nether_star, action: party }\n  live: { slot: 6, material: ender_eye, action: spectate }\n  kit-editor: { slot: 7, material: book, action: kiteditor }\n  profile: { slot: 8, material: player_head, action: stats }",
@@ -1723,6 +1726,9 @@
     "hologram.title": [
       "title: |-\n  <brand><bold>TOP</bold></brand> <kit>\n  <muted>Saison <season></muted>\n  <dark_gray><st>                      </st></dark_gray>",
       "title: |-\n  <primary><bold>TOP</bold></primary> <kit>\n  <muted>Saison <season></muted>"
+    ],
+    "hotbar.event.leave": [
+      "leave: |-\n  <defeat><bold>Event verlassen</bold></defeat> <muted>· Rechtsklick</muted>"
     ],
     "hotbar.lobby.bot": [
       "bot: |-\n  <victory><bold>Bot-Kampf</bold></victory> <muted>· Rechtsklick</muted>\n  <muted>Gegen einen Bot üben</muted>"
@@ -3928,6 +3934,9 @@
     "hologram.title": [
       "title: |-\n  <brand><bold>TOP</bold></brand> <kit>\n  <muted>Season <season></muted>\n  <dark_gray><st>                      </st></dark_gray>",
       "title: |-\n  <primary><bold>TOP</bold></primary> <kit>\n  <muted>Season <season></muted>"
+    ],
+    "hotbar.event.leave": [
+      "leave: |-\n  <defeat><bold>Leave the event</bold></defeat> <muted>· right-click</muted>"
     ],
     "hotbar.lobby.bot": [
       "bot: |-\n  <victory><bold>Bot fight</bold></victory> <muted>· right-click</muted>\n  <muted>Practice against a bot</muted>"
