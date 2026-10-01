@@ -34,15 +34,16 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -78,13 +79,13 @@ public final class EventService implements Listener {
             return name().toLowerCase(Locale.ROOT);
         }
 
-        public static java.util.Optional<Type> byId(String id) {
+        public static Optional<Type> byId(String id) {
             for (Type type : values()) {
                 if (type.id().equalsIgnoreCase(id)) {
-                    return java.util.Optional.of(type);
+                    return Optional.of(type);
                 }
             }
-            return java.util.Optional.empty();
+            return Optional.empty();
         }
     }
 
@@ -640,7 +641,7 @@ public final class EventService implements Listener {
                 onHill.add(participant.uuid());
             }
         }
-        java.util.Optional<UUID> winner = event.hill.second(onHill);
+        Optional<UUID> winner = event.hill.second(onHill);
         Component status = onHill.isEmpty() ? messages.render(Message.EVENT_KOTH_FREE)
                 : onHill.size() > 1 ? messages.render(Message.EVENT_KOTH_CONTESTED)
                 : messages.render(Message.EVENT_KOTH_HOLDER, placeholder("player", event.players.get(onHill.getFirst())),
@@ -707,15 +708,8 @@ public final class EventService implements Listener {
                 pairing.matchId(match.id());
                 if (winner != null) {
                     decide(event, pairing, winner, true);
-                    return;
-                }
-                int replays = event.replays.merge(pairing, 1, Integer::sum);
-                if (replays >= 3) {
-                    // Three draws in a row: the better seed goes on.
-                    decide(event, pairing, pairing.first().player(), true);
                 } else {
-                    tell(pairing.first().player(), Message.EVENT_REPLAY);
-                    tell(pairing.second().player(), Message.EVENT_REPLAY);
+                    drawn(event, pairing);
                 }
             }
             case SUMO -> {
@@ -743,30 +737,64 @@ public final class EventService implements Listener {
                 if (!match.id().equals(event.kothMatch)) {
                     return;
                 }
-                if (winner == null) {
-                    // A draw (time is up): whoever held the hill longest.
-                    winner = event.hill.points().entrySet().stream().max(Map.Entry.comparingByValue())
-                            .map(Map.Entry::getKey).orElse(null);
-                }
-                finish(event, winner);
+                // A draw (time is up): whoever held the hill longest.
+                finish(event, winner != null ? winner : longestOnTheHill(event));
             }
         }
     }
 
-    /** After a fight the players are back in the lobby: those still in the event wait for their next one. */
+    /** A tournament pairing without a winner is played again; after three draws the better seed goes on. */
+    private void drawn(Event event, Bracket.Match pairing) {
+        int replays = event.replays.merge(pairing, 1, Integer::sum);
+        if (replays >= 3) {
+            decide(event, pairing, pairing.first().player(), true);
+        } else {
+            tell(pairing.first().player(), Message.EVENT_REPLAY);
+            tell(pairing.second().player(), Message.EVENT_REPLAY);
+            publish();
+        }
+    }
+
+    private static UUID longestOnTheHill(Event event) {
+        return event.hill == null ? null : event.hill.points().entrySet().stream().max(Map.Entry.comparingByValue())
+                .map(Map.Entry::getKey).orElse(null);
+    }
+
+    /**
+     * After a fight the players are back in the lobby: those still in the event wait for their next one. A fight still
+     * open here ended without a result (its arena never got ready, see {@link MatchService#onCleanup}).
+     */
     private void matchCleaned(Match match) {
         Event event = current;
         if (event == null || match.origin() != Match.Origin.EVENT) {
             return;
         }
-        Set<UUID> involved = new HashSet<>();
-        match.participants().forEach(participant -> involved.add(participant.uuid()));
-        involved.addAll(match.spectators());
-        involved.addAll(event.active);
-        for (UUID id : involved) {
+        for (UUID id : List.copyOf(event.active)) {
             Player player = Bukkit.getPlayer(id);
-            if (player != null && event.active.contains(id) && !states.isBusy(player)) {
+            if (player != null && !states.isBusy(player)) {
                 states.enter(player, Activity.EVENT);
+            }
+        }
+        switch (event.type) {
+            case TOURNAMENT -> {
+                Bracket.Match pairing = event.byMatch.remove(match.id());
+                if (pairing != null) {
+                    drawn(event, pairing);
+                }
+            }
+            case SUMO -> {
+                Fight fight = event.current;
+                if (fight != null && match.id().equals(fight.matchId)) {
+                    event.current = null;
+                    event.fights.remove(fight);
+                    event.nextFightAt = System.currentTimeMillis() + settings.get().sumoPause().toMillis();
+                    publish();
+                }
+            }
+            case KOTH -> {
+                if (match.id().equals(event.kothMatch)) {
+                    finish(event, longestOnTheHill(event));
+                }
             }
         }
     }
@@ -904,7 +932,7 @@ public final class EventService implements Listener {
         }
     }
 
-    private static void forEachFighter(Match match, java.util.function.Consumer<Player> action) {
+    private static void forEachFighter(Match match, Consumer<Player> action) {
         for (Match.Participant participant : match.participants()) {
             Player player = Bukkit.getPlayer(participant.uuid());
             if (player != null && !participant.hasLeft()) {
