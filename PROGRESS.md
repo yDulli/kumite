@@ -12,6 +12,10 @@ Stand pro Milestone, offene Punkte, Entscheidungen mit Begründung und Ideen fü
 | M5 – Partys und 2v2 | ✅ fertig (2026-09-26), Abnahme ausstehend |
 | M5b – Public-Test-Paket (Bots, Chat, Lobby) | ✅ fertig (2026-09-26), Abnahme ausstehend |
 | M6 – Web-Profile und Match-Seiten | ✅ fertig (2026-09-27), Abnahme ausstehend |
+| M7 – Mehr Kits, Live, Rating-Verlauf, Spielerkarte | ✅ fertig (2026-09-27) |
+| M8 – Lastprobe | ✅ fertig (2026-09-27) |
+| M9 – Clans | ✅ fertig (2026-09-27), offene Punkte behoben |
+| M10 – Events und Turniere | ✅ fertig (2026-09-30), Abnahme ausstehend |
 
 ---
 
@@ -967,6 +971,94 @@ Abnahme: m9 erweitert (reservierte Tags, Farbe in Tab-Liste und Web, Tag über d
 | D137 | **Leere Kopien nach Leerlauf freigeben** statt sie dauerhaft zu halten | Der Speicher einer Spitze ist später wieder frei; neu bauen kostet ~0,6 s pro Kopie im Tick-Budget |
 | D138 | **Clan-Farben aus den benannten Minecraft-Farben** (ohne Schwarz/Dunkelgrau) | Lesbar auf dunklem Chat, passen zu Bannern, gehen durch Chat, Tab-Liste, Teams und Web |
 | D139 | **Wiederholte Kriege zählen 1/(1+n)** statt verboten | Revanchen bleiben möglich und machen Spaß, Rating-Farmen lohnt nicht |
+
+## M10 – Events und Turniere
+
+### Aufgaben
+
+- [x] Core (`gg.kumite.core.event`, getestet): `Bracket` (K.-o.-Baum, Setzliste 1 gegen N, Freilose für die besten
+  Setzplätze, Ergebnisse, Sieger, Rundennamen), `KingOfTheHill` (Punkte pro Sekunde allein auf dem Hügel)
+- [x] `EventService`: ein Event zur Zeit, `/event host <tournament|sumo|koth> <kit> [punkte]` (Recht
+  `kumite.event.host`), Ansage an alle mit [Mitmachen]-Knopf, Erinnerung nach 30 s/10 s, Start nach
+  `events.signup-time` oder mit `/event start`, `/event cancel`, `/event` (Stand), `/event join|leave`
+- [x] Turnier: Setzliste nach Rating (Ranked-Kits), sonst zufällig; jede Paarung startet als normales ungewertetes
+  1v1, sobald beide frei sind; Rundenansage, Gegner-Nachricht, Freilos-Nachricht, kampflos weiter bei Verlassen/Quit,
+  Unentschieden werden bis zu dreimal wiederholt; ein Kampf ohne Ergebnis (Arena nie bereit) zählt wie ein
+  Unentschieden, ein Sumo-Kampf ohne Ergebnis wird neu ausgelost, King of the Hill endet mit den meisten Punkten;
+  verliert das Kit seine Arena (z. B. per Reload), wird das Event abgebrochen statt ewig zu warten
+- [x] Sumo-Event: zwei zufällige Spieler kämpfen, alle anderen schauen zu, Verlierer scheidet aus, 3 s Pause
+- [x] King of the Hill: ein Alle-gegen-alle-Match, alle starten auf einem Ring um den Hügel (`SpawnLayout.Shape.RING`),
+  Hügel = Mitte der Spawns, Punkte in der Actionbar, Ziel erreicht oder letzter Stehender gewinnt, bei Zeitablauf die
+  meisten Punkte
+- [x] Wartende Spieler im Zustand `Activity.EVENT` (eigene Hotbar `event` mit Verlassen-Item, keine
+  Warteschlangen/Duelle/Bots), Party-Mitglieder
+  und Spieler in Warteschlange oder Match können nicht mitmachen, `/leave` verlässt das Event
+- [x] Datenbank: Migration V13 `events` (SQLite und MySQL, Details als JSON), `EventRepository`; Tests auch gegen
+  MySQL/MariaDB
+- [x] Web: `/api/events`, `/api/events/<id>`, Seiten `/events` (laufendes Event + letzte 20) und `/event/<id>`
+  (Turnierbaum, Sumo-Kämpfe, Hügel-Punkte, Spieler; aktualisiert sich alle 3 s, bis das Event vorbei ist), laufendes
+  Event auch auf `/live`, Link „Events“ im Kopf, Meta-Tags
+- [x] Config `events` (Anmeldezeit, min./max. Spieler, Sumo-Pause, Hügel-Radius und -Punkte), alle Texte en/de,
+  Bot-Szenario m10
+
+### Abnahme
+
+| Kriterium | Ergebnis | Nachweis |
+|---|---|---|
+| Ein Turnier mit mindestens acht Test-Clients läuft bis zum Sieger durch, die Webseite zeigt den Baum | ✅ | m10 mit 10 Clients: Turnier mit **9 Spielern** in Sumo (Baum 16, 7 Freilose, 8 Kämpfe) → „★ KumiteBot wins the Tournament in Sumo!“ an alle, Champion-Titel, jeder Verlierer genau einmal „You're out“; Web: `/api/events/<id>` mit 4 Runden, 7 Freilosen, 8 Kämpfen mit Match-Id und Sieger im Finale, Seite `/event/<id>` mit Titel „Tournament · Sumo · Kumite“ – **65/65 auf 1.21.4 und 1.21.11** |
+
+Zusätzlich in m10: Rechte, unbekannte Arten/Kits, zweites Event wartet, Anmeldung/Verlassen per `/leave` samt
+Hotbar-Wechsel, `/event start` mit zu wenigen hält die Anmeldung offen, Abbruch an alle, Party und Warteschlange können
+nicht mitmachen; Turnier zu dritt mit kampflosem Finale (Freilos-Spieler verlässt), Sumo-Event zu viert startet von
+selbst, die anderen schauen zu, ein Zuschauer verlässt den Server, das Event läuft weiter und er ist danach frei;
+King of the Hill zu dritt: niemand startet auf dem Hügel, zwei darauf = umkämpft, einer allein gewinnt mit 5 Punkten;
+alle Web-Daten. Screenshots der Event-Seiten und von `/live` mit laufender Anmeldung (390 px und 1280 px): kein
+Überlaufen, keine Script-Fehler; dabei ergänzt: kampflose Paarungen tragen ein „Walkover“-Schild. Wartende hatten
+zuerst die Warteschlangen-Hotbar („Leave the queue“) – jetzt eine eigene Hotbar `event` („Leave the event“); bestehende
+Installationen bekommen sie beim Start ergänzt (Log: „hotbar.yml: added 1 new option(s): event“, m6 52/52). 281 Tests grün
+(lokal 2 übersprungen). Bot-Kette auf frischem Plugin-Ordner (1.21.4, Web aus): **M2 47/47 + 2/2, M3 29/29 + 2/2, M4 54/54,
+M5 51/51, M6 52/52, M7 20/20, M9 55/55, M10 58/58**, keine `WARN`/`ERROR` von Kumite.
+
+### Messwerte
+
+| Messung | Wert |
+|---|---|
+| Plugin-JAR | 1,56 MB |
+| JavaScript · CSS (gzip) | 281 KB (85 KB) · 19 KB (4,4 KB) |
+| Plugin-Start (1.21.4) · (1.21.11) | 2,0–2,9 s · 1,5–1,6 s (mehrere Läufe) |
+| Turnier mit 9 Spielern (8 Kämpfe in Sumo), Ansage bis Sieger | ≈ 33 s inkl. Anmeldung der Bots (1.21.4 und 1.21.11), Paarungen laufen parallel |
+| Sumo-Event mit 4 Spielern (2 Kämpfe) · King of the Hill (5 Punkte) | ≈ 18 s nach 60 s Anmeldung · ≈ 10 s ab der Ansage |
+
+### Entscheidungen
+
+| # | Entscheidung | Begründung |
+|---|---|---|
+| D140 | **Ein Event zur Zeit**, veranstaltet mit `kumite.event.host` (Standard: OP) | Die Ansage an alle und die Wartenden bleiben übersichtlich; mehrere parallele Events brauchen erst ein Menü |
+| D141 | **Jede Paarung startet, sobald beide frei sind**, statt Runde für Runde | Niemand wartet auf den langsamsten Kampf; ein Baum mit Freilosen ist so schneller durch |
+| D142 | **Setzliste nach Rating in Ranked-Kits, sonst zufällig; Freilose für die besten Setzplätze** (Standard-Reihenfolge 1–16, 8–9 …) | Die Besten treffen sich spät; so kennt man es von echten Turnieren |
+| D143 | **Unentschieden bis zu dreimal wiederholen, dann kommt der besser Gesetzte weiter** | Ein Turnier endet immer, auch wenn zwei nur stehen |
+| D144 | **Verlassen oder Quit = kampflos für den Gegner**; wer geht, bekommt keine „ausgeschieden“-Nachricht | Kein Warten auf Abwesende, und der Baum zeigt den Grund (Walkover) |
+| D145 | **Sumo-Event = zwei zufällige Spieler nacheinander, die anderen schauen zu** | So läuft ein Sumo-Event auf Practice-Servern; Präzisierung von „alle gegen alle in Runden“ |
+| D146 | **King of the Hill als ein Alle-gegen-alle-Match mit Ring-Aufstellung**; Hügel = Mitte der Spawns, Radius höchstens halber Ring-Radius | Mit zwei Spawns stellte die normale Aufstellung bei ungerader Zahl einen Spieler genau auf den Hügel; so startet niemand darauf, auch im kleinen Sumo-Ring |
+| D147 | **Event-Kämpfe sind normale, ungewertete Matches** (`Match.Origin.EVENT`) | Arenen, Zuschauen, Zusammenfassung, Stats und Match-Seiten gelten automatisch; Events verändern kein Rating |
+| D148 | **Ein Event = eine Zeile mit JSON-Details**; die Seite liest dasselbe Modell live (Schnappschuss) und danach aus der Datenbank | Baum, Kämpfe und Punkte je Art ohne weitere Tabellen; abgebrochene Events werden nicht gespeichert |
+
+### Abweichungen Spec ↔ echte API
+
+- Keine. Match-Ende über die Hooks `MatchService#onEnd`/`onCleanup` (wie bei Clan-Kriegen), `/leave` über einen neuen
+  Hook `MatchCommands#addLeaveHandler`.
+
+### Offene Punkte
+
+- Nur ein Event zur Zeit und kein Event-Menü: Beitreten per Chat-Knopf oder `/event join`.
+- Turniere nur 1v1 und einfaches K.-o. (kein Best-of, keine Doppel-K.-o., keine 2v2-Turniere).
+- Ein laufendes Event endet beim Server-Stopp ohne Eintrag (die Kämpfe darin sind als Matches gespeichert).
+- King of the Hill nimmt die Mitte der Spawns; in eigenen Arenen mit Hindernissen in der Mitte oder auf dem Ring
+  muss der Admin passende Spawns setzen. Die Match-Seite nennt den Modus „Party FFA“.
+- Auf dem Handy scrollt ein Baum mit drei oder mehr Runden seitlich innerhalb seines Kastens.
+- Kein eigenes Vorschaubild für Events (Server-Bild).
+- Nicht per Bot geprüft: wartende Turnier-Spieler, die per `/spectate` zuschauen, werden für ihren Kampf zurückgeholt;
+  Kämpfe ohne Ergebnis (Arena nie bereit) – beides nur im Code und per Durchsicht.
 
 ---
 

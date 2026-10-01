@@ -363,7 +363,8 @@ die Lastprobe, dann die großen Systeme.
 
 ### M10 – Events und Turniere
 
-- Admin-/Host-Events: Sumo-Event (alle gegen alle in Runden), KOTH (Punkte fürs Halten eines Bereichs) und
+- Admin-/Host-Events: Sumo-Event (alle gegen alle in Runden: zwei zufällige Spieler nacheinander, die anderen
+  schauen zu – D145), KOTH (Punkte fürs Halten eines Bereichs) und
   Turniere im K.-o.-System mit Bracket; Ankündigung im Chat, Beitreten per Klick/Befehl, Zuschauen.
 - Turnierseite im Web mit Bracket, live aktualisiert.
 

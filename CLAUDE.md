@@ -16,7 +16,7 @@ Bericht (Vorlage in `SPEC.md` §10) → auf OK warten.
 | Testserver (niedrigste Version, 1.21.4, Java 21) | `./gradlew runServer` |
 | Testserver (neueste stabile Version, 26.2, Java 25) | `./gradlew runServerLatest` |
 | Nur der Kompatibilitäts-Check gegen die neueste Paper-API | `./gradlew :kumite-paper:compileAgainstLatestPaperApi` |
-| Bot-Abnahme im Spiel (lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && npm install && npm run m1` bzw. `m2` … `m9` |
+| Bot-Abnahme im Spiel (lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && npm install && npm run m1` bzw. `m2` … `m10` |
 | Lasttest (200 Clients, 100 Matches, spark + JFR; lokaler Offline-Server, siehe `tools/bot/README.md`) | `cd tools/bot && LOAD_SERVER_DIR=<server> LOAD_SERVER_JAR=paper.jar npm run load` |
 | Geänderte Standardtexte/Menüs/Hotbar als bekannte Standards festhalten (Test erzwingt es) | `./gradlew :kumite-paper:updateDefaultsHistory` |
 | Webseiten allein bauen (Typecheck + Vite) | `./gradlew :kumite-web:buildWeb` |
@@ -72,6 +72,7 @@ kumite-paper/       Paper-Plugin
     duel/      Duell-Anfragen (1v1 und Party gegen Party) + Kit-Auswahl
     party/     Partys (PartyService), Befehle, Menüs, Party-Kämpfe (Split, FFA), Party-Chat
     clan/      Clans (ClanService: Cache, Mitglieder, Rollen, Chat, Tab-Tag, Rangliste), Clan-Kriege (ClanWarService), Menüs, /clan
+    event/     Events (EventService: Turnier, Sumo-Event, King of the Hill), /event
     bot/       Übungs-Bots: Steuerung pro Tick (BotService), Waffenschaden, Menüs, /bot
     chat/      Chat-Format, Join-/Quit-Nachrichten, Willkommen
     web/       Webserver (WebServer), API-Modell, Daten (PaperWebData), Live-Stand (LiveSnapshots), Köpfe, Vorschaubilder/Karten, Meta-Tags, /profile
@@ -174,6 +175,12 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
   Clan-Kriege über `ClanWarService`: Duelle sind normale ungewertete 1v1-Matches (`Match.Origin.CLAN_WAR`), das
   Ergebnis kommt über `MatchService#onEnd` (und `onCleanup`, falls ein Duell nie startet). Neue Kriegs-/Clan-Wege
   prüfen Party (nur gemeinsam) und `PlayerStateService#isBusy`.
+- **Events** über `EventService` (eins zur Zeit): Wartende sind in `Activity.EVENT` (eigene Hotbar `event` mit
+  Verlassen-Item), Kämpfe sind normale ungewertete Matches (`Match.Origin.EVENT`), Ergebnisse über
+  `MatchService#onEnd`/`onCleanup`; nach jedem Kampf kommen alle noch Beteiligten zurück in `EVENT`. `/leave` erreicht
+  das Event über `MatchCommands#addLeaveHandler`. Der Baum kommt aus `core.event.Bracket`, die Web-Daten aus dem
+  Schnappschuss `EventService#live` bzw. der JSON-Spalte in `events`. King of the Hill startet mit
+  `SpawnLayout.Shape.RING`.
 - **Partys:** Mitgliedschaft nur über `PartyService`; Änderungen melden sich über `PartyService#onChange` (Hotbar,
   Seitenleiste, 2v2-Gruppen). Party-Mitglieder kämpfen nur gemeinsam – neue Warteschlangen/Duelle müssen das prüfen.
 - **Match-Ergebnisse** (Record, Ratings, Stats) nur über `MatchRepository#save(MatchResult)`: eine Transaktion, und
@@ -286,5 +293,7 @@ Packages: `gg.kumite.api`, `gg.kumite.core.<bereich>`, `gg.kumite.paper.<bereich
 - `MatchService#onEnd` läuft nur für entschiedene Matches (auch Abbrüche mit `end`); ein Match, dessen Arena nie
   bereit wurde, geht direkt in `cleanup` – wer auf das Ende eines Matches wartet, hört auch auf `onCleanup`.
 - `paper chunkinfo <welt>` zeigt geladene/tickende Chunks pro Welt – hilfreich bei Lastfragen.
+- Alle-gegen-alle auf einer Arena mit zwei Spawns stellt die Spieler auf die Linie zwischen den Spawns – bei ungerader
+  Zahl steht einer genau in der Mitte. Wo die Mitte etwas bedeutet (King of the Hill), `SpawnLayout.Shape.RING` nutzen.
 - Beim Schreiben von Skripten über das Bash-Tool können `\n`-Escapes in Heredocs zu echten Zeilenumbrüchen werden – Skripte mit
   Backslashes per Write-Tool als Datei anlegen.
